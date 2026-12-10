@@ -1,8 +1,17 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { SiteChrome, SiteCta } from '@/components/layout/SiteChrome'
+import BlurText from '@/components/BlurText'
+import CountUp from '@/components/CountUp'
+import GradientText from '@/components/GradientText'
+import Magnet from '@/components/Magnet'
+import ShinyText from '@/components/ShinyText'
+import SpotlightCard from '@/components/SpotlightCard'
+import StarBorder from '@/components/StarBorder'
+import TrueFocus from '@/components/TrueFocus'
+import { BorderBeam } from '@/components/ui/border-beam'
+import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
+import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 import { peekStoredWebLobbyCode } from '@/lib/web-session'
 
 export function LandingPage() {
@@ -20,36 +29,77 @@ export function LandingPage() {
   ]
 
   return (
-    <SiteChrome>
-      <section className="flex flex-col gap-6 py-6 sm:py-10">
-        <p className="text-sm font-medium uppercase tracking-wide text-primary">{t('site.landingKicker')}</p>
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          {t('site.landingTitle')}
-        </h1>
-        <p className="max-w-xl text-base text-muted-foreground">{t('site.landingLead')}</p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <SiteCta href="/play">{t('site.landingPlay')}</SiteCta>
-          {resume ? (
-            <SiteCta href={`/?room=${resume}`}>{t('site.landingResume', { code: resume })}</SiteCta>
-          ) : null}
-          <a
-            href="/how-to-play"
-            className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t('site.navHow')}
+    <GameAtmosphere splash particles>
+      <a
+        href="#site-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+      >
+        {t('site.skipToContent')}
+      </a>
+      <header className="relative z-10 border-b border-border/60 bg-background/50 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <a href="/" className="text-base font-semibold tracking-tight">
+            <ShinyText className="text-base font-semibold">{t('site.brand')}</ShinyText>
           </a>
+          <nav aria-label={t('site.navLabel')} className="flex flex-wrap items-center gap-3 text-sm">
+            <a className="underline-offset-4 hover:underline" href="/play">{t('site.navPlay')}</a>
+            <a className="underline-offset-4 hover:underline" href="/how-to-play">{t('site.navHow')}</a>
+            <a className="underline-offset-4 hover:underline" href="/about">{t('site.navAbout')}</a>
+          </nav>
         </div>
-      </section>
-      <section className="grid gap-4 pb-8 md:grid-cols-3" aria-label={t('site.stepsLabel')}>
-        {steps.map((step) => (
-          <Card key={step.title}>
-            <CardHeader>
-              <CardTitle className="text-lg">{step.title}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">{step.body}</CardContent>
-          </Card>
-        ))}
-      </section>
-    </SiteChrome>
+      </header>
+      <main id="site-main" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10">
+        <TrueFocus
+          sentence="Trust nobody tonight"
+          borderColor="#c4b5fd"
+          animationDuration={0.6}
+          pauseBetweenAnimations={0.8}
+        />
+        <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">
+          <BlurText text={t('site.landingTitle')} animateBy="words" className="text-4xl font-semibold sm:text-6xl" />
+        </h1>
+        <p className="mt-4 max-w-xl text-base">
+          <GradientText className="text-base">{t('site.landingLead')}</GradientText>
+        </p>
+        <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <Magnet padding={40} magnetStrength={3}>
+            <StarBorder as="a" href="/play" thickness={2} className="inline-flex min-h-11 items-center px-6 text-sm font-semibold">
+              {t('site.landingPlay')}
+            </StarBorder>
+          </Magnet>
+          {resume ? (
+            <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={`/?room=${resume}`}>
+              {t('site.landingResume', { code: resume })}
+            </a>
+          ) : null}
+        </div>
+        <p className="mt-8 flex items-baseline gap-2 text-sm text-muted-foreground">
+          <CountUp to={3} duration={1.2} className="text-3xl font-semibold text-foreground" />
+          <span>{t('site.playerSweetSpot')}</span>
+        </p>
+        <section className="mt-8 grid gap-4 md:grid-cols-3" aria-label={t('site.stepsLabel')}>
+          {steps.map((step) => (
+            <SpotlightCard key={step.title} className="rounded-xl border border-border/70 bg-card/80 p-4">
+              <h2 className="text-lg font-semibold">{step.title}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{step.body}</p>
+            </SpotlightCard>
+          ))}
+        </section>
+        <section className="relative mt-10 overflow-hidden rounded-2xl border border-border/70 bg-card/70 p-4" aria-label={t('site.specimenLabel')}>
+          <BorderBeam />
+          <h2 className="mb-3 text-lg font-semibold">{t('site.specimenTitle')}</h2>
+          <div className="flex flex-wrap justify-center gap-4">
+            <PlaygroundFrame id="suspect-card-reveal" />
+            <PlaygroundFrame id="rival-cards-clash" />
+            <PlaygroundFrame id="deduction-lock-in" />
+          </div>
+        </section>
+      </main>
+      <footer className="relative z-10 border-t border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
+        <a className="underline-offset-4 hover:underline" href="/terms">{t('site.navTerms')}</a>
+        <span aria-hidden> · </span>
+        <a className="underline-offset-4 hover:underline" href="/privacy">{t('site.navPrivacy')}</a>
+      </footer>
+    </GameAtmosphere>
   )
 }

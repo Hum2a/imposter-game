@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import SpotlightCard from '@/components/SpotlightCard'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { sanitizeClueDraft } from '@/lib/clue-input'
@@ -169,9 +170,9 @@ export default function Game({
           </CardDescription>
         </CardHeader>
         <CardContent className="pb-8">
-          <div className="rounded-xl border border-primary/30 bg-primary/10 px-6 py-10">
-            <p className="text-4xl font-bold tracking-tight text-primary sm:text-5xl">{word}</p>
-          </div>
+          <SpotlightCard className="rounded-xl border border-primary/30 bg-primary/10 px-6 py-10">
+            <p className="text-center text-4xl font-bold tracking-tight text-primary sm:text-5xl">{word || '—'}</p>
+          </SpotlightCard>
         </CardContent>
       </Card>
 

@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import GradientText from '@/components/GradientText'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
 
@@ -81,7 +82,9 @@ export default function ClueReveal({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">{t('clueReveal.title')}</CardTitle>
+          <CardTitle className="text-2xl">
+            <GradientText className="text-2xl font-semibold">{t('clueReveal.title')}</GradientText>
+          </CardTitle>
           <CardDescription>{t('clueReveal.desc')}</CardDescription>
           {gameState.gameSettings.newWordPairEachClueCycle && !lastCycle ? (
             <p className="pt-1 text-xs text-muted-foreground">{t('clueReveal.newPairNextCycleHint')}</p>

@@ -1,14 +1,17 @@
 ---
-description: Use shadcn/ui as the default UI layer for Imposter frontend
+description: Fun game UI — playground, React Bits, Magic UI, then shadcn for forms
 globs: "**/*.tsx"
 alwaysApply: true
 ---
 
-# shadcn/ui first
+# Playful UI, then shadcn for controls
 
-- **Default to** primitives in `src/components/ui/` from [shadcn/ui](https://ui.shadcn.com): `Button`, `Card` (+ header/title/description/content/footer), `Input`, `Label`, `Badge`, `Separator`, `Alert`, etc.
-- **Add new pieces** with `npx shadcn@latest add <component>` (registry includes `@supabase` in `components.json` when needed).
-- **Avoid** one-off raw `<button>` / `<input>` / bordered `<div>` stacks when a ui component already fits — extend with `className` + `cn()` instead.
-- **Layout:** keep screens in `src/screens/`; shared wrappers live in `src/components/layout/` (e.g. `GameScreen`).
-- **Theming:** prefer semantic tokens (`bg-background`, `text-foreground`, `border-border`, `text-muted-foreground`, `bg-card`) so light/dark via `html.dark` stays consistent. Use `text-primary` / violet accents only for emphasis (imposter, host, selected vote).
-- **Icons:** `lucide-react` at `size={16}` or `className="size-4"` to match shadcn spacing.
+Imposter is a party game. Screens must feel fun. A flat corporate layout is a bug.
+
+- **Maximise** unique components from `@hum2a/playground` (via `PlaygroundFrame` / `getSpecimenFrameProps`, sandboxed iframe only), **React Bits** (`src/components/Aurora.tsx`, `BlurText`, `SplitText`, `GradientText`, `ShinyText`, `StarBorder`, `ClickSpark`, `DecryptedText`, `SpotlightCard`, `GlareHover`, `PixelCard`, `Particles`, `FuzzyText`, `LetterGlitch`, `TrueFocus`, `TextPressure`, `CountUp`, `FadeContent`, `Magnet`, and others installed from `https://reactbits.dev`), **Magic UI**, and **Motion**. Add more with `npx shadcn@latest add @react-bits/<Name>-TS-TW` or `@magicui/<name>`.
+- **shadcn/ui** in `src/components/ui/` is for inputs, labels, switches, dialogs, and alerts. Extend those with `className` + `cn()` instead of raw `<input>` stacks.
+- **Do not** mount `SplashCursor` inside the live game or the Discord Activity iframe. `GameAtmosphere` is the shared backdrop.
+- **Motion:** keep `prefers-reduced-motion` working. Pass `forceReducedMotion` into playground iframes.
+- **Layout:** screens stay in `src/screens/`. Semantic colors (`bg-background`, `text-foreground`, `border-border`) so light and dark still work.
+- **Icons:** `lucide-react` at `size={16}` or `className="size-4"`.
+- **Tone:** host-at-a-table copy. Not a product dashboard.

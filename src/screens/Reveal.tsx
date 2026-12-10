@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Trophy } from 'lucide-react'
+import FuzzyText from '@/components/FuzzyText'
+import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
@@ -101,8 +103,10 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
             <Trophy className="size-8 text-primary" aria-hidden />
             {t('reveal.title')}
           </CardTitle>
-          <CardDescription className="text-lg font-medium text-foreground">
-            {winnerLabel}
+          <CardDescription className="flex justify-center text-lg font-medium text-foreground">
+            <FuzzyText fontSize={28} color="#7c3aed" className="max-w-full">
+              {winnerLabel}
+            </FuzzyText>
           </CardDescription>
         </CardHeader>
       </Card>
@@ -124,6 +128,7 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
               className="border-2 border-destructive/40"
             />
             <p className="text-2xl font-semibold text-foreground">{imposter.name}</p>
+            <PlaygroundFrame id="suspect-card-reveal" />
           </CardContent>
         </Card>
       ) : null}
