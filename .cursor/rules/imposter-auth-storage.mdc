@@ -20,7 +20,7 @@ Guest-first: no Supabase sign-in until the user chooses **Save progress online**
 
 ## Env vars (client / build)
 
-- `VITE_DISCORD_CLIENT_ID`, `VITE_PARTYKIT_HOST`, `VITE_DISCORD_TOKEN_URL` — Discord + Partykit.
+- `VITE_DISCORD_CLIENT_ID`, `VITE_PARTYKIT_HOST`, `VITE_DISCORD_TOKEN_URL` — Discord + the party worker hostname.
 - `VITE_SUPABASE_URL` plus any of `VITE_SUPABASE_ANON_KEY`, `VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY`, or `VITE_SUPABASE_PUBLISHABLE_KEY` — optional; enables optional cloud profiles + `web_profiles`.
 - `VITE_DISCORD_MOCK` — force mock.
 
@@ -33,4 +33,4 @@ Guest-first: no Supabase sign-in until the user chooses **Save progress online**
 
 ## Post-deploy checklist
 
-See `docs/POST_LAUNCH.md`. Deploy order: Worker secrets → Partykit → Pages build with all `VITE_*`.
+See `docs/POST_LAUNCH.md`. Deploy order: OAuth worker secrets → party worker → Pages build with all `VITE_*`. `CLOUDFLARE_ACCOUNT_ID` belongs in `.env.deploy`.

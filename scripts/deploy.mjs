@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /**
- * Deploy orchestration: Cloudflare Worker (Discord token), Partykit, Cloudflare Pages.
+ * Deploy orchestration: Discord OAuth Worker, PartyServer worker, Cloudflare Pages.
  *
  * Reads `.env.deploy` from the repo root (override with `DEPLOY_ENV_FILE`, e.g. `.env.deploy.staging`).
- * Requires: `wrangler login`, `partykit login` (first time).
+ * Requires `wrangler login` once (or `CLOUDFLARE_API_TOKEN`). Humza has more than one
+ * Cloudflare account, so set `CLOUDFLARE_ACCOUNT_ID` in `.env.deploy`. The script passes
+ * it through on every wrangler call so deploy does not stop to ask which account.
  *
  * Usage: node scripts/deploy.mjs <command>
- *   all       — worker → partykit → pages (recommended order)
- *   worker    — push Discord secrets + wrangler deploy -c wrangler.worker.toml
- *   partykit  — partykit deploy with JOIN_VERIFY from env
- *   pages     — Vite build: strips inherited shell VITE_* then merges .env.deploy (PartyKit + optional Supabase) + wrangler pages deploy
- *   sync      — only push Worker secrets (no deploys)
+ *   all     — oauth worker → party worker → pages (recommended order)
+ *   worker  — push Discord secrets + wrangler deploy -c wrangler.worker.toml
+ *   party   — wrangler deploy -c wrangler.party.toml (JOIN_* / filter vars + JOIN_JWT_SECRET)
+ *   pages   — Vite build from .env.deploy, then wrangler pages deploy
+ *   sync    — only push OAuth Worker secrets (no deploys)
  */
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -20,14 +22,31 @@ import { spawnSync } from 'node:child_process'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')
-const serverDir = resolve(root, 'server')
 
 /** Avoid `npx` on Windows (spawn ENOENT); run local CLIs with `node` + entry file. */
 const wranglerCli = resolve(root, 'node_modules/wrangler/bin/wrangler.js')
-const partykitCli = resolve(serverDir, 'node_modules/partykit/dist/bin.mjs')
 
-/** Worker config is split out so root `wrangler.toml` can be Pages-only (Wrangler 4+). */
+/** OAuth worker. Root `wrangler.toml` stays Pages-only (Wrangler 4+). */
 const wranglerWorkerConfig = ['-c', 'wrangler.worker.toml']
+/** PartyServer Durable Object worker. */
+const partyWorkerConfig = ['-c', 'wrangler.party.toml']
+
+/** @type {Record<string, string>} */
+let deployVars = {}
+
+/**
+ * Wrangler prompts for an account when a login can see more than one.
+ * `.env.deploy` wins over an inherited shell value.
+ * @param {NodeJS.ProcessEnv} base
+ */
+function wranglerEnv(base) {
+  const env = { ...base }
+  const account = deployVars.CLOUDFLARE_ACCOUNT_ID?.trim()
+  if (account) env.CLOUDFLARE_ACCOUNT_ID = account
+  const token = deployVars.CLOUDFLARE_API_TOKEN?.trim()
+  if (token) env.CLOUDFLARE_API_TOKEN = token
+  return env
+}
 
 function assertCli(path, hint) {
   if (!existsSync(path)) {
@@ -113,46 +132,51 @@ function deployEnvHasSupabase(vars) {
  * @param {string[]} args
  * @param {{ cwd?: string, env?: NodeJS.ProcessEnv, stdin?: string }} [opts]
  */
+/**
+ * @param {string[]} args
+ * @param {{ cwd?: string, env?: NodeJS.ProcessEnv, stdin?: string, capture?: boolean }} [opts]
+ * @returns {string}
+ */
 function runWrangler(args, opts = {}) {
   assertCli(wranglerCli, 'Run: npm install (repo root)')
   const cwd = opts.cwd ?? root
-  const env = opts.env ?? process.env
+  const env = wranglerEnv(opts.env ?? process.env)
+  const capture = opts.capture === true
   const r = spawnSync(process.execPath, [wranglerCli, ...args], {
     cwd,
     env,
-    stdio: opts.stdin != null ? ['pipe', 'inherit', 'inherit'] : 'inherit',
-    input: opts.stdin != null ? Buffer.from(opts.stdin, 'utf-8') : undefined,
+    encoding: 'utf-8',
+    stdio: capture || opts.stdin != null ? ['pipe', capture ? 'pipe' : 'inherit', capture ? 'pipe' : 'inherit'] : 'inherit',
+    input: opts.stdin != null ? opts.stdin : undefined,
   })
+  if (capture) {
+    if (r.stdout) process.stdout.write(r.stdout)
+    if (r.stderr) process.stderr.write(r.stderr)
+  }
   if (r.error) throw r.error
   if (r.status !== 0 && r.status !== null) process.exit(r.status)
+  return `${r.stdout ?? ''}\n${r.stderr ?? ''}`
 }
 
 /**
- * Run local partykit CLI from server deps.
- * @param {string[]} args
- * @param {{ cwd?: string, env?: NodeJS.ProcessEnv, stdin?: string }} [opts]
+ * @param {string} name
+ * @param {string | undefined | null} value
+ * @param {string[]} [configArgs]
  */
-function runPartykit(args, opts = {}) {
-  assertCli(partykitCli, 'Run: cd server && npm install')
-  const cwd = opts.cwd ?? serverDir
-  const env = opts.env ?? process.env
-  const r = spawnSync(process.execPath, [partykitCli, ...args], {
-    cwd,
-    env,
-    stdio: opts.stdin != null ? ['pipe', 'inherit', 'inherit'] : 'inherit',
-    input: opts.stdin != null ? Buffer.from(opts.stdin, 'utf-8') : undefined,
-  })
-  if (r.error) throw r.error
-  if (r.status !== 0 && r.status !== null) process.exit(r.status)
-}
-
-function wranglerSecretPut(name, value, cwd = root) {
+function wranglerSecretPut(name, value, configArgs = wranglerWorkerConfig) {
   if (value === undefined || value === null || value === '') {
     console.warn(`[deploy] Skipping empty Worker secret: ${name}`)
     return
   }
-  console.log(`[deploy] wrangler secret put ${name}`)
-  runWrangler([...wranglerWorkerConfig, 'secret', 'put', name], { cwd, stdin: value })
+  const configLabel = configArgs.includes('wrangler.party.toml') ? 'party worker' : 'oauth worker'
+  console.log(`[deploy] wrangler secret put ${name} (${configLabel})`)
+  runWrangler([...configArgs, 'secret', 'put', name], { cwd: root, stdin: value })
+}
+
+/** @param {string} output */
+function workersDevHost(output) {
+  const m = output.match(/https:\/\/([a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)/i)
+  return m ? m[1] : ''
 }
 
 function cmdSync(vars) {
@@ -175,17 +199,44 @@ function cmdWorker(vars) {
   console.log('[deploy] worker done')
 }
 
-function cmdPartykit(vars) {
+/**
+ * When the file still points at hosted PartyKit (shut down) or is blank, bake the
+ * worker hostname this deploy just printed.
+ * @param {Record<string, string>} vars
+ * @param {string} host
+ */
+function maybeAdoptPartyHost(vars, host) {
+  if (!host) return
+  const current = (vars.VITE_PARTYKIT_HOST ?? '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
+  const placeholder =
+    !current || current.endsWith('.partykit.dev') || current.includes('YOUR_SUBDOMAIN')
+  if (placeholder) {
+    console.log(
+      `[deploy] VITE_PARTYKIT_HOST was ${current || 'empty'}; Pages build will use ${host}`
+    )
+    vars.VITE_PARTYKIT_HOST = host
+    return
+  }
+  console.log(`[deploy] Pages build keeps VITE_PARTYKIT_HOST=${current}`)
+  console.log(`[deploy] Party worker is https://${host}`)
+}
+
+/** @param {Record<string, string>} vars */
+function cmdParty(vars) {
   const joinVerify = vars.JOIN_VERIFY ?? 'false'
   const wordProfanity = vars.WORD_PROFANITY_FILTER ?? 'false'
   const joinJwtRequired = vars.JOIN_JWT_REQUIRED ?? 'false'
-  const joinJwtSecret = vars.JOIN_JWT_SECRET ?? ''
+  const joinJwtSecret = (vars.JOIN_JWT_SECRET || vars.PARTYKIT_JWT_SECRET || '').trim()
   const allowedWebOrigins = vars.ALLOWED_WEB_ORIGINS ?? ''
   const allowDiscordActivityOrigins = vars.ALLOW_DISCORD_ACTIVITY_ORIGINS ?? 'true'
+  const workerName = (vars.PARTY_WORKER_NAME || vars.PARTYKIT_DEPLOY_NAME || '').trim()
+
   const args = [
     'deploy',
-    '-c',
-    'partykit.json',
+    ...partyWorkerConfig,
     '--var',
     `JOIN_VERIFY=${joinVerify}`,
     '--var',
@@ -193,20 +244,32 @@ function cmdPartykit(vars) {
     '--var',
     `JOIN_JWT_REQUIRED=${joinJwtRequired}`,
     '--var',
-    `JOIN_JWT_SECRET=${joinJwtSecret}`,
-    '--var',
     `ALLOWED_WEB_ORIGINS=${allowedWebOrigins}`,
     '--var',
     `ALLOW_DISCORD_ACTIVITY_ORIGINS=${allowDiscordActivityOrigins}`,
   ]
-  if (vars.PARTYKIT_DEPLOY_NAME?.trim()) {
-    args.push('-n', vars.PARTYKIT_DEPLOY_NAME.trim())
-  }
+  if (workerName) args.push('--name', workerName)
   console.log(
-    `[deploy] partykit deploy (JOIN_VERIFY=${joinVerify}, WORD_PROFANITY_FILTER=${wordProfanity}, JOIN_JWT_REQUIRED=${joinJwtRequired}, ALLOWED_WEB_ORIGINS=${allowedWebOrigins ? '[set]' : '[empty]'})`
+    `[deploy] party worker (JOIN_VERIFY=${joinVerify}, WORD_PROFANITY_FILTER=${wordProfanity}, JOIN_JWT_REQUIRED=${joinJwtRequired}, ALLOWED_WEB_ORIGINS=${allowedWebOrigins ? '[set]' : '[empty]'})`
   )
-  runPartykit(args)
-  console.log('[deploy] partykit done')
+  let output = runWrangler(args, { cwd: root, capture: true })
+  if (joinJwtSecret) {
+    // Secret upload redeploys from wrangler.party.toml and can drop `--var` overrides.
+    // Put the secret, then deploy once more so the flags from .env.deploy win.
+    wranglerSecretPut('JOIN_JWT_SECRET', joinJwtSecret, partyWorkerConfig)
+    output = runWrangler(args, { cwd: root, capture: true })
+  }
+  const host = workersDevHost(output)
+  if (host) {
+    console.log(`[deploy] party worker host: ${host}`)
+    console.log(`[deploy] Discord URL mapping: prefix /party → ${host}`)
+  } else {
+    console.warn(
+      '[deploy] Could not parse a workers.dev host from wrangler output. Set VITE_PARTYKIT_HOST in .env.deploy to the party worker hostname (no https://).'
+    )
+  }
+  console.log('[deploy] party worker done')
+  return host
 }
 
 function cmdPages(vars) {
@@ -225,8 +288,8 @@ function cmdPages(vars) {
   const pk = vars.VITE_PARTYKIT_HOST?.trim()
   console.log(
     pk
-      ? `[deploy] PartyKit host for bundle: ${pk.replace(/^https?:\/\//i, '')} (hostname only; scheme stripped if present)`
-      : '[deploy] PartyKit: VITE_PARTYKIT_HOST missing in .env.deploy → client will show “game server not configured” (set production hostname, no https://)'
+      ? `[deploy] Party host for bundle: ${pk.replace(/^https?:\/\//i, '')} (hostname only; scheme stripped if present)`
+      : '[deploy] Party host missing in .env.deploy → client will show “game server not configured” (workers.dev hostname, no https://)'
   )
   const build = spawnSync('npm', ['run', 'build'], {
     cwd: root,
@@ -251,12 +314,20 @@ function cmdPages(vars) {
 
 function cmdAll(vars) {
   cmdWorker(vars)
-  cmdPartykit(vars)
+  const host = cmdParty(vars)
+  maybeAdoptPartyHost(vars, host)
   cmdPages(vars)
   console.log('[deploy] all targets finished.')
 }
 
-const commands = { sync: cmdSync, worker: cmdWorker, partykit: cmdPartykit, pages: cmdPages, all: cmdAll }
+const commands = {
+  sync: cmdSync,
+  worker: cmdWorker,
+  party: cmdParty,
+  partykit: cmdParty,
+  pages: cmdPages,
+  all: cmdAll,
+}
 
 const cmd = process.argv[2] || 'all'
 if (!commands[cmd]) {
@@ -266,4 +337,5 @@ if (!commands[cmd]) {
 }
 
 const { vars } = loadDeployEnv()
+deployVars = vars
 commands[cmd](vars)

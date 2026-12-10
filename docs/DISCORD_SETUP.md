@@ -2,7 +2,7 @@
 
 The repo already speaks Discord. This page is the part that cannot be done from code: the Developer Portal, the secrets, and a voice-channel test. Nothing in this checklist deploys or publishes the app for you. Commands are here so you can run them when you are ready.
 
-The game is a **Discord Activity** (an embedded app in a voice channel), not a normal website iframe you paste into a channel. People in that voice channel share one PartyKit room. A `/imposter` slash command is optional and only launches the same Activity.
+The game is a **Discord Activity** (an embedded app in a voice channel), not a normal website iframe you paste into a channel. People in that voice channel share one party room. A `/imposter` slash command is optional and only launches the same Activity.
 
 ## What the code already does
 
@@ -12,7 +12,7 @@ The game is a **Discord Activity** (an embedded app in a voice channel), not a n
 | Token exchange `POST /api/token` with `{ code }` → `{ access_token }` | `workers/discord-oauth-token.ts` (production), `vite-plugin-discord-token.ts` (local) |
 | Optional join JWT `POST /api/party-jwt` | same Worker |
 | Slash command `POST /api/interactions` (Ed25519) | same Worker, `workers/discord-interactions.ts` |
-| Activity WebSocket goes to the iframe host at `/party/...` so Discord’s proxy can reach PartyKit | `src/lib/partykit-host.ts` |
+| Activity WebSocket goes to the iframe host at `/party/parties/main/<room>` so Discord’s `/party` proxy can reach the PartyServer worker | `src/lib/partykit-host.ts` |
 | Register `/imposter` | `node scripts/register-discord-commands.mjs` |
 
 Scopes the Activity asks for: `identify`, `guilds.members.read`.
@@ -45,10 +45,10 @@ Scopes the Activity asks for: `identify`, `guilds.members.read`.
    | `/api/token` | Worker host, e.g. `imposter-discord-oauth.<your-subdomain>.workers.dev` |
    | `/api/party-jwt` | Same Worker host (only if you turn on join JWTs) |
    | `/api/interactions` | Same Worker host (only if you want the slash command) |
-   | `/party` | PartyKit host, e.g. `server.hum2a.partykit.dev` |
+   | `/party` | Party worker host, e.g. `imposter-party.<your-subdomain>.workers.dev` |
    | `/` | Cloudflare Pages host, e.g. `imposter-game.pages.dev` or your custom domain |
 
-   `/party` is required. Inside Discord the game opens its WebSocket on the Activity origin (`https://<APPLICATION_ID>.discordsays.com/party/<room>`). Discord forwards that to PartyKit. A direct `wss://…partykit.dev` connection is blocked by the Activity CSP (`blocked:csp`).
+   `/party` is required. Inside Discord the game opens its WebSocket on the Activity origin (`https://<APPLICATION_ID>.discordsays.com/party/parties/main/<room>`). Discord strips the `/party` prefix and forwards `/parties/main/<room>` to the party worker. The worker also accepts the path if the prefix is still on it. A direct `wss://…workers.dev` connection from inside the Activity is blocked by the Activity CSP (`blocked:csp`).
 
 4. **Activities → Settings**: enable the platforms you care about (desktop is enough to test).
 5. **Terms of Service URL** and **Privacy Policy URL** (under the app’s settings, not the mapping table):
@@ -67,7 +67,7 @@ Local play (`npm run dev` + `npm run dev:party`), in `.env` (gitignored, copied 
 | Name | Where it is read |
 |------|------------------|
 | `VITE_DISCORD_CLIENT_ID` | Browser bundle. Application ID. |
-| `VITE_PARTYKIT_HOST` | `localhost:1999` for local PartyKit. Hostname only. |
+| `VITE_PARTYKIT_HOST` | `localhost:1999` for the local party worker. Hostname only. |
 | `DISCORD_CLIENT_ID` | Vite dev token plugin. Same Application ID. |
 | `DISCORD_CLIENT_SECRET` | Vite dev token plugin. |
 | `DISCORD_PUBLIC_KEY` | Not used by Vite. Needed on the Worker for `/api/interactions`. |
@@ -79,7 +79,7 @@ Production (when you choose to deploy — not part of this change), in `.env.dep
 | Name | Where |
 |------|--------|
 | `VITE_DISCORD_CLIENT_ID` | Pages build |
-| `VITE_PARTYKIT_HOST` | Pages build. Production PartyKit hostname, no scheme. |
+| `VITE_PARTYKIT_HOST` | Pages build. Production party worker hostname, no scheme. |
 | `VITE_DISCORD_TOKEN_URL` | Pages build, full Worker URL ending in `/api/token`. Used by the **website**. The Activity ignores it and posts to `/api/token` on the Discord proxy. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_PUBLIC_KEY` | Worker secrets (`npm run deploy:worker` pushes them if they are set) |
 | `DISCORD_REDIRECT_URI` | Only if token exchange returns `invalid_grant` and names a redirect. Set the same URI in the portal and in `.env.deploy`. |
@@ -94,9 +94,9 @@ Also mirror the public `VITE_*` values into `wrangler.toml` `[vars]` if Pages bu
 4. Click the Activities rocket in the voice controls and launch **Imposter**.
 5. DevTools on the Activity iframe (not the outer Discord window):
    - `POST` to `/api/token` returns **200** and JSON with `access_token`.
-   - The WebSocket is `wss://<APPLICATION_ID>.discordsays.com/party/...`, not `partykit.dev`.
+   - The WebSocket is `wss://<APPLICATION_ID>.discordsays.com/party/parties/main/...`, not the raw `workers.dev` host.
    - Two Discord accounts in the same voice channel should see the same lobby.
-6. If the iframe is blank, the `/` mapping target is wrong or Pages has no build. If auth fails with `blocked:csp`, something is still calling a raw workers.dev or partykit.dev URL from inside the Activity.
+6. If the iframe is blank, the `/` mapping target is wrong or Pages has no build. If auth fails with `blocked:csp`, something is still calling a raw workers.dev URL from inside the Activity. The socket host must stay on `discordsays.com`.
 
 Local Activity against `localhost:5173`: in the portal set an **URL mapping override** / application URL override to `http://localhost:5173` (Discord’s label varies). Run `npm run dev:party` and `npm run dev`. Vite proxies `/party` to `127.0.0.1:1999` and `/api/token` is the dev plugin. Put the client id and secret in `.env` first.
 
@@ -127,4 +127,4 @@ Do this only after the Worker is deployed somewhere Discord can reach. Saving th
 
 - A Gateway bot process. The slash command is HTTP only.
 - Linked Roles.
-- `JOIN_VERIFY=true` for a first test. Turn it on later if the PartyKit room is on the public internet; it checks the Discord token on `JOIN`. See `docs/SECURITY.md`.
+- `JOIN_VERIFY=true` for a first test. Turn it on later if the party worker is on the public internet; it checks the Discord token on `JOIN`. See `docs/SECURITY.md`.

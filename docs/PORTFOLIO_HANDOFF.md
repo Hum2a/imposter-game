@@ -52,7 +52,7 @@ flowchart TB
 ```
 
 - **Single source of truth for gameplay:** PartyKit `ImposterRoom` holds room state, validates messages, advances phases, and broadcasts snapshots to connected clients.
-- **Split Worker config:** Root `wrangler.toml` targets Pages; `wrangler.worker.toml` deploys the OAuth/JWT worker (`scripts/deploy.mjs` orchestrates order: worker → partykit → pages).
+- **Split Worker config:** Root `wrangler.toml` targets Pages; `wrangler.worker.toml` deploys the OAuth/JWT worker; `wrangler.party.toml` deploys the PartyServer room (`scripts/deploy.mjs` order: oauth worker → party worker → pages). Set `CLOUDFLARE_ACCOUNT_ID` in `.env.deploy`.
 
 ---
 
@@ -120,14 +120,14 @@ Use these verbatim or shorten for case studies / interviews.
 | **Live game (Pages)** | `https://YOUR_PROJECT.pages.dev` or custom domain | Cloudflare Pages → project → Domains |
 | **Discord OAuth Worker** | `https://YOUR_WORKER.workers.dev` | Workers & Pages → Workers → your worker |
 | **Token endpoint (full URL)** | `https://YOUR_WORKER.workers.dev/api/token` | Same; used as `VITE_DISCORD_TOKEN_URL` for web builds |
-| **PartyKit host (hostname only)** | `your-deployment.username.partykit.dev` | PartyKit deploy output; `VITE_PARTYKIT_HOST` has **no** `https://` |
+| **Party worker host (hostname only)** | `imposter-party.<account>.workers.dev` | `npm run deploy:party` output; `VITE_PARTYKIT_HOST` has **no** `https://` |
 | **Discord Application** | `https://discord.com/developers/applications/YOUR_APP_ID` | Developer Portal |
 | **Source** | Your public Git remote | e.g. GitHub/GitLab URL |
 
 **Recorded in-repo examples** (may drift after redeploys — confirm in `docs/LAUNCH_PLAN.md` “Recorded deploy outputs”):
 
 - Worker hostname cited: `imposter-discord-oauth.humzab1711.workers.dev` → token at `/api/token`
-- PartyKit host cited: `server.hum2a.partykit.dev`
+- Old PartyKit host `server.hum2a.partykit.dev` is retired. Use the party worker `workers.dev` hostname.
 - Pages: pattern `*.imposter-game-*.pages.dev` (exact name from dashboard)
 
 ---

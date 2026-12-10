@@ -46,11 +46,11 @@ jobs:
           npm run lint
           npm run build
 
-      - name: Typecheck Partykit server
+      - name: Typecheck party server
         working-directory: server
         run: npx tsc --noEmit -p .
 
-      - name: Start PartyKit (e2e dependency)
+      - name: Start party server (e2e dependency)
         run: |
           npm run dev --prefix server &
           npx wait-on tcp:127.0.0.1:1999 -t 120000

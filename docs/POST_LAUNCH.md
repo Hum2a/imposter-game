@@ -1,6 +1,6 @@
 # Post-launch checklist
 
-Track verification, ops, and follow-up work after deploying Pages, Worker, and Partykit.
+Track verification, ops, and follow-up work after deploying Pages, the OAuth worker, and the party worker.
 
 ## 1. Smoke-test production
 
@@ -20,7 +20,7 @@ Track verification, ops, and follow-up work after deploying Pages, Worker, and P
 
 1. Open the **latest Cloudflare Pages deployment → Build log**. If you see **`Build environment variables: (none found)`** next to wrangler.toml, set `VITE_PARTYKIT_HOST` (and friends) under **`[vars]` in `wrangler.toml`**, not only in the dashboard. Search for **`[imposter-build] VITE_PARTYKIT_HOST → client bundle:`** — it must say **`yes (N chars)`**. If **`MISSING`**, the build never saw the variable.
 2. **Retry deploy → Clear cache and retry** so an old `dist` or cached layer is not reused.
-3. Value should be **plain hostname** only (`server.user.partykit.dev`). No `https://`, and **no wrapping quotes** in the dashboard field.
+3. Value should be **plain hostname** only (`imposter-party.<account>.workers.dev`). No `https://`, and **no wrapping quotes** in the dashboard field. `*.partykit.dev` no longer resolves.
 4. If you use **both** Git-connected builds **and** `npm run deploy:pages`, read the subsection below — the URL you open might still be the Git-built bundle.
 
 ### Git-connected Pages + `npm run deploy`
@@ -43,9 +43,9 @@ If the same Pages project **builds from Git** and you also run **`wrangler pages
 
 ## 5. Product hardening (ongoing)
 
-- [x] **Stats persistence** — Partykit `room.storage` for aggregate stats (see `server/src/room.ts`).
+- [x] **Stats persistence** — Durable Object storage for aggregate stats (see `server/src/room.ts`).
 - [x] **Polish** — vote ties broken randomly among tied leaders; disconnect during voting cleans votes and may auto-resolve.
-- [x] **JOIN verification (optional)** — set Partykit var `JOIN_VERIFY` to `true` and send `accessToken` on `JOIN` (Discord `@me` check).
+- [x] **JOIN verification (optional)** — set party worker var `JOIN_VERIFY` to `true` and send `accessToken` on `JOIN` (Discord `@me` check).
 - [ ] **Stronger identity** — short-lived signed tokens from your backend (not only OAuth access token on the wire).
 - [x] **Sound / light motion (R7)** — optional SFX + vote haptics; see [README.md](../README.md) § Sound effects.
 - [ ] **Round history / heavier animations** — backlog in [LAUNCH_PLAN.md — Product & engineering backlog](./LAUNCH_PLAN.md#product--engineering-backlog); **ordered implementation waves** in [Remaining implementation sequence](./LAUNCH_PLAN.md#remaining-implementation-sequence-full-backlog).

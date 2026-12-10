@@ -1,12 +1,12 @@
 # Staging environment (wave R0 / X7)
 
-Use a **separate** Cloudflare Pages project (or preview deployments), Partykit project or dev host, and optionally a **second Discord application** so production players and URL mappings stay untouched.
+Use a **separate** Cloudflare Pages project (or preview deployments), a separate party worker name (`PARTY_WORKER_NAME`), and optionally a **second Discord application** so production players and URL mappings stay untouched. Set `CLOUDFLARE_ACCOUNT_ID` in the staging env file.
 
 ## 1. Copy env files
 
 ```bash
 cp .env.deploy.example .env.deploy.staging
-# Fill staging-only values (Pages project name, Partykit host, Discord client id if using a second app).
+# Fill staging-only values (Pages project name, party worker host, Discord client id if using a second app).
 ```
 
 Deploy using the staging file:
@@ -28,10 +28,10 @@ $env:DEPLOY_ENV_FILE=".env.deploy.staging"; node scripts/deploy.mjs all
 | Variable | Notes |
 |----------|--------|
 | `CF_PAGES_PROJECT_NAME` | Different from production Pages project |
-| `VITE_PARTYKIT_HOST` | Staging Partykit hostname (or dev party) |
+| `VITE_PARTYKIT_HOST` | Staging party worker hostname (no `https://`) |
 | `VITE_DISCORD_CLIENT_ID` | Optional second Discord app for Activity testing |
 | `VITE_DISCORD_TOKEN_URL` | Staging Worker `/api/token` URL if not same-origin |
-| Worker / Partykit secrets | Match the staging Discord app and Partykit project |
+| Worker secrets | Match the staging Discord app. `JOIN_JWT_SECRET` is put on the party worker; `PARTYKIT_JWT_SECRET` stays on the OAuth worker |
 
 ## 3. Discord Developer Portal
 

@@ -70,7 +70,9 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
 
     const ws = new PartySocket({
       host: endpoint.host,
+      party: endpoint.party,
       ...(endpoint.protocol ? { protocol: endpoint.protocol } : {}),
+      ...(endpoint.prefix ? { prefix: endpoint.prefix } : {}),
       room: roomId,
     })
 

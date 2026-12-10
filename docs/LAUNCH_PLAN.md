@@ -33,16 +33,18 @@ Use this as the single execution checklist. Check items off as you go; keep [POS
 
 ---
 
-## Phase B — Cloudflare & Partykit production artifacts
+## Phase B — Cloudflare production artifacts
+
+Hosted PartyKit shut down on **23 Oct 2026**. The game server is the PartyServer worker in `wrangler.party.toml` (`npm run deploy:party`). Put `CLOUDFLARE_ACCOUNT_ID` in `.env.deploy` so wrangler does not ask which account to use.
 
 | # | Task | Details | Verify |
 |---|------|---------|--------|
 | B1 | Wrangler login | `npx wrangler login` (once per machine/CI) | `npx wrangler whoami` shows account |
-| B2 | Partykit login | `cd server && npx partykit login` | `npx partykit whoami` |
-| B3 | `.env.deploy` filled | Copy `.env.deploy.example` → `.env.deploy`. Set at minimum: `CF_PAGES_PROJECT_NAME`, `VITE_DISCORD_CLIENT_ID`, `VITE_PARTYKIT_HOST` (production host, **no** `https://`), `VITE_DISCORD_TOKEN_URL` (after first Worker deploy — see B5), `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `JOIN_VERIFY` (`false` until you intentionally enable). Optional: **`ALLOWED_WEB_ORIGINS`** (comma-separated `https://…` origins for your live site; empty = allow all; Discord `*.discordsays.com` still allowed unless `ALLOW_DISCORD_ACTIVITY_ORIGINS=false`) | File exists; values match Discord app & intended Partykit hostname |
+| B2 | Account id | `CLOUDFLARE_ACCOUNT_ID` in `.env.deploy` (from `npx wrangler whoami`). Same login as B1; no second CLI. | Deploy does not prompt for an account |
+| B3 | `.env.deploy` filled | Copy `.env.deploy.example` → `.env.deploy`. Set at minimum: `CLOUDFLARE_ACCOUNT_ID`, `CF_PAGES_PROJECT_NAME`, `VITE_DISCORD_CLIENT_ID`, `VITE_PARTYKIT_HOST` (party worker host, **no** `https://`; leave the placeholder and `npm run deploy` fills it from the worker URL), `VITE_DISCORD_TOKEN_URL` (after first Worker deploy — see B5), `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `JOIN_VERIFY` (`false` until you intentionally enable). Optional: **`ALLOWED_WEB_ORIGINS`** (comma-separated `https://…` origins for your live site; empty = allow all; Discord `*.discordsays.com` still allowed unless `ALLOW_DISCORD_ACTIVITY_ORIGINS=false`) | File exists; values match Discord app & party worker hostname |
 | B4 | Deploy Worker **first** (if token URL not final) | `npm run deploy:worker` or full `npm run deploy` | Worker URL responds 404 on random path; `POST …/api/token` with bad body returns JSON error (not 5xx misconfig) |
 | B5 | Set `VITE_DISCORD_TOKEN_URL` | Use exact Worker URL ending in `/api/token` (or your routed equivalent) in `.env.deploy` | Same string used in next Pages build |
-| B6 | Deploy Partykit | `npm run deploy:partykit` or `npm run deploy` | Partykit dashboard / CLI shows deployment; production host matches `VITE_PARTYKIT_HOST` |
+| B6 | Deploy party worker | `npm run deploy:party` or `npm run deploy` | Wrangler prints `https://imposter-party.<subdomain>.workers.dev`; that hostname (no scheme) is `VITE_PARTYKIT_HOST` and the Discord `/party` target |
 | B7 | Deploy Pages | `npm run deploy:pages` or `npm run deploy` | Cloudflare Pages shows new deployment; open site URL — app shell loads |
 | B8 | `JOIN_VERIFY` decision | Start with `false` in `.env.deploy` for simplest launch. Set `true` only when you want Discord token check on `JOIN` (Discord Activity only; real OAuth token) | If `true`, test Activity with two users; spoofed `userId` without token should fail |
 
@@ -64,7 +66,7 @@ Use this as the single execution checklist. Check items off as you go; keep [POS
 | Target | URL / host |
 |--------|------------|
 | Worker | `https://imposter-discord-oauth.humzab1711.workers.dev` — token path `/api/token` |
-| Partykit | `server.hum2a.partykit.dev` (→ `VITE_PARTYKIT_HOST`) |
+| Party worker | Was `server.hum2a.partykit.dev`. That host died with hosted PartyKit (23 Oct 2026). After the next `npm run deploy`, use `imposter-party.<subdomain>.workers.dev` as `VITE_PARTYKIT_HOST` and as the Discord `/party` target. |
 | Pages | Check latest in Cloudflare dashboard (preview URL pattern `*.imposter-game-*.pages.dev`) |
 
 ---
@@ -152,7 +154,7 @@ Run all applicable rows; fix blockers before Phase G.
 |---|------|---------|--------|
 | F1 | Secret rotation | Confirm Discord secret not leaked in chat/repo history; rotate if ever pasted publicly | New secret on Worker + portal if rotated |
 | F2 | Cloudflare observability | Enable / bookmark **Workers** logs and **Pages** analytics for first week | You can see requests and errors |
-| F3 | Partykit monitoring | Know where to tail logs (`partykit tail` or dashboard) | You can trace a failed connection |
+| F3 | Party worker logs | `npx wrangler tail -c wrangler.party.toml` (needs `CLOUDFLARE_ACCOUNT_ID`) | You can trace a failed connection |
 | F4 | Rate limits / abuse (minimal) | Document “if spam, flip `JOIN_VERIFY` or restrict Activity to server” — no code required for v1 | Runbook sentence in Notion/README |
 | F5 | Backup deploy path | Save `.env.deploy` (encrypted), Wrangler + Partykit account access | You can redeploy from a fresh laptop |
 
@@ -305,17 +307,17 @@ If you have bandwidth, these can advance **alongside** the table above without b
 |------|---------|
 | Full production push | `npm run deploy` |
 | Worker only | `npm run deploy:worker` |
-| Partykit only | `npm run deploy:partykit` |
+| Party worker only | `npm run deploy:party` |
 | Pages only (rebuild client) | `npm run deploy:pages` |
 | Secrets only | `npm run deploy:sync` |
-| Local dev | `npm run dev` + `cd server && npm run dev` |
+| Local dev | `npm run dev` + `npm run dev:party` |
 
 ---
 
 ## Dependency checklist (minimal launch)
 
 - [ ] Cloudflare: Pages project + Worker deployed  
-- [ ] Partykit: production deploy + host in `VITE_PARTYKIT_HOST`  
+- [ ] Party worker: `npm run deploy:party` and that hostname in `VITE_PARTYKIT_HOST`  
 - [ ] Discord: Activities + URL mappings + working token exchange  
 - [ ] `.env.deploy` complete and **never** committed  
 - [ ] Phase E matrix passed for your target platforms (Activity required; web optional)  

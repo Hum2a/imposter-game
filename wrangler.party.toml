@@ -1,0 +1,33 @@
+# PartyServer game worker (Durable Object rooms).
+# Deploy: `npx wrangler deploy -c wrangler.party.toml`
+# Local:  `npm run dev:party` (port 1999, same as the old PartyKit dev server)
+#
+# Root `wrangler.toml` is Cloudflare Pages. `wrangler.worker.toml` is the Discord OAuth worker.
+# Do not merge those into this file.
+#
+# `Main` kebab-cases to `main`, which is the PartySocket `party` name:
+#   wss://<host>/parties/main/<room>
+# Discord's `/party` mapping is rewritten onto that path in `server/src/index.ts`.
+
+name = "imposter-party"
+main = "server/src/index.ts"
+compatibility_date = "2026-04-05"
+compatibility_flags = ["nodejs_compat"]
+
+[durable_objects]
+bindings = [
+  { name = "Main", class_name = "ImposterRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ImposterRoom"]
+
+# Non-secret flags. `npm run deploy` overrides these from `.env.deploy` via `--var`.
+# JOIN_JWT_SECRET is a Worker secret (`wrangler secret put`), not a var.
+[vars]
+JOIN_VERIFY = "false"
+WORD_PROFANITY_FILTER = "false"
+JOIN_JWT_REQUIRED = "false"
+ALLOWED_WEB_ORIGINS = ""
+ALLOW_DISCORD_ACTIVITY_ORIGINS = "true"

@@ -2,7 +2,7 @@
 
 ## WebSocket `JOIN` messages and “fake players”
 
-PartyKit room IDs are effectively public: anyone who knows the room name can open a WebSocket to that party. If the server accepts `JOIN` payloads without verifying identity, a client (or a proxy/repeater) can send crafted `JOIN` messages with arbitrary `userId`, `name`, and `avatar`.
+Party room IDs are effectively public: anyone who knows the room name can open a WebSocket to that party. If the server accepts `JOIN` payloads without verifying identity, a client (or a proxy/repeater) can send crafted `JOIN` messages with arbitrary `userId`, `name`, and `avatar`.
 
 **Mitigations in this project**
 
@@ -33,7 +33,7 @@ This stops a modified client from reading other players' roles off the socket. I
 
 ## JOIN rate limiting
 
-PartyKit `ImposterRoom` applies a **sliding-window limit** on `JOIN` messages per WebSocket connection and per claimed `userId`. This slows scripted floods and naive “repeater” spam; it is **not** a substitute for join verification.
+`ImposterRoom` applies a **sliding-window limit** on `JOIN` messages per WebSocket connection and per claimed `userId`. This slows scripted floods and naive “repeater” spam; it is **not** a substitute for join verification.
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
