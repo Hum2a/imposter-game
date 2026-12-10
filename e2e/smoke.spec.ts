@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { useFreshMockRoom } from './mock-room'
 
 test('app shell loads', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.sessionStorage.setItem('imposter-mock-room', 'e2e-smoke')
-  })
+  await useFreshMockRoom(page, 'e2e-smoke')
   await page.goto('/')
   await expect(page.locator('body')).toBeVisible()
   // Do not accept “game server not configured”: that usually means the preview bundle was built without VITE_PARTYKIT_HOST (see playwright.config webServer.env).

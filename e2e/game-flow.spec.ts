@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { useFreshMockRoom } from './mock-room'
 
 test.describe('gameplay (mock + PartyKit on :1999)', () => {
   test('host reaches clue write after start', async ({ page }) => {
+    await useFreshMockRoom(page, 'e2e-game-flow')
     await page.addInitScript(() => {
-      window.sessionStorage.setItem('imposter-mock-room', 'e2e-game-flow')
       window.localStorage.setItem('i18nextLng', 'en')
     })
     await page.goto('/')

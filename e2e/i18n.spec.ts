@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { useFreshMockRoom } from './mock-room'
 
 test('Spanish strings load from saved language', async ({ page }) => {
+  await useFreshMockRoom(page, 'e2e-i18n')
   await page.addInitScript(() => {
-    window.sessionStorage.setItem('imposter-mock-room', 'e2e-i18n')
     window.localStorage.setItem('i18nextLng', 'es')
   })
   await page.goto('/')
