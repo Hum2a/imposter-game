@@ -60,7 +60,7 @@ flowchart TB
 
 | Area | Choices |
 |------|---------|
-| **UI** | React 19, Vite 8, TypeScript 5.9, Tailwind CSS v4, shadcn-style UI (Radix primitives, CVA), `tw-animate-css` |
+| **UI** | React 19, Vite 8, TypeScript 6, Tailwind CSS v4, shadcn-style UI (Radix primitives, CVA), `tw-animate-css` |
 | **i18n** | `i18next` + `react-i18next`; English base + Spanish overrides pattern |
 | **Realtime** | PartyKit (`server/`), `partysocket` on client |
 | **Discord** | `@discord/embedded-app-sdk`, Activities URL mappings |

@@ -54,8 +54,24 @@ export function SavedWordListsPanel({
   }, [])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    let cancelled = false
+    void (async () => {
+      try {
+        const next = await fetchSavedWordLists()
+        if (cancelled) return
+        setLists(next)
+        setSelectedId((prev) => {
+          if (prev && next.some((l) => l.id === prev)) return prev
+          return ''
+        })
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const selected = lists.find((l) => l.id === selectedId) ?? null
 

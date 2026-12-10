@@ -63,8 +63,28 @@ export function WebGameHistoryCard() {
   }, [])
 
   useEffect(() => {
-    void loadPage(0, false)
-  }, [loadPage])
+    let cancelled = false
+    void (async () => {
+      try {
+        const { rows: next, hasMore: more } = await fetchPlayerRoundsPage({
+          limit: PAGE_SIZE,
+          offset: 0,
+        })
+        if (cancelled) return
+        setHasMore(more)
+        setOffset(next.length)
+        setRows(next)
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+          setLoadingMore(false)
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const loadMore = () => {
     void loadPage(offset, true)

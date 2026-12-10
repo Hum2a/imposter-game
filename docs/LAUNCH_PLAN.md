@@ -17,7 +17,7 @@ Use this as the single execution checklist. Check items off as you go; keep [POS
 
 | # | Task | Details | Verify |
 |---|------|---------|--------|
-| A1 | Node & installs | Node 20+; `npm install` at repo root; `cd server && npm install` | `npm run build` and `npm run lint` pass at root |
+| A1 | Node & installs | Node 20.19+, 22.13+, or 24+; `npm install` at repo root; `cd server && npm install` | `npm run build` and `npm run lint` pass at root |
 | A2 | Secrets not in git | `.env`, `.env.local`, `.env.deploy` untracked | `git status` clean of secrets; `.gitignore` includes `.env.*` with `!.env.example` / `!.env.deploy.example` |
 | A3 | Local full stack | Terminal 1: `cd server && npm run dev`; Terminal 2: `npm run dev` | Browser: app loads; Partykit connects; can complete one round solo or with second browser tab (different `sessionStorage` = different guest) |
 | A4 | Discord dev app | [Developer Portal](https://discord.com/developers/applications) — Activities enabled; OAuth2 client id + secret available | Client ID matches what you’ll put in `VITE_DISCORD_CLIENT_ID` |
