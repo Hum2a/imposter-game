@@ -203,6 +203,12 @@ export type WebSessionInit = {
  * Web/PWA: resolve PartyKit room from `?room=CODE`, session, or a new `lobby-*` id.
  * Migrates legacy `browser-*` session ids to a shareable `lobby-*` code once.
  */
+export function peekStoredWebLobbyCode(): string | null {
+  const existing = readSession(SESSION_ROOM)
+  if (!existing?.startsWith('lobby-')) return null
+  return normalizeLobbyCode(existing.slice('lobby-'.length))
+}
+
 export function resolveWebPartyRoomId(): string {
   if (typeof window === 'undefined') {
     return partyRoomIdFromNormalizedCode(generateLobbyCode(6))

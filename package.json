@@ -15,6 +15,7 @@
     "gen:sfx": "node scripts/gen-sfx-wav.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
     "deploy": "node scripts/deploy.mjs all",
     "deploy:all": "node scripts/deploy.mjs all",
     "deploy:sync": "node scripts/deploy.mjs sync",

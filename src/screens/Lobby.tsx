@@ -737,6 +737,11 @@ export default function Lobby({
               <p className="text-center text-xs text-muted-foreground sm:text-left">
                 {t('lobby.startGameHint')}
               </p>
+              {players.length > 0 && players.length < 3 ? (
+                <p className="text-center text-xs text-muted-foreground sm:text-left" role="note">
+                  {t('lobby.smallTableHint')}
+                </p>
+              ) : null}
             </>
           ) : (
             <p className="w-full text-center text-sm text-muted-foreground sm:text-left">

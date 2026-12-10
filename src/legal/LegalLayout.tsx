@@ -23,7 +23,7 @@ export function LegalLayout({
             href="/"
             className="text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            ← Back to game
+            ← Home
           </a>
         </div>
       </header>

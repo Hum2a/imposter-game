@@ -299,6 +299,12 @@ export default function App() {
           <ThemeToggle />
           <LanguageSwitcher />
           <SfxToggle />
+          <a
+            href="/how-to-play"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {t('site.howToPlayShort')}
+          </a>
         </div>
         {webMode ? (
           <>
