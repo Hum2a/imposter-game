@@ -2,7 +2,7 @@
 
 # Imposter
 
-**Real-time word imposter game** for [**Discord Activities**](https://discord.com/developers/docs/activities/overview) and the **open web** — React + Vite, [PartyKit](https://partykit.io/) multiplayer, Discord Embedded App SDK, Cloudflare Pages + Worker, optional Supabase profiles and stats.
+**Real-time word imposter game** for [**Discord Activities**](https://discord.com/developers/docs/activities/overview) and the **open web** — React + Vite, [PartyServer](https://docs.partykit.io/guides/migrate-to-partyserver/) (Cloudflare Durable Objects) multiplayer, Discord Embedded App SDK, Cloudflare Pages + Workers, optional Supabase profiles and stats.
 
 [![Node.js](https://img.shields.io/badge/node-20.19%20%7C%2022.13%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -20,7 +20,7 @@
 | Layer | Choice | Role |
 |--------|--------|------|
 | **UI** | React 19, Vite 8, Tailwind v4, shadcn/ui | Fast client; works in Discord iframe and browser |
-| **Realtime** | PartyKit | Authoritative game room, WebSocket sync |
+| **Realtime** | PartyServer on a Cloudflare Worker | Authoritative game room, WebSocket sync |
 | **Discord OAuth** | Cloudflare Worker | Token exchange; never ship client secrets to the browser |
 | **Hosting** | Cloudflare Pages | Static app + URL mappings for Activities |
 | **Accounts (web)** | Supabase (optional) | Anonymous / email / Discord link, round history, saved word lists |
@@ -35,7 +35,7 @@ flowchart LR
     Pages[Pages static app]
     W[Worker /api/token]
   end
-  PK[PartyKit game server]
+  PK[PartyServer worker]
   A --> Pages
   B --> Pages
   Pages --> W
@@ -74,7 +74,7 @@ Full reference lives in **[`.env.example`](./.env.example)**. These are the ones
 | Variable | Scope | Purpose |
 |----------|--------|---------|
 | `VITE_DISCORD_CLIENT_ID` | Client build | Discord application ID |
-| `VITE_PARTYKIT_HOST` | Client build | PartyKit host, e.g. `localhost:1999` or `your-party.username.partykit.dev` |
+| `VITE_PARTYKIT_HOST` | Client build | Party worker host, e.g. `localhost:1999` or `imposter-party.<account>.workers.dev` (no `https://`) |
 | `VITE_DISCORD_TOKEN_URL` | Client build | Worker URL for token exchange in **browser/PWA**; inside Discord the app uses mapped **`/api/token`** |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | Vite dev + Worker | Server-side OAuth (secret never `VITE_*`) |
 | `VITE_SUPABASE_URL` + anon/publishable key | Optional web | Cloud profile, history, saved lists — see migrations in `supabase/migrations/` |
@@ -88,12 +88,12 @@ Full reference lives in **[`.env.example`](./.env.example)**. These are the ones
 | Command | Description |
 |---------|-------------|
 | `npm run dev` | Vite dev server |
-| `npm run dev:party` | PartyKit dev (`server/`) |
+| `npm run dev:party` | Party worker (`wrangler dev` on port 1999) |
 | `npm run build` | Production client build (`tsc` + Vite) |
 | `npm run lint` | ESLint |
-| `npm run test:e2e` | Playwright (start PartyKit on `127.0.0.1:1999` locally first) |
-| `npm run deploy` | Worker secrets + Partykit + Pages (uses `.env.deploy`) |
-| `npm run deploy:worker` / `deploy:partykit` / `deploy:pages` | Granular deploy steps |
+| `npm run test:e2e` | Playwright (start the party worker on `127.0.0.1:1999` locally first) |
+| `npm run deploy` | OAuth worker, party worker, then Pages (uses `.env.deploy`) |
+| `npm run deploy:worker` / `deploy:party` / `deploy:pages` | Granular deploy steps |
 | `npm run assets:brand` | Regenerate PNGs from SVGs (`sharp`) |
 | `npm run gen:sfx` | Regenerate UI sound WAVs |
 
@@ -118,7 +118,7 @@ Full reference lives in **[`.env.example`](./.env.example)**. These are the ones
 ```
 imposter-game/
 ├── src/                 # React app (screens, hooks, i18n, components)
-├── server/              # PartyKit project (room logic, word packs)
+├── server/              # PartyServer room (Durable Object, word packs)
 ├── workers/             # Cloudflare Worker source (token / JWT)
 ├── e2e/                 # Playwright tests
 ├── scripts/             # deploy.mjs, release helpers, assets
@@ -151,4 +151,4 @@ See [**CONTRIBUTING.md**](CONTRIBUTING.md) for local setup, checks, and PR expec
 
 ## Acknowledgements
 
-Built with [PartyKit](https://partykit.io/), [Discord Embedded App SDK](https://github.com/discord/embedded-app-sdk), [Cloudflare Workers & Pages](https://developers.cloudflare.com/), and [Supabase](https://supabase.com/) (optional).
+Built with [PartyServer](https://github.com/cloudflare/partykit) on Cloudflare Workers, [Discord Embedded App SDK](https://github.com/discord/embedded-app-sdk), [Cloudflare Workers & Pages](https://developers.cloudflare.com/), and [Supabase](https://supabase.com/) (optional). Hosted PartyKit shut down on 23 Oct 2026.

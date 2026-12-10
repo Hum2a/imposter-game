@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:party": "npm run dev --prefix server",
+    "dev:party": "wrangler dev -c wrangler.party.toml --port 1999 --ip 127.0.0.1",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "assets:brand": "node scripts/rasterize-brand-assets.mjs",
@@ -20,7 +20,8 @@
     "deploy:all": "node scripts/deploy.mjs all",
     "deploy:sync": "node scripts/deploy.mjs sync",
     "deploy:worker": "node scripts/deploy.mjs worker",
-    "deploy:partykit": "node scripts/deploy.mjs partykit",
+    "deploy:party": "node scripts/deploy.mjs party",
+    "deploy:partykit": "node scripts/deploy.mjs party",
     "deploy:pages": "node scripts/deploy.mjs pages",
     "deploy:token-worker": "node scripts/deploy.mjs worker"
   },

@@ -7,15 +7,20 @@ import {
 } from '../workers/discord-interactions.ts'
 import { verifyDiscordInteractionSignature } from '../workers/discord-signature.ts'
 
-test('Discord Activity uses the proxy host for PartyKit', () => {
+test('Discord Activity uses the /party proxy and PartyServer party routing', () => {
   assert.deepEqual(
     partySocketConnectOptions({
-      configuredHost: 'server.example.partykit.dev',
+      configuredHost: 'imposter-party.example.workers.dev',
       discordActivity: true,
       pageHost: '123.discordsays.com',
       pageProtocol: 'https:',
     }),
-    { host: '123.discordsays.com', protocol: 'wss' }
+    {
+      host: '123.discordsays.com',
+      party: 'main',
+      protocol: 'wss',
+      prefix: 'party/parties',
+    }
   )
   assert.deepEqual(
     partySocketConnectOptions({
@@ -24,7 +29,7 @@ test('Discord Activity uses the proxy host for PartyKit', () => {
       pageHost: 'localhost:5173',
       pageProtocol: 'http:',
     }),
-    { host: '127.0.0.1:1999' }
+    { host: '127.0.0.1:1999', party: 'main' }
   )
 })
 

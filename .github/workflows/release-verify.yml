@@ -1,4 +1,4 @@
-# Runs on version tags: lint, build, server tsc, Playwright (PartyKit started like CI).
+# Runs on version tags: lint, build, server tsc, Playwright (party server started like CI).
 # Deploy to Cloudflare remains separate (Wrangler/Pages secrets on your account).
 name: Release verify
 
@@ -45,11 +45,11 @@ jobs:
           npm run lint
           npm run build
 
-      - name: Typecheck Partykit server
+      - name: Typecheck party server
         working-directory: server
         run: npx tsc --noEmit -p .
 
-      - name: Start PartyKit & Playwright
+      - name: Start party server & Playwright
         env:
           CI: true
           VITE_DISCORD_CLIENT_ID: '0'

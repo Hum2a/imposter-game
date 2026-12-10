@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Imposter. This project is a **Discord Activity** plus **web/PWA** build: React (Vite), PartyKit realtime server, Cloudflare Worker for OAuth, optional Supabase.
+Thanks for helping improve Imposter. This project is a **Discord Activity** plus **web/PWA** build: React (Vite), PartyServer realtime worker, Cloudflare Worker for OAuth, optional Supabase.
 
 ## Before you start
 
@@ -16,7 +16,7 @@ cd server && npm install && cd ..
 cp .env.example .env   # fill values
 ```
 
-Terminal A — PartyKit:
+Terminal A — party worker:
 
 ```bash
 npm run dev:party
@@ -38,7 +38,7 @@ npm run lint
 npm run build
 ```
 
-E2E (needs PartyKit on `127.0.0.1:1999`, same as CI):
+E2E (needs the party worker on `127.0.0.1:1999`, same as CI):
 
 ```bash
 npm run dev:party   # separate terminal

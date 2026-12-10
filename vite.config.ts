@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
           '  usually do NOT reach `npm run build`. Add `[vars]` in **wrangler.toml** (see file comments) or run\n' +
           '  `npx wrangler pages download config` to sync. Replace YOUR_* placeholders with your real public values.\n' +
           '  Otherwise: Dashboard → Workers & Pages → Settings → Environment variables → Production + Preview.\n' +
-          '  Hostname only, e.g. server.user.partykit.dev (no https://). No quotes.\n'
+          '  Hostname only, e.g. imposter-party.account.workers.dev (no https://). No quotes.\n'
       )
     }
   }
@@ -72,7 +72,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      // Discord URL override (localhost) still has to reach PartyKit through the mapped `/party` path.
+      // Discord URL override (localhost) still has to reach the party worker through the mapped `/party` path.
+      // The worker rewrites `/party/parties/main/:room` to `/parties/main/:room`.
       proxy: {
         '/party': {
           target: 'http://127.0.0.1:1999',

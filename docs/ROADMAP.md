@@ -7,7 +7,7 @@ This is a party word game (crew share a secret word, one imposter has a differen
 ## What the game is
 
 - **Client:** Vite + React 19 + TypeScript, Tailwind v4, shadcn/ui. Screens live in `src/screens/`.
-- **Realtime:** PartyKit `ImposterRoom` (`server/src/room.ts`). One room string = one table. Web rooms are `lobby-{CODE}`. Discord rooms are the activity instance id, optional `__CODE` suffix.
+- **Realtime:** PartyServer `ImposterRoom` (`server/src/room.ts`) on the party worker. One room string = one table. Web rooms are `lobby-{CODE}`. Discord rooms are the activity instance id, optional `__CODE` suffix.
 - **Phases:** `lobby` → `clue_write` → `clue_reveal` → `voting` → `reveal`, then next round or back to the lobby. Majority **skip** returns to clues with the same words. A wrong accusation ends the round for the imposter. Catching the imposter wins it for the crew.
 - **Clients:** Discord Activity (Embedded App SDK + Worker `POST /api/token`) and the open web (guest id in localStorage, optional Supabase profile).
 - **Already in good shape:** word packs, custom next-round words, clue timer + vote timer, suspicion, spectators for mid-round joins, 45s disconnect grace, sound, haptics, English/Spanish, Playwright smoke + one game-flow spec, CI (lint, build, server `tsc`, e2e).
@@ -46,7 +46,7 @@ This is a party word game (crew share a secret word, one imposter has a differen
 - [x] One portal runbook: `docs/DISCORD_SETUP.md` (app, Activities, URL mappings, OAuth2, secrets, how to test in a server).
 - [x] Env examples cover every variable the Activity and Worker need, with no real secrets.
 - [x] Interactions endpoint on the existing Worker so a `/imposter` command can point people at the Activity, plus a register script Humza runs himself.
-- [x] Activity WebSocket uses the Discord proxy path `/party` (direct `partykit.dev` is blocked in the iframe). Vite dev proxies that path to local PartyKit.
+- [x] Activity WebSocket uses the Discord proxy path `/party` (a direct workers.dev socket is blocked in the iframe). Vite dev proxies that path to the local party worker.
 - [x] Correct the stale `_redirects` note.
 - [x] Do not deploy, merge, or publish.
 

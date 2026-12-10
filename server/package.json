@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "partykit dev --live",
-    "deploy": "partykit deploy"
+    "dev": "node ../node_modules/wrangler/bin/wrangler.js dev -c ../wrangler.party.toml --port 1999 --ip 127.0.0.1",
+    "deploy": "npm run deploy:party --prefix .."
   },
   "dependencies": {
-    "partysocket": "^1.3.0"
+    "partyserver": "^0.5.10"
   },
   "devDependencies": {
-    "partykit": "^0.0.115",
+    "@cloudflare/workers-types": "^4.20260424.1",
     "typescript": "^6.0.3"
   }
 }

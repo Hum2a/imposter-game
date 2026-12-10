@@ -1,11 +1,16 @@
-## 🎈 server
+# Party worker
 
-Welcome to the party, pal!
+Authoritative game rooms for Imposter. This used to be a hosted PartyKit project. It is now a [PartyServer](https://docs.partykit.io/guides/migrate-to-partyserver/) Durable Object on Cloudflare.
 
-This is a [Partykit](https://partykit.io) project, which lets you create real-time collaborative applications with minimal coding effort.
+- Room class: `src/room.ts` (`ImposterRoom`)
+- Worker entry: `src/index.ts` (`routePartykitRequest`, Discord `/party` rewrite, origin check)
+- Wrangler config: `../wrangler.party.toml` (binding `Main` → `/parties/main/:room`)
 
-[`server.ts`](./src/server.ts) is the server-side code, which is responsible for handling WebSocket events and HTTP requests. [`client.ts`](./src/client.ts) is the client-side code, which connects to the server and listens for events.
+```bash
+# from the repo root
+npm install
+npm install --prefix server
+npm run dev:party
+```
 
-You can start developing by running `npm run dev` and opening [http://localhost:1999](http://localhost:1999) in your browser. When you're ready, you can deploy your application on to the PartyKit cloud with `npm run deploy`.
-
-Refer to our docs for more information: https://github.com/partykit/partykit/blob/main/README.md. For more help, reach out to us on [Discord](https://discord.gg/g5uqHQJc3z), [GitHub](https://github.com/partykit/partykit), or [Twitter](https://twitter.com/partykit_io).
+Dev listens on `127.0.0.1:1999`. Deploy with `npm run deploy:party` from the repo root (reads `.env.deploy`, including `CLOUDFLARE_ACCOUNT_ID`).

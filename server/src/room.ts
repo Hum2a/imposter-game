@@ -1,9 +1,4 @@
-import type * as Party from 'partykit/server'
-import {
-  discordActivityOriginsAllowed,
-  isWebSocketOriginAllowed,
-  parseAllowedWebOrigins,
-} from './allowed-origins'
+import { Server, type Connection } from 'partyserver'
 import { verifyPartyJoinJwt } from './join-jwt'
 import { DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
@@ -102,53 +97,69 @@ function defaultGameSettings(): GameSettings {
   }
 }
 
-function joinVerifyEnabled(env: Record<string, unknown>): boolean {
+export type PartyEnv = {
+  /** Durable Object binding. Kebab-case `main` is the PartySocket party name. */
+  Main: DurableObjectNamespace<ImposterRoom>
+  JOIN_VERIFY?: string
+  JOIN_JWT_REQUIRED?: string
+  JOIN_JWT_SECRET?: string
+  JOIN_RATE_LIMIT?: string
+  JOIN_RATE_WINDOW_MS?: string
+  JOIN_MAX_PER_CONN?: string
+  JOIN_MAX_PER_USER?: string
+  WORD_PROFANITY_FILTER?: string
+  CLUE_STRICT_WORD?: string
+  ALLOWED_WEB_ORIGINS?: string
+  ALLOW_DISCORD_ACTIVITY_ORIGINS?: string
+}
+
+function joinVerifyEnabled(env: PartyEnv): boolean {
   const v = env.JOIN_VERIFY
-  return v === 'true' || v === true || v === '1'
+  return v === 'true' || v === '1'
 }
 
-function joinJwtRequired(env: Record<string, unknown>): boolean {
+function joinJwtRequired(env: PartyEnv): boolean {
   const v = env.JOIN_JWT_REQUIRED
-  return v === 'true' || v === true || v === '1'
+  return v === 'true' || v === '1'
 }
 
-function joinJwtSecret(env: Record<string, unknown>): string | null {
+function joinJwtSecret(env: PartyEnv): string | null {
   const s = env.JOIN_JWT_SECRET
   return typeof s === 'string' && s.length > 0 ? s : null
 }
 
-function joinRateLimitEnabled(env: Record<string, unknown>): boolean {
+function joinRateLimitEnabled(env: PartyEnv): boolean {
   const v = env.JOIN_RATE_LIMIT
-  return !(v === 'false' || v === false || v === '0')
+  return !(v === 'false' || v === '0')
 }
 
-function joinRateWindowMs(env: Record<string, unknown>): number {
+function joinRateWindowMs(env: PartyEnv): number {
   const n = parseInt(String(env.JOIN_RATE_WINDOW_MS ?? ''), 10)
   if (Number.isFinite(n) && n >= 1000 && n <= 120_000) return n
   return 15_000
 }
 
-function joinRateMaxPerConn(env: Record<string, unknown>): number {
+function joinRateMaxPerConn(env: PartyEnv): number {
   const n = parseInt(String(env.JOIN_MAX_PER_CONN ?? ''), 10)
   if (Number.isFinite(n) && n >= 1 && n <= 200) return n
   return 20
 }
 
-function joinRateMaxPerUser(env: Record<string, unknown>): number {
+function joinRateMaxPerUser(env: PartyEnv): number {
   const n = parseInt(String(env.JOIN_MAX_PER_USER ?? ''), 10)
   if (Number.isFinite(n) && n >= 1 && n <= 200) return n
   return 12
 }
 
-function profanityFilterEnabled(env: Record<string, unknown>): boolean {
+function profanityFilterEnabled(env: PartyEnv): boolean {
   const v = env.WORD_PROFANITY_FILTER
-  return v === 'true' || v === true || v === '1'
+  return v === 'true' || v === '1'
 }
 
 /** When true (default), clues must be one run of Unicode letters only (no digits, hyphens, punctuation). Set `CLUE_STRICT_WORD=false` for legacy lenient clues. */
-function strictClueWordEnabled(env: Record<string, unknown>): boolean {
+function strictClueWordEnabled(env: PartyEnv): boolean {
   const v = env.CLUE_STRICT_WORD
-  if (v === 'false' || v === false || v === '0') return false
+  if (v === 'false' || v === '0') return false
   return true
 }
 
@@ -165,22 +176,9 @@ async function verifyDiscordUserId(
 }
 
 
-export default class ImposterRoom implements Party.Server {
-  static onBeforeConnect(request: Party.Request, lobby: Party.Lobby) {
-    const raw = lobby.env.ALLOWED_WEB_ORIGINS
-    const allowed = parseAllowedWebOrigins(typeof raw === 'string' ? raw : undefined)
-    if (allowed.length === 0) return request
-    const allowDiscord = discordActivityOriginsAllowed(
-      typeof lobby.env.ALLOW_DISCORD_ACTIVITY_ORIGINS === 'string'
-        ? lobby.env.ALLOW_DISCORD_ACTIVITY_ORIGINS
-        : undefined
-    )
-    const origin = request.headers.get('Origin')
-    if (!isWebSocketOriginAllowed(origin, allowed, allowDiscord)) {
-      return new Response('Forbidden origin', { status: 403 })
-    }
-    return request
-  }
+export class ImposterRoom extends Server<PartyEnv> {
+  /** In-memory maps and phase timers must survive for the life of the sockets. */
+  static options = { hibernate: false }
 
   state: GameState
   private readonly connToUser = new Map<string, string>()
@@ -195,18 +193,19 @@ export default class ImposterRoom implements Party.Server {
   /** Server-only during clue_write; copied to `revealedClues` on reveal. */
   private privateClues: Record<string, string> = {}
 
-  constructor(readonly room: Party.Room) {
+  constructor(ctx: DurableObjectState, env: PartyEnv) {
+    super(ctx, env)
     this.state = this.defaultState()
   }
 
   async onStart() {
     try {
-      const statsRaw = await this.room.storage.get<string>(STORAGE_STATS)
+      const statsRaw = await this.ctx.storage.get<string>(STORAGE_STATS)
       if (statsRaw) {
         const parsed = JSON.parse(statsRaw) as Partial<RoomStats>
         this.state.stats = { ...defaultStats(), ...parsed }
       }
-      const roundRaw = await this.room.storage.get<string>(STORAGE_ROUND)
+      const roundRaw = await this.ctx.storage.get<string>(STORAGE_ROUND)
       if (roundRaw) {
         const r = parseInt(roundRaw, 10)
         if (!Number.isNaN(r) && r >= 1) this.state.round = r
@@ -216,14 +215,14 @@ export default class ImposterRoom implements Party.Server {
     }
   }
 
-  private userForConn(sender: Party.Connection): string | undefined {
+  private userForConn(sender: Connection): string | undefined {
     return this.connToUser.get(sender.id)
   }
 
   /** Returns false if this JOIN should be rejected (rate limited). */
-  private allowJoinAttempt(sender: Party.Connection, userId: string): boolean {
-    if (!joinRateLimitEnabled(this.room.env)) return true
-    const env = this.room.env
+  private allowJoinAttempt(sender: Connection, userId: string): boolean {
+    if (!joinRateLimitEnabled(this.env)) return true
+    const env = this.env
     const windowMs = joinRateWindowMs(env)
     const maxConn = joinRateMaxPerConn(env)
     const maxUser = joinRateMaxPerUser(env)
@@ -453,7 +452,7 @@ export default class ImposterRoom implements Party.Server {
       base.myClue = undefined
       base.cluesSubmitted = undefined
     }
-    base.clueStrictWord = strictClueWordEnabled(this.room.env)
+    base.clueStrictWord = strictClueWordEnabled(this.env)
 
     if (
       this.state.phase === 'lobby' &&
@@ -473,20 +472,21 @@ export default class ImposterRoom implements Party.Server {
 
   private async persistMeta() {
     try {
-      await this.room.storage.put(STORAGE_STATS, JSON.stringify(this.state.stats))
-      await this.room.storage.put(STORAGE_ROUND, String(this.state.round))
+      await this.ctx.storage.put(STORAGE_STATS, JSON.stringify(this.state.stats))
+      await this.ctx.storage.put(STORAGE_ROUND, String(this.state.round))
     } catch {
       /* storage failures should not crash the room */
     }
   }
 
-  onConnect(conn: Party.Connection) {
+  onConnect(conn: Connection) {
     const uid = this.connToUser.get(conn.id)
     conn.send(JSON.stringify(this.serializeForViewer(uid)))
   }
 
-  async onMessage(message: string, sender: Party.Connection) {
-    const parsed: unknown = JSON.parse(message)
+  async onMessage(sender: Connection, message: string | ArrayBuffer | ArrayBufferView) {
+    const text = typeof message === 'string' ? message : new TextDecoder().decode(message)
+    const parsed: unknown = JSON.parse(text)
     const msg = parsed as {
       type: string
       userId?: string
@@ -565,7 +565,7 @@ export default class ImposterRoom implements Party.Server {
           if (!pair) {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'INVALID_NEXT_WORDS' }))
           } else if (
-            profanityFilterEnabled(this.room.env) &&
+            profanityFilterEnabled(this.env) &&
             pairFailsProfanityFilter(pair.word, pair.imposterWord)
           ) {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'WORDS_PROFANITY' }))
@@ -657,13 +657,13 @@ export default class ImposterRoom implements Party.Server {
         if (this.state.phase !== 'clue_write') break
         const player = this.state.players[uid]
         if (!player || player.isSpectator) break
-        const validated = validateClueText(msg.text, strictClueWordEnabled(this.room.env))
+        const validated = validateClueText(msg.text, strictClueWordEnabled(this.env))
         if ('err' in validated) {
           sender.send(JSON.stringify({ type: 'ERROR', code: validated.err }))
           break
         }
         const clue = validated.ok
-        if (profanityFilterEnabled(this.room.env) && textFailsProfanityFilter(clue)) {
+        if (profanityFilterEnabled(this.env) && textFailsProfanityFilter(clue)) {
           sender.send(JSON.stringify({ type: 'ERROR', code: 'CLUE_PROFANITY' }))
           break
         }
@@ -797,7 +797,7 @@ export default class ImposterRoom implements Party.Server {
       accessToken?: string
       partyJwt?: string
     },
-    sender: Party.Connection
+    sender: Connection
   ) {
     const userId = msg.userId.trim().slice(0, 64)
     const name = msg.name.trim().slice(0, 40)
@@ -809,8 +809,8 @@ export default class ImposterRoom implements Party.Server {
       return
     }
 
-    if (joinJwtRequired(this.room.env)) {
-      const secret = joinJwtSecret(this.room.env)
+    if (joinJwtRequired(this.env)) {
+      const secret = joinJwtSecret(this.env)
       if (!secret) {
         sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_PARTY_JWT_MISCONFIG' }))
         return
@@ -825,7 +825,7 @@ export default class ImposterRoom implements Party.Server {
         sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_PARTY_JWT_INVALID' }))
         return
       }
-    } else if (joinVerifyEnabled(this.room.env)) {
+    } else if (joinVerifyEnabled(this.env)) {
       const token = msg.accessToken
       if (!token) {
         sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_NEED_TOKEN' }))
@@ -1098,7 +1098,7 @@ export default class ImposterRoom implements Party.Server {
     }
   }
 
-  onClose(connection: Party.Connection) {
+  onClose(connection: Connection) {
     const userId = this.connToUser.get(connection.id)
     this.connToUser.delete(connection.id)
     this.joinRateByConn.delete(connection.id)
@@ -1120,11 +1120,9 @@ export default class ImposterRoom implements Party.Server {
   }
 
   broadcast() {
-    for (const conn of this.room.getConnections()) {
+    for (const conn of this.getConnections()) {
       const uid = this.connToUser.get(conn.id)
       conn.send(JSON.stringify(this.serializeForViewer(uid)))
     }
   }
 }
-
-ImposterRoom satisfies Party.Worker
