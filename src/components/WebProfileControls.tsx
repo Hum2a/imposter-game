@@ -104,31 +104,42 @@ export function WebProfileControls({
   const { t } = useTranslation()
   const [panelOpen, setPanelOpen] = useState(false)
   const [draft, setDraft] = useState(displayName)
+  const [draftName, setDraftName] = useState(displayName)
+  const [phaseSeen, setPhaseSeen] = useState(gamePhase)
+  const [errorSeen, setErrorSeen] = useState(profileError)
+  const [infoSeen, setInfoSeen] = useState(profileInfoKey)
   const [playerStats, setPlayerStats] = useState<PlayerStatsSnapshot | null>(null)
   const [emailMode, setEmailMode] = useState<'signIn' | 'signUp'>('signIn')
   const [emailDraft, setEmailDraft] = useState('')
   const [passwordDraft, setPasswordDraft] = useState('')
   const [emailFormError, setEmailFormError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setDraft(displayName)
-  }, [displayName])
-
-  useEffect(() => {
-    if (gamePhase !== undefined && gamePhase !== 'lobby') setPanelOpen(false)
-  }, [gamePhase])
-
-  useEffect(() => {
-    if (profileError || profileInfoKey) setPanelOpen(true)
-  }, [profileError, profileInfoKey])
-
   const isGuest = identityMode === 'guest'
+  const statsScope = !isGuest && supabaseConfigured ? identityMode : 'off'
+  const [statsScopeSeen, setStatsScopeSeen] = useState(statsScope)
+
+  // Reset local drafts when the source props change. Doing this while rendering
+  // avoids a second paint from an effect (react-hooks/set-state-in-effect).
+  if (displayName !== draftName) {
+    setDraftName(displayName)
+    setDraft(displayName)
+  }
+  if (gamePhase !== phaseSeen) {
+    setPhaseSeen(gamePhase)
+    if (gamePhase !== undefined && gamePhase !== 'lobby') setPanelOpen(false)
+  }
+  if (profileError !== errorSeen || profileInfoKey !== infoSeen) {
+    setErrorSeen(profileError)
+    setInfoSeen(profileInfoKey)
+    if (profileError || profileInfoKey) setPanelOpen(true)
+  }
+  if (statsScope !== statsScopeSeen) {
+    setStatsScopeSeen(statsScope)
+    setPlayerStats(null)
+  }
 
   useEffect(() => {
-    if (isGuest || !supabaseConfigured) {
-      setPlayerStats(null)
-      return
-    }
+    if (statsScope === 'off') return
     let cancelled = false
     void fetchPlayerStats().then((s) => {
       if (!cancelled) setPlayerStats(s)
@@ -136,7 +147,7 @@ export function WebProfileControls({
     return () => {
       cancelled = true
     }
-  }, [isGuest, supabaseConfigured, identityMode])
+  }, [statsScope])
 
   const submitEmailAuth = () => {
     setEmailFormError(null)

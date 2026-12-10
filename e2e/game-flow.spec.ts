@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 test.describe('gameplay (mock + PartyKit on :1999)', () => {
   test('host reaches clue write after start', async ({ page }) => {
     await page.addInitScript(() => {
+      window.sessionStorage.setItem('imposter-mock-room', 'e2e-game-flow')
       window.localStorage.setItem('i18nextLng', 'en')
     })
     await page.goto('/')

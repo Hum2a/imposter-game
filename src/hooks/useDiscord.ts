@@ -1,5 +1,5 @@
 import { DiscordSDK } from '@discord/embedded-app-sdk'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isDiscordActivity } from '../lib/discord-context'
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase-client'
@@ -39,6 +39,18 @@ type Participant = Awaited<
   ReturnType<DiscordSDK['commands']['getInstanceConnectedParticipants']>
 >['participants'][number]
 
+/** Optional per-tab room so mock sessions (Playwright) do not share one PartyKit room. */
+function readMockPartyRoomId(): string {
+  if (typeof window === 'undefined') return 'mock-room'
+  try {
+    const raw = window.sessionStorage.getItem('imposter-mock-room')?.trim()
+    if (raw && /^[A-Za-z0-9_-]{1,80}$/.test(raw)) return raw
+  } catch {
+    /* sessionStorage unavailable */
+  }
+  return 'mock-room'
+}
+
 function makeMockAuth(): DiscordAuthSession {
   return {
     access_token: 'mock',
@@ -74,11 +86,16 @@ function tokenExchangeUrl(): string {
 
 export function useDiscord() {
   const { t } = useTranslation()
-  const [auth, setAuth] = useState<DiscordAuthSession | null>(null)
+  const forceMock = import.meta.env.VITE_DISCORD_MOCK === '1'
+  const [auth, setAuth] = useState<DiscordAuthSession | null>(() =>
+    forceMock ? makeMockAuth() : null
+  )
   const [participants, setParticipants] = useState<Participant[]>([])
   const [discordSdk, setDiscordSdk] = useState<DiscordSDK | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [partyRoomId, setPartyRoomId] = useState<string | null>(null)
+  const [partyRoomId, setPartyRoomId] = useState<string | null>(() =>
+    forceMock ? readMockPartyRoomId() : null
+  )
   const [discordBaseRoom, setDiscordBaseRoom] = useState<string | null>(null)
   const [discordLobbySuffix, setDiscordLobbySuffixState] = useState(() =>
     typeof window !== 'undefined' ? readDiscordLobbySuffix() : ''
@@ -90,12 +107,29 @@ export function useDiscord() {
   const [webAuthBusy, setWebAuthBusy] = useState(false)
   const [webProfileError, setWebProfileError] = useState<string | null>(null)
   const [webProfileInfoKey, setWebProfileInfoKey] = useState<string | null>(null)
-  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false)
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      !isDiscordActivity() &&
+      isSupabaseConfigured() &&
+      /type=recovery/.test(window.location.hash)
+  )
   const [webSupabaseEmail, setWebSupabaseEmail] = useState<string | null>(null)
   const [webHasEmailPasswordProvider, setWebHasEmailPasswordProvider] =
     useState(false)
-  const webModeRef = useRef(false)
-  webModeRef.current = webMode
+  const missingDiscordClientId =
+    !forceMock && embeddedDiscord && !import.meta.env.VITE_DISCORD_CLIENT_ID
+  const discordPartyRoomId =
+    embeddedDiscord && discordBaseRoom
+      ? buildDiscordPartyRoomId(discordBaseRoom, discordLobbySuffix.trim() || null)
+      : null
+  const [appliedDiscordPartyRoomId, setAppliedDiscordPartyRoomId] = useState<
+    string | null
+  >(null)
+  if (discordPartyRoomId !== appliedDiscordPartyRoomId) {
+    setAppliedDiscordPartyRoomId(discordPartyRoomId)
+    if (discordPartyRoomId) setPartyRoomId(discordPartyRoomId)
+  }
 
   const mapAuthErr = useCallback(
     (e: unknown) => {
@@ -136,7 +170,7 @@ export function useDiscord() {
   }, [syncWebSupabaseAccountMeta])
 
   const setWebDisplayName = useCallback((name: string) => {
-    if (!webModeRef.current) return
+    if (!webMode) return
     writeWebDisplayName(name)
     const display = readWebDisplayName()
     setAuth((prev) => {
@@ -144,10 +178,10 @@ export function useDiscord() {
       void upsertWebProfileRow(prev.user.id, display)
       return makeWebAuthSession(prev.user.id, display, prev.access_token, prev.user.avatar)
     })
-  }, [])
+  }, [webMode])
 
   const setWebAvatarPreset = useCallback((presetId: string) => {
-    if (!webModeRef.current) return
+    if (!webMode) return
     writeWebAvatarSource('preset')
     writeWebAvatarPresetId(presetId)
     const token = webAvatarTokenFromPresetId(presetId)
@@ -155,10 +189,10 @@ export function useDiscord() {
       if (!prev) return prev
       return makeWebAuthSession(prev.user.id, readWebDisplayName(), prev.access_token, token)
     })
-  }, [])
+  }, [webMode])
 
   const setWebDiscordProfileAvatar = useCallback(async () => {
-    if (!webModeRef.current) return
+    if (!webMode) return
     setWebProfileError(null)
     const supabase = getSupabase()
     if (!supabase) {
@@ -178,7 +212,7 @@ export function useDiscord() {
       if (!prev) return prev
       return makeWebAuthSession(prev.user.id, readWebDisplayName(), prev.access_token, token)
     })
-  }, [t])
+  }, [t, webMode])
 
   const enableWebCloud = useCallback(async () => {
     setWebAuthBusy(true)
@@ -351,12 +385,6 @@ export function useDiscord() {
     if (embeddedDiscord || !isSupabaseConfigured()) return
     const supabase = getSupabase()
     if (!supabase) return
-    if (
-      typeof window !== 'undefined' &&
-      /type=recovery/.test(window.location.hash)
-    ) {
-      setPasswordRecoveryOpen(true)
-    }
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
@@ -369,16 +397,9 @@ export function useDiscord() {
     }
   }, [embeddedDiscord, syncWebSupabaseAccountMeta])
 
-  useEffect(() => {
-    if (!embeddedDiscord || !discordBaseRoom) return
-    setPartyRoomId(
-      buildDiscordPartyRoomId(discordBaseRoom, discordLobbySuffix.trim() || null)
-    )
-  }, [embeddedDiscord, discordBaseRoom, discordLobbySuffix])
-
   const joinWebPartyRoom = useCallback(
     (raw: string) => {
-      if (!webModeRef.current) return
+      if (!webMode) return
       const id = setWebPartyRoomFromCode(raw)
       if (!id) {
         setJoinLobbyError(t('lobby.joinCodeInvalid'))
@@ -387,12 +408,12 @@ export function useDiscord() {
       setJoinLobbyError(null)
       setPartyRoomId(id)
     },
-    [t]
+    [t, webMode]
   )
 
   const createNewWebLobby = useCallback(
     (customCode?: string) => {
-      if (!webModeRef.current) return
+      if (!webMode) return
       setJoinLobbyError(null)
       if (customCode?.trim()) {
         const id = tryCreateWebPartyRoomWithCode(customCode)
@@ -405,7 +426,7 @@ export function useDiscord() {
       }
       setPartyRoomId(createNewWebPartyRoom())
     },
-    [t]
+    [t, webMode]
   )
 
   const setDiscordLobbySuffix = useCallback((raw: string) => {
@@ -418,19 +439,11 @@ export function useDiscord() {
 
   useEffect(() => {
     const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID
-    const forceMock = import.meta.env.VITE_DISCORD_MOCK === '1'
 
-    if (forceMock) {
-      setWebMode(false)
-      setAuth(makeMockAuth())
-      setPartyRoomId('mock-room')
-      setParticipants([])
-      return
-    }
+    if (import.meta.env.VITE_DISCORD_MOCK === '1') return
 
     if (!embeddedDiscord) {
       let cancelled = false
-      setWebMode(false)
       void initWebSession()
         .then((session) => {
           if (cancelled) return
@@ -448,20 +461,13 @@ export function useDiscord() {
         })
       return () => {
         cancelled = true
+        setWebMode(false)
       }
     }
 
-    setWebMode(false)
-
-    if (!clientId) {
-      setError(
-        'Discord app ID missing from this build. VITE_DISCORD_CLIENT_ID must be set when you run the production build (Cloudflare Pages env vars, or .env.deploy for wrangler deploy).'
-      )
-      return
-    }
+    if (!clientId) return
 
     const sdk = new DiscordSDK(clientId)
-    setDiscordSdk(sdk)
 
     let cancelled = false
     const onParticipants = (data: { participants: Participant[] }) => {
@@ -471,6 +477,7 @@ export function useDiscord() {
     async function setup() {
       try {
         await sdk.ready()
+        if (!cancelled) setDiscordSdk(sdk)
 
         const roomId =
           sdk.instanceId ||
@@ -540,7 +547,9 @@ export function useDiscord() {
     auth,
     participants,
     discordSdk,
-    error,
+    error: missingDiscordClientId
+      ? 'Discord app ID missing from this build. VITE_DISCORD_CLIENT_ID must be set when you run the production build (Cloudflare Pages env vars, or .env.deploy for wrangler deploy).'
+      : error,
     partyRoomId,
     isDiscordActivity: embeddedDiscord,
     webMode,
