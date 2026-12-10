@@ -52,7 +52,7 @@ This is a party word game (crew share a secret word, one imposter has a differen
 
 ### Make it feel like a game (PR 3)
 
-- [x] `@hum2a/playground` as a visual base (sandboxed specimens on the landing page, about page, and reveal).
+- [x] `@hum2a/playground` on the landing page, about page, and reveal. `0.1.0` is on npm and is imported normally. It exports specimen data and iframe props, not React components, so the specimens stay in sandboxed frames. React Bits and Magic UI are the React components in the real UI.
 - [x] React Bits across the shell and screens (aurora, particles, blur / gradient / shiny / decrypted / fuzzy text, star border, spotlight, pixel cards, click sparks, magnet, true focus, text pressure, letter glitch), plus Magic UI border beam and Motion.
 - [x] `AGENTS.md` and `.cursor/rules/imposter-shadcn-ui.mdc` require fun, game-like UI from those libraries.
 - [x] Reduced motion stays inside the React Bits components and playground iframes. Splash cursor stays off the live table and the Discord iframe.

@@ -8,7 +8,7 @@ alwaysApply: true
 
 Imposter is a party game. Screens must feel fun. A flat corporate layout is a bug.
 
-- **Maximise** unique components from `@hum2a/playground` (via `PlaygroundFrame` / `getSpecimenFrameProps`, sandboxed iframe only), **React Bits** (`src/components/Aurora.tsx`, `BlurText`, `SplitText`, `GradientText`, `ShinyText`, `StarBorder`, `ClickSpark`, `DecryptedText`, `SpotlightCard`, `GlareHover`, `PixelCard`, `Particles`, `FuzzyText`, `LetterGlitch`, `TrueFocus`, `TextPressure`, `CountUp`, `FadeContent`, `Magnet`, and others installed from `https://reactbits.dev`), **Magic UI**, and **Motion**. Add more with `npx shadcn@latest add @react-bits/<Name>-TS-TW` or `@magicui/<name>`.
+- **Maximise** unique pieces from `@hum2a/playground` (npm package; it exports specimen data and iframe props, not React components — use `PlaygroundFrame` / `getSpecimenFrameProps`, sandboxed iframe only), **React Bits** (`src/components/Aurora.tsx`, `BlurText`, `SplitText`, `GradientText`, `ShinyText`, `StarBorder`, `ClickSpark`, `DecryptedText`, `SpotlightCard`, `GlareHover`, `PixelCard`, `Particles`, `FuzzyText`, `LetterGlitch`, `TrueFocus`, `TextPressure`, `CountUp`, `FadeContent`, `Magnet`, and others installed from `https://reactbits.dev`), **Magic UI**, and **Motion**. Add more with `npx shadcn@latest add @react-bits/<Name>-TS-TW` or `@magicui/<name>`.
 - **shadcn/ui** in `src/components/ui/` is for inputs, labels, switches, dialogs, and alerts. Extend those with `className` + `cn()` instead of raw `<input>` stacks.
 - **Do not** mount `SplashCursor` inside the live game or the Discord Activity iframe. `GameAtmosphere` is the shared backdrop.
 - **Motion:** keep `prefers-reduced-motion` working. Pass `forceReducedMotion` into playground iframes.

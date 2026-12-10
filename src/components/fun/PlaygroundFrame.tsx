@@ -9,7 +9,11 @@ type FrameProps = {
   srcDoc: string
 }
 
-/** Sandboxed specimen from @hum2a/playground. CSS stays inside the iframe. */
+/**
+ * Sandboxed specimen from @hum2a/playground.
+ * The package exports HTML/CSS/JS specimens and iframe props, not React components,
+ * and its docs forbid injecting that source into the host page.
+ */
 export function PlaygroundFrame({
   id,
   className,
