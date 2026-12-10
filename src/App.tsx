@@ -19,6 +19,7 @@ import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { ThemeToggle } from './components/ThemeToggle'
 import { PhaseSfxListener, SfxProvider, SfxToggle } from './sfx'
+import { GameAtmosphere } from './components/fun/GameAtmosphere'
 import Lobby from './screens/Lobby'
 import Game from './screens/Game'
 import ClueReveal from './screens/ClueReveal'
@@ -269,7 +270,8 @@ export default function App() {
   const props = { gameState, send, me, isHost, auth }
 
   const shell = (body: ReactNode, phase: Phase) => (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
+    <GameAtmosphere particles={!isDiscordActivity}>
+    <div className="relative z-10 flex min-h-svh flex-col bg-background/70 text-foreground backdrop-blur-[2px]">
       {DISCORD_MOCK_ENABLED && !isDiscordActivity ? (
         <div
           className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-100"
@@ -299,6 +301,12 @@ export default function App() {
           <ThemeToggle />
           <LanguageSwitcher />
           <SfxToggle />
+          <a
+            href="/how-to-play"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {t('site.howToPlayShort')}
+          </a>
         </div>
         {webMode ? (
           <>
@@ -343,6 +351,7 @@ export default function App() {
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
       </SfxProvider>
     </div>
+    </GameAtmosphere>
   )
 
   const phaseBody = (p: Phase) => {

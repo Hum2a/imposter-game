@@ -30,7 +30,7 @@ Captured from playtests. Items marked **done** in this pass are implemented in-r
 |------|--------|
 | **More game modes** | **New word each clue cycle** and **rotating host** are implemented (lobby checkboxes). Still open: strict turn order, other rule presets. |
 | **“Turns” / alternating modes** | New state machine (order, roles per turn). |
-| **Encrypt WebSocket “who is imposter”** | WSS already encrypts transport. Hiding `isImposter` from *other* clients requires **per-connection** server serialization (no shared broadcast) or trusted server-only UI — major protocol change; won’t stop a modified client. |
+| **Encrypt WebSocket “who is imposter”** | Done as per-connection views: each socket gets its own role and word; both words and every flag go out only in `reveal`. WSS still encrypts the transport. A player can still tell others their word. |
 | **Friends for logged-in users** | See `docs/FRIENDS_ROADMAP.md` — product + Supabase social graph, privacy, invites — not started. |
 | **Richer round timeline UI** | Timeline of phases, per-clue events — mostly client + maybe server event log. |
 

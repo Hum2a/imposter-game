@@ -1,0 +1,136 @@
+/** Pure round rules shared by the PartyKit room. No I/O, so tests can pin them down. */
+
+export const VOTE_SKIP = '__SKIP__'
+
+export const WORD_MAX_LEN = 40
+export const WORD_MIN_LEN = 1
+
+/** Fun table size. Solo still starts so a host can try the flow. */
+export const RECOMMENDED_MIN_PLAYERS = 3
+
+const STRICT_CLUE_LETTERS_ONLY = /^[\p{L}]+$/u
+
+export type ClueValidation = { ok: string } | { err: 'INVALID_CLUE' | 'CLUE_STRICT_REJECTED' }
+
+export type NextRoundWords = { word: string; imposterWord: string }
+
+export type VotePlayer = { id: string; isImposter: boolean }
+
+export type VoteResolution =
+  | { kind: 'empty_room' }
+  | { kind: 'skip_majority' }
+  | { kind: 'no_accusation' }
+  /** Nobody left with a countable vote for a real player (votes wiped or only invalid targets). */
+  | {
+      kind: 'accused'
+      targetId: string
+      wasImposter: boolean
+      tied: boolean
+    }
+
+export function isStrictMajoritySkip(skipCount: number, voterCount: number): boolean {
+  return voterCount > 0 && skipCount * 2 > voterCount
+}
+
+/**
+ * Strict majority of eligible voters chose skip → back to clues, same words.
+ * Otherwise the plurality target is accused. Ties break with `random` in [0, 1).
+ * If every vote is missing or not a player, the round does **not** reveal (that used to spoil the imposter).
+ */
+export function resolveVoteOutcome(
+  voters: VotePlayer[],
+  votes: Record<string, string | undefined>,
+  random: () => number = Math.random
+): VoteResolution {
+  const n = voters.length
+  if (n === 0) return { kind: 'empty_room' }
+
+  const skipCount = voters.filter((p) => votes[p.id] === VOTE_SKIP).length
+  if (isStrictMajoritySkip(skipCount, n)) return { kind: 'skip_majority' }
+
+  const tally: Record<string, number> = {}
+  for (const voter of voters) {
+    const target = votes[voter.id]
+    if (target && target !== VOTE_SKIP) {
+      tally[target] = (tally[target] ?? 0) + 1
+    }
+  }
+
+  const entries = Object.entries(tally).sort((a, b) => b[1] - a[1])
+  if (entries.length === 0) return { kind: 'no_accusation' }
+
+  const topCount = entries[0]![1]
+  const tied = entries
+    .filter(([, count]) => count === topCount)
+    .map(([id]) => id)
+    .sort()
+  const roll = random()
+  const safe = Number.isFinite(roll) ? Math.min(Math.max(roll, 0), 0.999999999) : 0
+  const targetId = tied[Math.floor(safe * tied.length)]!
+  const wasImposter = voters.some((p) => p.id === targetId && p.isImposter)
+  return { kind: 'accused', targetId, wasImposter, tied: tied.length > 1 }
+}
+
+/** Next non-spectator host in stable sorted id order. Null when rotation cannot move. */
+export function nextRotatedHostId(playerIds: string[], currentHostId: string): string | null {
+  const ids = [...new Set(playerIds)].sort()
+  if (ids.length < 2) return null
+  const cur = ids.indexOf(currentHostId)
+  const idx = cur < 0 ? 0 : (cur + 1) % ids.length
+  return ids[idx]!
+}
+
+export function normalizeWordPair(rawWord: string, rawImposter: string): NextRoundWords | null {
+  const word = rawWord.trim().slice(0, WORD_MAX_LEN)
+  const imposterWord = rawImposter.trim().slice(0, WORD_MAX_LEN)
+  if (word.length < WORD_MIN_LEN || imposterWord.length < WORD_MIN_LEN) return null
+  if (word.toLowerCase() === imposterWord.toLowerCase()) return null
+  return { word, imposterWord }
+}
+
+export type SecretPlayer = { id: string; isImposter: boolean; isSpectator?: boolean }
+
+/**
+ * Each socket gets only that player's role and word.
+ * Both words and every `isImposter` flag are public only in `reveal`.
+ * Spectators and unknown connections get neither secret until then.
+ * The returned players are copies; the input map is left alone.
+ */
+export function redactSecretsForViewer<P extends SecretPlayer>(
+  phase: string,
+  word: string,
+  imposterWord: string,
+  players: Record<string, P>,
+  viewerId: string | undefined,
+): { word: string; imposterWord: string; players: Record<string, P> } {
+  const cloned: Record<string, P> = {}
+  for (const [id, player] of Object.entries(players)) {
+    cloned[id] = { ...player }
+  }
+  if (phase === 'reveal') {
+    return { word, imposterWord, players: cloned }
+  }
+
+  const viewer = viewerId ? cloned[viewerId] : undefined
+  const viewerIsImposter = Boolean(viewer && !viewer.isSpectator && viewer.isImposter)
+  for (const player of Object.values(cloned)) {
+    if (player.id !== viewerId) player.isImposter = false
+  }
+  if (!viewer || viewer.isSpectator) {
+    if (viewer) viewer.isImposter = false
+    return { word: '', imposterWord: '', players: cloned }
+  }
+  if (viewerIsImposter) {
+    return { word: '', imposterWord, players: cloned }
+  }
+  return { word, imposterWord: '', players: cloned }
+}
+
+export function validateClueText(raw: string, strictLettersOnly: boolean): ClueValidation {
+  const t = raw.trim().slice(0, WORD_MAX_LEN)
+  if (t.length < WORD_MIN_LEN || /\s/.test(t)) return { err: 'INVALID_CLUE' }
+  if (strictLettersOnly && !STRICT_CLUE_LETTERS_ONLY.test(t)) {
+    return { err: 'CLUE_STRICT_REJECTED' }
+  }
+  return { ok: t }
+}

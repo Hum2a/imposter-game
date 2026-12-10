@@ -10,3 +10,22 @@ export function normalizedPartyKitHost(): string {
   if (!t) return ''
   return t.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
 }
+
+/**
+ * Inside a Discord Activity every socket must stay on the iframe host so the
+ * `/party` URL mapping can reach PartyKit. The open web talks to PartyKit directly.
+ */
+export function partySocketConnectOptions(input: {
+  configuredHost: string
+  discordActivity: boolean
+  pageHost?: string
+  pageProtocol?: string
+}): { host: string; protocol?: 'ws' | 'wss' } {
+  if (input.discordActivity && input.pageHost) {
+    return {
+      host: input.pageHost,
+      protocol: input.pageProtocol === 'http:' ? 'ws' : 'wss',
+    }
+  }
+  return { host: input.configuredHost }
+}

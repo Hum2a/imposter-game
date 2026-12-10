@@ -33,6 +33,9 @@ jobs:
           npm ci
           npm ci --prefix server
 
+      - name: Unit tests
+        run: npm run test:unit
+
       - name: Lint & build client
         env:
           VITE_DISCORD_CLIENT_ID: '0'

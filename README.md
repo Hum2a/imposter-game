@@ -107,6 +107,7 @@ Full reference lives in **[`.env.example`](./.env.example)**. These are the ones
 | [**docs/LAUNCH_PLAN.md**](docs/LAUNCH_PLAN.md) | Shipping to production (phases, Discord portal, verify) |
 | [**docs/STAGING.md**](docs/STAGING.md) | Staging env + `DEPLOY_ENV_FILE` |
 | [**docs/DISCORD_ACTIVITY_URLS.md**](docs/DISCORD_ACTIVITY_URLS.md) | URL mappings, legal URLs, checklist |
+| [**docs/DISCORD_SETUP.md**](docs/DISCORD_SETUP.md) | Developer Portal clicks, secrets, and how to test the Activity |
 | [**docs/SECURITY.md**](docs/SECURITY.md) | `JOIN` hardening, JWT mode, rate limits |
 | [**docs/POST_LAUNCH.md**](docs/POST_LAUNCH.md) | Post-deploy smoke checks |
 

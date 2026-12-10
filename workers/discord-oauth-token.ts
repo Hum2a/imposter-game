@@ -4,10 +4,12 @@
  * Deploy: `npx wrangler deploy -c wrangler.worker.toml` from repo root.
  * Secrets: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `PARTYKIT_JWT_SECRET` (for `/api/party-jwt`)
  *
- * Discord URL mappings: `/api/token` and `/api/party-jwt` → this Worker (same host).
+ * Discord URL mappings: `/api/token`, `/api/party-jwt`, and `/api/interactions` → this Worker (same host).
  */
 
 import { mintPartyJoinJwt } from './party-jwt'
+import { interactionResponse } from './discord-interactions'
+import { verifyDiscordInteractionSignature } from './discord-signature'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,6 +26,12 @@ export default {
 
     const url = new URL(request.url)
     const path = url.pathname
+    const isInteractionsPath =
+      path === '/api/interactions' || path.endsWith('/api/interactions')
+    if (isInteractionsPath) {
+      return handleInteractions(request, env)
+    }
+
     const isTokenPath = path === '/api/token' || path.endsWith('/api/token')
     const isPartyJwtPath = path === '/api/party-jwt' || path.endsWith('/api/party-jwt')
 
@@ -113,9 +121,36 @@ function jsonWithCors(data: unknown, status: number): Response {
   })
 }
 
+async function handleInteractions(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return new Response('Not found', { status: 404 })
+  }
+  const publicKey = env.DISCORD_PUBLIC_KEY?.trim()
+  const applicationId = env.DISCORD_CLIENT_ID?.trim()
+  if (!publicKey || !applicationId) {
+    return jsonWithCors({ error: 'interactions_not_configured' }, 503)
+  }
+  const rawBody = await request.text()
+  const signature = request.headers.get('X-Signature-Ed25519') ?? ''
+  const timestamp = request.headers.get('X-Signature-Timestamp') ?? ''
+  const ok = await verifyDiscordInteractionSignature(publicKey, signature, timestamp, rawBody)
+  if (!ok) return new Response('invalid request signature', { status: 401 })
+
+  let body: { type?: number; data?: { name?: string } }
+  try {
+    body = JSON.parse(rawBody) as { type?: number; data?: { name?: string } }
+  } catch {
+    return jsonWithCors({ error: 'Invalid JSON' }, 400)
+  }
+  const payload = interactionResponse(body, applicationId)
+  if (!payload) return jsonWithCors({ error: 'Unsupported interaction' }, 400)
+  return jsonWithCors(payload, 200)
+}
+
 interface Env {
   DISCORD_CLIENT_ID: string
   DISCORD_CLIENT_SECRET: string
   DISCORD_REDIRECT_URI?: string
+  DISCORD_PUBLIC_KEY?: string
   PARTYKIT_JWT_SECRET?: string
 }

@@ -1,21 +1,46 @@
+import { AppErrorBoundary } from './components/AppErrorBoundary'
 import App from './App.tsx'
+import { isDiscordActivity } from './lib/discord-context'
+import { resolveSiteRoute } from './lib/site-routes'
 import { PrivacyPage } from './legal/PrivacyPage'
 import { TermsPage } from './legal/TermsPage'
-
-function normalizePath(pathname: string) {
-  const p = pathname.replace(/\/+$/, '') || '/'
-  return p
-}
+import { AboutPage } from './screens/site/AboutPage'
+import { HowToPlayPage } from './screens/site/HowToPlayPage'
+import { LandingPage } from './screens/site/LandingPage'
+import { NotFoundPage } from './screens/site/NotFoundPage'
 
 export function Root() {
-  if (typeof window !== 'undefined') {
-    const path = normalizePath(window.location.pathname)
-    if (path === '/terms') {
-      return <TermsPage />
-    }
-    if (path === '/privacy') {
-      return <PrivacyPage />
-    }
+  const route =
+    typeof window === 'undefined'
+      ? 'play'
+      : resolveSiteRoute(window.location.pathname, window.location.search, {
+          discordActivity: isDiscordActivity(),
+          mock: import.meta.env.VITE_DISCORD_MOCK === '1',
+        })
+
+  let page
+  switch (route) {
+    case 'play':
+      page = <App />
+      break
+    case 'landing':
+      page = <LandingPage />
+      break
+    case 'about':
+      page = <AboutPage />
+      break
+    case 'how-to-play':
+      page = <HowToPlayPage />
+      break
+    case 'terms':
+      page = <TermsPage />
+      break
+    case 'privacy':
+      page = <PrivacyPage />
+      break
+    default:
+      page = <NotFoundPage />
   }
-  return <App />
+
+  return <AppErrorBoundary>{page}</AppErrorBoundary>
 }

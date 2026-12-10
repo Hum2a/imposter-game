@@ -7,6 +7,15 @@ import {
 import { verifyPartyJoinJwt } from './join-jwt'
 import { DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
+import {
+  nextRotatedHostId,
+  normalizeWordPair,
+  redactSecretsForViewer,
+  resolveVoteOutcome,
+  validateClueText,
+  VOTE_SKIP,
+  type NextRoundWords,
+} from './game-rules'
 
 type Phase = 'lobby' | 'clue_write' | 'clue_reveal' | 'voting' | 'reveal'
 
@@ -37,11 +46,6 @@ interface Player {
   isSpectator: boolean
 }
 
-interface NextRoundWords {
-  word: string
-  imposterWord: string
-}
-
 interface GameState {
   phase: Phase
   players: Record<string, Player>
@@ -68,7 +72,7 @@ interface GameState {
 const STORAGE_STATS = 'imposter:stats:v1'
 const STORAGE_ROUND = 'imposter:round:v1'
 
-const VOTE_SKIP = '__SKIP__'
+/** Same sentinel as `game-rules` / the client `VOTE_SKIP_VALUE`. */
 
 const DEFAULT_WRITE_SECONDS = 20
 const DEFAULT_MAX_CLUE_ROUNDS = 5
@@ -83,8 +87,6 @@ const MAX_VOTE_SECONDS = 180
 /** Re-broadcast during clue_write so clients resync `clueEndsAt` after tab sleep / skew. */
 const CLUE_RESYNC_MS = 25_000
 const DISCONNECT_GRACE_MS = 45_000
-const WORD_MAX_LEN = 40
-const WORD_MIN_LEN = 1
 
 function defaultStats(): RoomStats {
   return { roundsCompleted: 0, crewWins: 0, imposterWins: 0 }
@@ -162,29 +164,6 @@ async function verifyDiscordUserId(
   return typeof u.id === 'string' && u.id === expectedUserId
 }
 
-function normalizeWordPair(
-  rawWord: string,
-  rawImposter: string
-): NextRoundWords | null {
-  const word = rawWord.trim().slice(0, WORD_MAX_LEN)
-  const imposterWord = rawImposter.trim().slice(0, WORD_MAX_LEN)
-  if (word.length < WORD_MIN_LEN || imposterWord.length < WORD_MIN_LEN) return null
-  if (word.toLowerCase() === imposterWord.toLowerCase()) return null
-  return { word, imposterWord }
-}
-
-const STRICT_CLUE_LETTERS_ONLY = /^[\p{L}]+$/u
-
-type ClueValidation = { ok: string } | { err: 'INVALID_CLUE' | 'CLUE_STRICT_REJECTED' }
-
-function validateClueText(raw: string, env: Record<string, unknown>): ClueValidation {
-  const t = raw.trim().slice(0, WORD_MAX_LEN)
-  if (t.length < WORD_MIN_LEN || /\s/.test(t)) return { err: 'INVALID_CLUE' }
-  if (strictClueWordEnabled(env) && !STRICT_CLUE_LETTERS_ONLY.test(t)) {
-    return { err: 'CLUE_STRICT_REJECTED' }
-  }
-  return { ok: t }
-}
 
 export default class ImposterRoom implements Party.Server {
   static onBeforeConnect(request: Party.Request, lobby: Party.Lobby) {
@@ -443,7 +422,19 @@ export default class ImposterRoom implements Party.Server {
   }
 
   private serializeForViewer(viewerId: string | undefined): Record<string, unknown> {
-    const base: Record<string, unknown> = { ...this.state }
+    const secrets = redactSecretsForViewer(
+      this.state.phase,
+      this.state.word,
+      this.state.imposterWord,
+      this.state.players,
+      viewerId,
+    )
+    const base: Record<string, unknown> = {
+      ...this.state,
+      word: secrets.word,
+      imposterWord: secrets.imposterWord,
+      players: secrets.players,
+    }
     if (this.state.phase === 'clue_write') {
       const cluesSubmitted: Record<string, boolean> = {}
       for (const p of Object.values(this.state.players)) {
@@ -666,7 +657,7 @@ export default class ImposterRoom implements Party.Server {
         if (this.state.phase !== 'clue_write') break
         const player = this.state.players[uid]
         if (!player || player.isSpectator) break
-        const validated = validateClueText(msg.text, this.room.env)
+        const validated = validateClueText(msg.text, strictClueWordEnabled(this.room.env))
         if ('err' in validated) {
           sender.send(JSON.stringify({ type: 'ERROR', code: validated.err }))
           break
@@ -1008,45 +999,23 @@ export default class ImposterRoom implements Party.Server {
   resolveVotes() {
     this.clearVoteScheduling()
     this.state.voteEndsAt = null
-    const voters = Object.values(this.state.players).filter((p) => !p.isSpectator)
-    const n = voters.length
-    if (n === 0) {
+    const voters = Object.values(this.state.players)
+      .filter((p) => !p.isSpectator)
+      .map((p) => ({ id: p.id, isImposter: p.isImposter }))
+    const outcome = resolveVoteOutcome(voters, this.state.votes, Math.random)
+
+    if (outcome.kind === 'empty_room') {
       this.broadcast()
       return
     }
 
-    const skipCount = voters.filter((p) => this.state.votes[p.id] === VOTE_SKIP).length
-    const strictMajoritySkip = skipCount * 2 > n
-
-    if (strictMajoritySkip) {
+    if (outcome.kind === 'skip_majority' || outcome.kind === 'no_accusation') {
       this.enterClueWriteAfterSkip()
       this.broadcast()
       return
     }
 
-    const tally: Record<string, number> = {}
-    for (const v of voters) {
-      const t = this.state.votes[v.id]
-      if (t && t !== VOTE_SKIP) {
-        tally[t] = (tally[t] || 0) + 1
-      }
-    }
-
-    const entries = Object.entries(tally).sort((a, b) => b[1] - a[1])
-    if (entries.length === 0) {
-      this.state.phase = 'reveal'
-      this.state.winner = null
-      this.state.revealReason = null
-      this.broadcast()
-      return
-    }
-
-    const topCount = entries[0]![1]
-    const tiedForLead = entries.filter(([, c]) => c === topCount).map(([id]) => id)
-    const mostVotedId =
-      tiedForLead[Math.floor(Math.random() * tiedForLead.length)]!
-    const wasImposter = this.state.players[mostVotedId]?.isImposter === true
-
+    const wasImposter = outcome.wasImposter
     this.state.winner = wasImposter ? 'crew' : 'imposter'
     this.state.revealReason = wasImposter ? 'caught_imposter' : 'wrong_accusation'
     this.state.phase = 'reveal'
@@ -1061,15 +1030,11 @@ export default class ImposterRoom implements Party.Server {
 
   /** Next non-spectator host in stable sorted player-id order (for rotate-host mode). */
   private rotateHostAmongEligible() {
-    const ids = Object.keys(this.state.players)
-      .filter((id) => !this.state.players[id]!.isSpectator)
-      .sort()
-    if (ids.length < 2) return
-    const cur = this.state.hostId
-    let idx = ids.indexOf(cur)
-    if (idx < 0) idx = 0
-    else idx = (idx + 1) % ids.length
-    this.state.hostId = ids[idx]!
+    const ids = Object.keys(this.state.players).filter(
+      (id) => !this.state.players[id]!.isSpectator
+    )
+    const next = nextRotatedHostId(ids, this.state.hostId)
+    if (next) this.state.hostId = next
   }
 
   async nextRound() {

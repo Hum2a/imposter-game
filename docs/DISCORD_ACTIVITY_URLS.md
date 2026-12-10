@@ -55,4 +55,6 @@ With `npm run dev`, open:
 - [http://localhost:5173/terms](http://localhost:5173/terms)
 - [http://localhost:5173/privacy](http://localhost:5173/privacy)
 
-Production uses `public/_redirects` so Cloudflare Pages serves `index.html` for those paths (SPA fallback).
+Cloudflare Pages serves `index.html` for unknown paths when the project has no root `404.html`, so `/terms` and `/privacy` reach the app. Do not add a `public/_redirects` rule of `/* /index.html 200`: Cloudflare applies that before static files, and hashed CSS/JS would come back as HTML.
+
+The full portal click-path (app, Activities, mappings, secrets, and how to test in a server) is [DISCORD_SETUP.md](./DISCORD_SETUP.md).

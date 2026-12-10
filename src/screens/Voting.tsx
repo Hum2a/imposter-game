@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import ShinyText from '@/components/ShinyText'
 import type { ClientMessage, Player } from '../types/game'
 import { VOTE_SKIP_VALUE } from '../types/game'
 import type { AuthUserProps } from './types'
@@ -124,7 +125,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             ) : null}
           </div>
           <CardTitle id="voting-heading" className="text-2xl">
-            {t('voting.whoImposter')}
+            <ShinyText className="text-2xl font-semibold">{t('voting.whoImposter')}</ShinyText>
           </CardTitle>
           <CardDescription>
             {t('voting.instructionsV2')}

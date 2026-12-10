@@ -159,6 +159,7 @@ function cmdSync(vars) {
   console.log('[deploy] Sync Worker secrets only')
   wranglerSecretPut('DISCORD_CLIENT_ID', vars.DISCORD_CLIENT_ID ?? vars.VITE_DISCORD_CLIENT_ID)
   wranglerSecretPut('DISCORD_CLIENT_SECRET', vars.DISCORD_CLIENT_SECRET)
+  wranglerSecretPut('DISCORD_PUBLIC_KEY', vars.DISCORD_PUBLIC_KEY)
   wranglerSecretPut('PARTYKIT_JWT_SECRET', vars.PARTYKIT_JWT_SECRET)
   console.log('[deploy] sync done')
 }

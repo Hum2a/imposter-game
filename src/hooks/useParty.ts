@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import PartySocket from 'partysocket'
 import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
-import { normalizedPartyKitHost } from '@/lib/partykit-host'
+import { isDiscordActivity } from '@/lib/discord-context'
+import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
 import type { ClientMessage, GameSettings, GameState, RoomStats } from '../types/game'
 
 const defaultStats = (): RoomStats => ({
@@ -55,14 +56,21 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
   useEffect(() => {
     if (!roomId || !userId) return
 
-    const host = normalizedPartyKitHost()
-    if (!host) {
+    const configuredHost = normalizedPartyKitHost()
+    if (!configuredHost) {
       console.warn('VITE_PARTYKIT_HOST is not set or empty after normalizing')
       return
     }
+    const endpoint = partySocketConnectOptions({
+      configuredHost,
+      discordActivity: isDiscordActivity(),
+      pageHost: typeof window !== 'undefined' ? window.location.host : undefined,
+      pageProtocol: typeof window !== 'undefined' ? window.location.protocol : undefined,
+    })
 
     const ws = new PartySocket({
-      host,
+      host: endpoint.host,
+      ...(endpoint.protocol ? { protocol: endpoint.protocol } : {}),
       room: roomId,
     })
 

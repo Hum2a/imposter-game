@@ -1,0 +1,29 @@
+export type SiteRoute = 'play' | 'landing' | 'about' | 'how-to-play' | 'terms' | 'privacy' | 'not-found'
+
+export function normalizeSitePath(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/, '')
+  return trimmed === '' ? '/' : trimmed
+}
+
+/**
+ * Discord Activities and automated tests load `/` and must land in the game.
+ * A shared `?room=` link does too. Everyone else sees the landing page first.
+ */
+export function resolveSiteRoute(
+  pathname: string,
+  search: string,
+  opts: { discordActivity: boolean; mock: boolean }
+): SiteRoute {
+  const path = normalizeSitePath(pathname)
+  if (path === '/play') return 'play'
+  if (path === '/about') return 'about'
+  if (path === '/how-to-play') return 'how-to-play'
+  if (path === '/terms') return 'terms'
+  if (path === '/privacy') return 'privacy'
+  if (path !== '/') return 'not-found'
+
+  if (opts.discordActivity || opts.mock) return 'play'
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  if (params.get('room')?.trim()) return 'play'
+  return 'landing'
+}

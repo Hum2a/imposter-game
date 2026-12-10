@@ -5,9 +5,11 @@ Start here when you need depth beyond the root [README](../README.md).
 | Doc | Purpose |
 |-----|---------|
 | [LAUNCH_PLAN.md](./LAUNCH_PLAN.md) | **Primary runbook** — phases from repo sanity → production Discord Activity, env order, verification. |
+| [ROADMAP.md](./ROADMAP.md) | Audit of what works, what was unfinished, and the checklist for this pass. |
 | [POST_LAUNCH.md](./POST_LAUNCH.md) | Short post-deploy checklist and follow-ups. |
 | [STAGING.md](./STAGING.md) | Staging deploys with `.env.deploy.staging`. |
 | [DISCORD_ACTIVITY_URLS.md](./DISCORD_ACTIVITY_URLS.md) | Portal URL mappings, ToS/Privacy, Interactions / Linked Roles checklist. |
+| [DISCORD_SETUP.md](./DISCORD_SETUP.md) | Step-by-step Developer Portal setup, secrets, and how to test the Activity. |
 | [SECURITY.md](./SECURITY.md) | Threat model notes: `JOIN` verification, JWT mode, rate limits, Supabase URLs. |
 | [GAMEPLAY_V2_CHECKLIST.md](./GAMEPLAY_V2_CHECKLIST.md) | Gameplay iteration checklist. |
 | [FRIENDS_ROADMAP.md](./FRIENDS_ROADMAP.md) | Friends / social roadmap notes. |

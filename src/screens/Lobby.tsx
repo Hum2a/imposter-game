@@ -16,6 +16,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { WORD_PACK_OPTIONS } from '../data/word-pack-options'
+import GradientText from '@/components/GradientText'
+import Magnet from '@/components/Magnet'
+import StarBorder from '@/components/StarBorder'
 import { wordPackHint, wordPackLabel } from '@/lib/word-pack-i18n'
 import { buildWebInviteUrl, displayInviteCodeFromPartyRoomId } from '../lib/party-room'
 import { ConfirmModal } from '@/components/ConfirmModal'
@@ -130,14 +133,16 @@ export default function Lobby({
     <Fragment>
     <GameScreen>
       <div className="flex flex-col items-center gap-4 sm:items-start">
-        <img
-          src="/logo.svg"
-          alt="Imposter"
-          className="h-auto w-full max-w-md"
-          width={600}
-          height={300}
-          decoding="async"
-        />
+        <Magnet padding={24} magnetStrength={2}>
+          <img
+            src="/logo.svg"
+            alt="Imposter"
+            className="h-auto w-full max-w-md"
+            width={600}
+            height={300}
+            decoding="async"
+          />
+        </Magnet>
       </div>
 
       <Card>
@@ -150,7 +155,9 @@ export default function Lobby({
               </Badge>
             ) : null}
           </div>
-          <CardTitle className="text-2xl">{t('lobby.waitingTitle')}</CardTitle>
+          <CardTitle className="text-2xl">
+            <GradientText className="text-2xl font-semibold">{t('lobby.waitingTitle')}</GradientText>
+          </CardTitle>
           <CardDescription>{t('lobby.waitingDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -725,18 +732,23 @@ export default function Lobby({
           ) : null}
           {isHost ? (
             <>
-              <Button
+              <StarBorder
+                as="button"
                 type="button"
-                className="min-h-11 w-full sm:w-auto"
-                size="lg"
+                className="min-h-11 w-full px-6 text-sm font-semibold sm:w-auto"
                 disabled={players.length === 0}
                 onClick={() => send({ type: 'START_GAME' })}
               >
                 {t('lobby.startGame')}
-              </Button>
+              </StarBorder>
               <p className="text-center text-xs text-muted-foreground sm:text-left">
                 {t('lobby.startGameHint')}
               </p>
+              {players.length > 0 && players.length < 3 ? (
+                <p className="text-center text-xs text-muted-foreground sm:text-left" role="note">
+                  {t('lobby.smallTableHint')}
+                </p>
+              ) : null}
             </>
           ) : (
             <p className="w-full text-center text-sm text-muted-foreground sm:text-left">
