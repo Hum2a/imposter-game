@@ -10,6 +10,7 @@ import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profa
 import {
   nextRotatedHostId,
   normalizeWordPair,
+  redactSecretsForViewer,
   resolveVoteOutcome,
   validateClueText,
   VOTE_SKIP,
@@ -421,7 +422,19 @@ export default class ImposterRoom implements Party.Server {
   }
 
   private serializeForViewer(viewerId: string | undefined): Record<string, unknown> {
-    const base: Record<string, unknown> = { ...this.state }
+    const secrets = redactSecretsForViewer(
+      this.state.phase,
+      this.state.word,
+      this.state.imposterWord,
+      this.state.players,
+      viewerId,
+    )
+    const base: Record<string, unknown> = {
+      ...this.state,
+      word: secrets.word,
+      imposterWord: secrets.imposterWord,
+      players: secrets.players,
+    }
     if (this.state.phase === 'clue_write') {
       const cluesSubmitted: Record<string, boolean> = {}
       for (const p of Object.values(this.state.players)) {

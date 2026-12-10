@@ -88,6 +88,44 @@ export function normalizeWordPair(rawWord: string, rawImposter: string): NextRou
   return { word, imposterWord }
 }
 
+export type SecretPlayer = { id: string; isImposter: boolean; isSpectator?: boolean }
+
+/**
+ * Each socket gets only that player's role and word.
+ * Both words and every `isImposter` flag are public only in `reveal`.
+ * Spectators and unknown connections get neither secret until then.
+ * The returned players are copies; the input map is left alone.
+ */
+export function redactSecretsForViewer<P extends SecretPlayer>(
+  phase: string,
+  word: string,
+  imposterWord: string,
+  players: Record<string, P>,
+  viewerId: string | undefined,
+): { word: string; imposterWord: string; players: Record<string, P> } {
+  const cloned: Record<string, P> = {}
+  for (const [id, player] of Object.entries(players)) {
+    cloned[id] = { ...player }
+  }
+  if (phase === 'reveal') {
+    return { word, imposterWord, players: cloned }
+  }
+
+  const viewer = viewerId ? cloned[viewerId] : undefined
+  const viewerIsImposter = Boolean(viewer && !viewer.isSpectator && viewer.isImposter)
+  for (const player of Object.values(cloned)) {
+    if (player.id !== viewerId) player.isImposter = false
+  }
+  if (!viewer || viewer.isSpectator) {
+    if (viewer) viewer.isImposter = false
+    return { word: '', imposterWord: '', players: cloned }
+  }
+  if (viewerIsImposter) {
+    return { word: '', imposterWord, players: cloned }
+  }
+  return { word, imposterWord: '', players: cloned }
+}
+
 export function validateClueText(raw: string, strictLettersOnly: boolean): ClueValidation {
   const t = raw.trim().slice(0, WORD_MAX_LEN)
   if (t.length < WORD_MIN_LEN || /\s/.test(t)) return { err: 'INVALID_CLUE' }

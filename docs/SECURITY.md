@@ -25,6 +25,12 @@ If confirmation, magic-link, or password-reset emails contain links to `http://l
 2. Add the same origin (and any preview deploy URLs) to **Redirect URLs**.
 3. Use matching `VITE_*` / deployment env vars so the client’s OAuth and email flows target the same host.
 
+## Who is the imposter
+
+The room keeps the full assignment in memory. `serializeForViewer` sends each connection only that player's own `isImposter` flag and only their own word (`word` for crew, `imposterWord` for the imposter). Spectators and sockets that have not joined receive neither word and no imposter flag. Both words and every flag are included once the phase is `reveal`. The host's draft next-round pair stays host-only in the lobby, because they typed it.
+
+This stops a modified client from reading other players' roles off the socket. It does not stop a player from saying their word out loud.
+
 ## JOIN rate limiting
 
 PartyKit `ImposterRoom` applies a **sliding-window limit** on `JOIN` messages per WebSocket connection and per claimed `userId`. This slows scripted floods and naive “repeater” spam; it is **not** a substitute for join verification.

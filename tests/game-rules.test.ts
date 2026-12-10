@@ -5,6 +5,7 @@ import {
   nextRotatedHostId,
   normalizeWordPair,
   RECOMMENDED_MIN_PLAYERS,
+  redactSecretsForViewer,
   resolveVoteOutcome,
   validateClueText,
   VOTE_SKIP,
@@ -85,4 +86,60 @@ test('word pairs and clues reject lookalikes and junk', () => {
   assert.deepEqual(validateClueText('ice-cream', false), { ok: 'ice-cream' })
   assert.deepEqual(validateClueText('two words', false), { err: 'INVALID_CLUE' })
   assert.equal(RECOMMENDED_MIN_PLAYERS, 3)
+})
+
+test('a crew socket cannot see who the imposter is or the other word', () => {
+  const players = {
+    crew: { id: 'crew', name: 'Ada', isImposter: false, isSpectator: false },
+    spy: { id: 'spy', name: 'Bea', isImposter: true, isSpectator: false },
+  }
+  const view = redactSecretsForViewer('clue_write', 'ORCHARD', 'LANTERN', players, 'crew')
+  assert.equal(view.word, 'ORCHARD')
+  assert.equal(view.imposterWord, '')
+  assert.equal(view.players.crew?.isImposter, false)
+  assert.equal(view.players.spy?.isImposter, false)
+  assert.equal(JSON.stringify(view).includes('LANTERN'), false)
+  assert.equal(players.spy.isImposter, true)
+})
+
+test('the imposter socket gets only their word and their own role', () => {
+  const players = {
+    crew: { id: 'crew', name: 'Ada', isImposter: false },
+    spy: { id: 'spy', name: 'Bea', isImposter: true },
+  }
+  const view = redactSecretsForViewer('voting', 'ORCHARD', 'LANTERN', players, 'spy')
+  assert.equal(view.word, '')
+  assert.equal(view.imposterWord, 'LANTERN')
+  assert.equal(view.players.spy?.isImposter, true)
+  assert.equal(view.players.crew?.isImposter, false)
+  assert.equal(JSON.stringify(view).includes('ORCHARD'), false)
+})
+
+test('spectators and unknown sockets get no role and no word until reveal', () => {
+  const players = {
+    crew: { id: 'crew', isImposter: false, isSpectator: false },
+    spy: { id: 'spy', isImposter: true, isSpectator: false },
+    watch: { id: 'watch', isImposter: false, isSpectator: true },
+  }
+  for (const viewerId of ['watch', undefined] as const) {
+    const view = redactSecretsForViewer('clue_reveal', 'ORCHARD', 'LANTERN', players, viewerId)
+    assert.equal(view.word, '')
+    assert.equal(view.imposterWord, '')
+    assert.equal(
+      Object.values(view.players).some((p) => p.isImposter),
+      false,
+    )
+  }
+})
+
+test('reveal sends both words and the imposter flag to every viewer', () => {
+  const players = {
+    crew: { id: 'crew', isImposter: false },
+    spy: { id: 'spy', isImposter: true },
+  }
+  const view = redactSecretsForViewer('reveal', 'ORCHARD', 'LANTERN', players, 'crew')
+  assert.equal(view.word, 'ORCHARD')
+  assert.equal(view.imposterWord, 'LANTERN')
+  assert.equal(view.players.spy?.isImposter, true)
+  assert.equal(view.players.crew?.isImposter, false)
 })

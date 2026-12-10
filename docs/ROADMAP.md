@@ -24,7 +24,8 @@ This is a party word game (crew share a secret word, one imposter has a differen
 | Crashes | No React error boundary. A thrown screen was a blank iframe. |
 | Discord | SDK, token Worker, dev Vite plugin, URL notes, and env examples already exist. Portal steps were split across README, launch plan, and URL notes, and Activity metadata / token exchange were still unchecked in the launch plan. No single `docs/DISCORD_SETUP.md`. No interactions handler for a slash command. Nothing here should be deployed from this work. |
 | UI | Functional shadcn layout, half-finished personality. Not yet using `@hum2a/playground`, React Bits, or motion-heavy game UI. `server/src/client.ts` still has a “make this more interesting” note (PartyKit’s default debug client, not the game). |
-| Friends / extra modes | Explicitly deferred in `docs/FRIENDS_ROADMAP.md` and `docs/USER_FEEDBACK_BACKLOG.md` (turn order, per-connection imposter secrecy). Out of scope for finishing the current game. |
+| Role leak | Every socket received the full `players` map, including `isImposter`, plus both secret words. A modified client could read who the imposter was before reveal. |
+| Friends / extra modes | Friends graph and strict turn order stay deferred (`docs/FRIENDS_ROADMAP.md`, `docs/USER_FEEDBACK_BACKLOG.md`). |
 
 ## Checklist
 
@@ -38,6 +39,7 @@ This is a party word game (crew share a secret word, one imposter has a differen
 - [x] Lobby copy for tables smaller than 3.
 - [x] Error boundary around the app.
 - [x] Lint, typecheck, unit tests, and build stay green.
+- [x] Each socket receives only that player's role and word. Both words and every imposter flag are public only in `reveal`.
 
 ### Discord, in code only (PR 2)
 
@@ -59,5 +61,4 @@ This is a party word game (crew share a secret word, one imposter has a differen
 
 - [ ] Friends graph (`docs/FRIENDS_ROADMAP.md`).
 - [ ] Strict turn order and other rule presets.
-- [ ] Per-connection hiding of `isImposter` (transport is already WSS; a modified client can still cheat).
 - [ ] Production Discord portal clicks and Cloudflare deploys — Humza only.
