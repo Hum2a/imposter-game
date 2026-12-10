@@ -43,11 +43,12 @@ This is a party word game (crew share a secret word, one imposter has a differen
 
 ### Discord, in code only (PR 2)
 
-- [ ] One portal runbook: `docs/DISCORD_SETUP.md` (app, Activities, URL mappings, OAuth2, secrets, how to test in a server).
-- [ ] Env examples cover every variable the Activity and Worker need, with no real secrets.
-- [ ] Interactions endpoint on the existing Worker so a `/imposter` command can point people at the Activity, plus a register script Humza runs himself.
-- [ ] Correct the stale `_redirects` note.
-- [ ] Do not deploy, merge, or publish.
+- [x] One portal runbook: `docs/DISCORD_SETUP.md` (app, Activities, URL mappings, OAuth2, secrets, how to test in a server).
+- [x] Env examples cover every variable the Activity and Worker need, with no real secrets.
+- [x] Interactions endpoint on the existing Worker so a `/imposter` command can point people at the Activity, plus a register script Humza runs himself.
+- [x] Activity WebSocket uses the Discord proxy path `/party` (direct `partykit.dev` is blocked in the iframe). Vite dev proxies that path to local PartyKit.
+- [x] Correct the stale `_redirects` note.
+- [x] Do not deploy, merge, or publish.
 
 ### Make it feel like a game (PR 3)
 
