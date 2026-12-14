@@ -438,6 +438,9 @@ export default function Lobby({
               {gameState.gameSettings.rotateHostEachRound ? (
                 <p className="text-xs">{t('lobby.rotateHostEachRoundGuestHint')}</p>
               ) : null}
+              {gameState.gameSettings.strictTurnOrder ? (
+                <p className="text-xs">{t('lobby.strictTurnOrderGuestHint')}</p>
+              ) : null}
             </div>
           ) : null}
           {isHost ? (
@@ -725,6 +728,37 @@ export default function Lobby({
                     send({ type: 'SET_GAME_SETTINGS', rotateHostEachRound: next })
                   }}
                   aria-describedby="lobby-setting-rotate-host-desc"
+                  className="mt-0.5"
+                />
+              </div>
+              <div
+                className={cn(
+                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
+                  'hover:border-primary/25 hover:bg-muted/20'
+                )}
+              >
+                <div className="min-w-0 flex-1 space-y-1 pr-1">
+                  <Label
+                    htmlFor="lobby-setting-turn-order"
+                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
+                  >
+                    {t('lobby.strictTurnOrderLabel')}
+                  </Label>
+                  <p
+                    id="lobby-setting-turn-order-desc"
+                    className="text-xs leading-relaxed text-muted-foreground"
+                  >
+                    {t('lobby.strictTurnOrderHelp')}
+                  </p>
+                </div>
+                <Switch
+                  id="lobby-setting-turn-order"
+                  checked={gameState.gameSettings.strictTurnOrder}
+                  onCheckedChange={(next) => {
+                    onDismissPartyError?.()
+                    send({ type: 'SET_GAME_SETTINGS', strictTurnOrder: next })
+                  }}
+                  aria-describedby="lobby-setting-turn-order-desc"
                   className="mt-0.5"
                 />
               </div>

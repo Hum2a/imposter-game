@@ -99,7 +99,11 @@
     "endGameConfirm": "End the match and reset the room to lobby? Stats for this session stay in the scoreboard.",
     "tabHidden": "Tab in background — the timer still runs on the server. Come back before time runs out.",
     "tipTitle": "Tip: give clues that only someone who knows the real word would understand.",
-    "timerSyncing": "Timer syncing…"
+    "timerSyncing": "Timer syncing…",
+    "yourTurn": "Your turn — write your clue",
+    "waitingTurn": "Waiting for {{name}} to write their clue",
+    "nextUp": "Next up: {{name}}",
+    "notYourTurn": "Not your turn yet — clues are written one player at a time."
   },
   "clueReveal": {
     "badge": "Clues revealed",
@@ -299,7 +303,10 @@
     "savedListsRandomOk": "Loaded a random pair from the list into the fields.",
     "savedListsEditorOk": "Pasted the list into the box above.",
     "savedListsDeleteOk": "List deleted.",
-    "savedListsDeleteErr": "Could not delete the list."
+    "savedListsDeleteErr": "Could not delete the list.",
+    "strictTurnOrderLabel": "Turn order",
+    "strictTurnOrderHelp": "One player at a time writes a clue, in a fixed order, with the clue timer per turn. Timeouts record a skipped clue. Off means everyone writes at once.",
+    "strictTurnOrderGuestHint": "The host turned on turn order — clues are written one player at a time."
   },
   "profile": {
     "title": "Profile",

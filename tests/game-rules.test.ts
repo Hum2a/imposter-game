@@ -143,3 +143,22 @@ test('reveal sends both words and the imposter flag to every viewer', () => {
   assert.equal(view.players.spy?.isImposter, true)
   assert.equal(view.players.crew?.isImposter, false)
 })
+
+test('clue turn order is sorted and skips spectators', async () => {
+  const { clueTurnOrder, nextClueTurnId } = await import('../server/src/game-rules.ts')
+  const players = {
+    linus: { id: 'linus' },
+    ada: { id: 'ada' },
+    watcher: { id: 'watcher', isSpectator: true },
+    grace: { id: 'grace' },
+  }
+  assert.deepEqual(clueTurnOrder(players), ['ada', 'grace', 'linus'])
+  const order = clueTurnOrder(players)
+  assert.equal(nextClueTurnId(order, {}, players), 'ada')
+  assert.equal(nextClueTurnId(order, { ada: 'x' }, players), 'grace')
+  // Removed (past-grace) and spectating players are skipped.
+  const rest = { ...players }
+  delete (rest as Record<string, unknown>).grace
+  assert.equal(nextClueTurnId(order, { ada: 'x' }, rest), 'linus')
+  assert.equal(nextClueTurnId(order, { ada: 'x', grace: '', linus: 'y' }, players), null)
+})
