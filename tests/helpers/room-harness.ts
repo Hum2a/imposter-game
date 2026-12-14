@@ -1,0 +1,128 @@
+/**
+ * In-memory harness for driving `ImposterRoom` in unit tests.
+ * Registers the partyserver stub loader, then imports the real room.ts.
+ * No production code changes are needed for testability.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any -- test harness drives untyped server state */
+import { register } from 'node:module'
+
+register('./partyserver-stub-loader.mjs', import.meta.url)
+
+const { ImposterRoom } = (await import('../../server/src/room.ts')) as any
+
+export interface FakeConnection {
+  id: string
+  sent: string[]
+  send(message: string): void
+  /** Every parsed state snapshot this connection has received. */
+  states(): Record<string, any>[]
+  lastState(): Record<string, any>
+}
+
+export type Room = any
+
+export function makeRoom(env: Record<string, string> = {}): Room {
+  const storage = new Map<string, string>()
+  const ctx = {
+    storage: {
+      get: async (key: string) => storage.get(key) ?? null,
+      put: async (key: string, value: string) => {
+        storage.set(key, value)
+      },
+    },
+  }
+  return new ImposterRoom(ctx, env)
+}
+
+let connSeq = 0
+
+export function connect(room: Room): FakeConnection {
+  connSeq += 1
+  const conn: FakeConnection = {
+    id: `conn-${connSeq}`,
+    sent: [],
+    send(message: string) {
+      conn.sent.push(message)
+    },
+    states() {
+      return conn.sent
+        .map((raw) => {
+          try {
+            return JSON.parse(raw) as Record<string, any>
+          } catch {
+            return null
+          }
+        })
+        .filter((s): s is Record<string, any> => s !== null && typeof s.phase === 'string')
+    },
+    lastState() {
+      const all = conn.states()
+      if (all.length === 0) throw new Error('connection received no state')
+      return all[all.length - 1]!
+    },
+  }
+  room._conns.push(conn)
+  room.onConnect(conn)
+  return conn
+}
+
+export async function send(
+  room: Room,
+  conn: FakeConnection,
+  message: Record<string, unknown>
+): Promise<void> {
+  await room.onMessage(conn, JSON.stringify(message))
+}
+
+export async function join(
+  room: Room,
+  userId: string,
+  name = userId
+): Promise<FakeConnection> {
+  const conn = connect(room)
+  await send(room, conn, { type: 'JOIN', userId, name, avatar: '' })
+  return conn
+}
+
+/** Join the given players (first becomes host) and return their connections. */
+export async function joinAll(
+  room: Room,
+  userIds: string[]
+): Promise<Map<string, FakeConnection>> {
+  const conns = new Map<string, FakeConnection>()
+  for (const id of userIds) conns.set(id, await join(room, id))
+  return conns
+}
+
+/**
+ * Start a game with a known custom pair so tests can assert on the exact
+ * crew/imposter words. Returns who the imposter is (from server state —
+ * tests may look; clients must not be able to).
+ */
+export async function startWithWords(
+  room: Room,
+  conns: Map<string, FakeConnection>,
+  word = 'apple',
+  imposterWord = 'orange'
+): Promise<{ imposterId: string; crewIds: string[] }> {
+  const hostId = room.state.hostId as string
+  const host = conns.get(hostId)!
+  await send(room, host, { type: 'SET_NEXT_WORDS', word, imposterWord })
+  await send(room, host, { type: 'START_GAME' })
+  const players = Object.values(room.state.players) as { id: string; isImposter: boolean }[]
+  const imposterId = players.find((p) => p.isImposter)!.id
+  const crewIds = players.filter((p) => !p.isImposter).map((p) => p.id)
+  return { imposterId, crewIds }
+}
+
+/** Drive clue_write to completion by submitting a clue for every player. */
+export async function submitAllClues(
+  room: Room,
+  conns: Map<string, FakeConnection>,
+  clueFor: (userId: string) => string = () => 'round'
+): Promise<void> {
+  for (const [userId, conn] of conns) {
+    if (room.state.players[userId]?.isSpectator) continue
+    await send(room, conn, { type: 'SUBMIT_CLUE', text: clueFor(userId) })
+  }
+}
