@@ -374,6 +374,10 @@ export default function App() {
             savedWordListsEnabled={
               webMode && isSupabaseConfigured() && webIdentityMode !== 'guest'
             }
+            friendsEnabled={webMode && isSupabaseConfigured()}
+            identityMode={webIdentityMode}
+            myUserId={auth.user.id}
+            myAvatar={auth.user.avatar ?? ''}
           />
         )
       case 'clue_write':
