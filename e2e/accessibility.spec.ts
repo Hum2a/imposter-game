@@ -71,11 +71,13 @@ for (const theme of ['light', 'dark'] as const) {
       await openWithTheme(page, theme, roomId)
 
       // Guest player over a raw socket so the round can reach reveal.
+      // Default PartySocket retries, like a real client: in CI the guest
+      // socket dropped after JOIN (last state stayed 'lobby' while the host
+      // reached clue_write) and maxRetries: 0 meant it never recovered.
       const guest = new PartySocket({
         host: '127.0.0.1:1999',
         party: 'main',
         room: roomId,
-        maxRetries: 0,
       })
       const guestStates: { phase?: string; players?: Record<string, unknown> }[] = []
       guest.addEventListener('message', (event) => {
@@ -90,6 +92,18 @@ for (const theme of ['light', 'dark'] as const) {
         if (guest.readyState === WebSocket.OPEN) send()
         else guest.addEventListener('open', send, { once: true })
       }
+      // Re-JOIN after a reconnect so the server maps the new connection to
+      // the guest player again. Only once the host is in: joining first
+      // would make the guest the host. Registered before any queued
+      // guestSend open-listeners, so JOIN lands before a queued clue/vote.
+      let guestShouldJoin = false
+      guest.addEventListener('open', () => {
+        if (guestShouldJoin) {
+          guest.send(
+            JSON.stringify({ type: 'JOIN', userId: 'axe-guest', name: 'Guest', avatar: '' })
+          )
+        }
+      })
       const waitGuestPhase = async (phase: string) => {
         await expect
           .poll(() => guestStates.at(-1)?.phase, { timeout: 30_000 })
@@ -106,6 +120,7 @@ for (const theme of ['light', 'dark'] as const) {
         const writeSeconds = page.getByLabel(/Seconds to write a clue/i)
         await writeSeconds.fill('120')
         await writeSeconds.blur()
+        guestShouldJoin = true
         guestSend({ type: 'JOIN', userId: 'axe-guest', name: 'Guest', avatar: '' })
         await expect(page.getByText('Guest').first()).toBeVisible({ timeout: 30_000 })
         await expectNoSeriousViolations(page, `lobby (${theme})`)
@@ -114,6 +129,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
         await expectNoSeriousViolations(page, `clue_write (${theme})`)
 
+        await waitGuestPhase('clue_write')
         await page.getByLabel(/Clue word/i).fill('orchard')
         await page.getByRole('button', { name: /Submit clue/i }).click()
         guestSend({ type: 'SUBMIT_CLUE', text: 'citrus' })
