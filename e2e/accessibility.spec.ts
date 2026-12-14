@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark'] as const) {
       }
 
       try {
-        await page.goto('/')
+        await page.goto('/play')
         await expect(page.getByRole('button', { name: /Start game/i })).toBeVisible({
           timeout: 120_000,
         })
@@ -142,7 +142,7 @@ for (const theme of ['light', 'dark'] as const) {
 test('keyboard-only: lobby to clue reveal without a mouse', async ({ page }) => {
   const roomId = `e2e-axe-kb-${crypto.randomUUID()}`
   await openWithTheme(page, 'light', roomId)
-  await page.goto('/')
+  await page.goto('/play')
   await expect(page.getByRole('button', { name: /Start game/i })).toBeVisible({
     timeout: 120_000,
   })
