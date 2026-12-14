@@ -23,6 +23,7 @@ import { wordPackHint, wordPackLabel } from '@/lib/word-pack-i18n'
 import { buildWebInviteUrl, displayInviteCodeFromPartyRoomId } from '../lib/party-room'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { SavedWordListsPanel } from '@/components/SavedWordListsPanel'
+import { FriendsPanel } from '@/components/FriendsPanel'
 import { parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { cn } from '@/lib/utils'
 import type { ClientMessage, GameState } from '../types/game'
@@ -44,6 +45,11 @@ type LobbyProps = {
   onDismissPartyError?: () => void
   /** Web + Supabase cloud profile: save/load word lists to the user account */
   savedWordListsEnabled?: boolean
+  /** Friends MVP: web mode with Supabase configured. */
+  friendsEnabled?: boolean
+  identityMode?: string
+  myUserId?: string
+  myAvatar?: string
 }
 
 export default function Lobby({
@@ -62,6 +68,10 @@ export default function Lobby({
   partyErrorCode,
   onDismissPartyError,
   savedWordListsEnabled = false,
+  friendsEnabled = false,
+  identityMode = 'guest',
+  myUserId = '',
+  myAvatar = '',
 }: LobbyProps) {
   const { t } = useTranslation()
   const players = Object.values(gameState.players)
@@ -791,6 +801,21 @@ export default function Lobby({
           )}
           </CardContent>
         </Card>
+
+        {friendsEnabled ? (
+          <FriendsPanel
+            identityMode={identityMode}
+            myUserId={myUserId}
+            myAvatar={myAvatar}
+            currentLobbyCode={webShareCode}
+            lobbyPlayers={players.map((player) => ({
+              id: player.id,
+              name: player.name,
+              avatar: player.avatar,
+            }))}
+            onJoinLobby={onJoinWebLobby}
+          />
+        ) : null}
       </div>
     </GameScreen>
     {onCreateWebLobby ? (
