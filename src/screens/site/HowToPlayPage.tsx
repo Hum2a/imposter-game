@@ -29,7 +29,10 @@ export function HowToPlayPage() {
           <a className="text-primary underline-offset-4 hover:underline" href="/">{t('site.brand')}</a>
         </p>
         <h1 className="mt-3 h-24 max-w-xl">
-          <TextPressure text={t('site.howTitle')} className="h-24" />
+          <span className="sr-only">{t('site.howTitle')}</span>
+          <span aria-hidden="true" className="block">
+            <TextPressure text={t('site.howTitle')} className="h-24" />
+          </span>
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t('site.howLead')}</p>
         <PixelCard className="mt-6 h-24 max-w-xs rounded-xl">

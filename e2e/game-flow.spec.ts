@@ -7,7 +7,7 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
     await page.addInitScript(() => {
       window.localStorage.setItem('i18nextLng', 'en')
     })
-    await page.goto('/')
+    await page.goto('/play')
     await expect(
       page.getByRole('button', { name: /Start game|Empezar partida/i })
     ).toBeVisible({
