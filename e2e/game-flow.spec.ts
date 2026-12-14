@@ -30,7 +30,7 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
     await page.addInitScript(() => {
       window.localStorage.setItem('i18nextLng', 'en')
     })
-    await page.goto('/')
+    await page.goto('/play')
     const turnOrderSwitch = page.getByRole('switch', { name: /Turn order/i })
     await expect(turnOrderSwitch).toBeVisible({ timeout: 120_000 })
     await turnOrderSwitch.click()
