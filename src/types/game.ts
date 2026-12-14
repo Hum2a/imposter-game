@@ -44,6 +44,18 @@ export interface Player {
   isSpectator?: boolean
 }
 
+/** One entry in the reveal-only round timeline (server event log). */
+export interface RoundEvent {
+  seq: number
+  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'reveal'
+  phase?: Phase
+  playerId?: string
+  targetId?: string
+  clue?: string
+  cycle?: number
+  winner?: 'crew' | 'imposter'
+}
+
 export interface GameState {
   phase: Phase
   players: Record<string, Player>
@@ -90,6 +102,11 @@ export interface GameState {
   myClue?: string | null
   /** During clue_write, whether each player has submitted (no text). */
   cluesSubmitted?: Record<string, boolean>
+  /**
+   * Ordered round timeline (phases, clues, call-vote, votes, timeouts).
+   * Only present in the `reveal` phase; absent from every earlier message.
+   */
+  roundTimeline?: RoundEvent[]
 }
 
 export type ClientMessage =

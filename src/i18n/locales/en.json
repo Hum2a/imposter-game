@@ -173,7 +173,22 @@
     "nextRoundAria": "Start next round with a new word",
     "nextRoundRotatesHostHint": "With rotating host on, the next player in order becomes host for controls (next clue round, voting, etc.).",
     "backLobbyAria": "Return everyone to the lobby",
-    "waitingHost": "Waiting for the host to start the next round or return to the lobby."
+    "waitingHost": "Waiting for the host to start the next round or return to the lobby.",
+    "timelineTitle": "How the round unfolded",
+    "timelineDesc": "Phases, clues and votes in the order they happened.",
+    "timelinePhaseClueWrite": "Clue writing — cycle {{cycle}}",
+    "timelinePhaseClueReveal": "Clues revealed — cycle {{cycle}}",
+    "timelinePhaseVoting": "Voting opened",
+    "timelineClue": "{{name}} clued “{{clue}}”",
+    "timelineNoClue": "{{name}} gave no clue",
+    "timelineCallVote": "{{name}} called the vote",
+    "timelineVote": "{{name}} voted for {{target}}",
+    "timelineVoteSkip": "{{name}} voted to skip",
+    "timelineTimeoutClue": "Clue timer ran out",
+    "timelineTimeoutVote": "Vote timer ran out — missing votes counted as skip",
+    "timelineSkipReturn": "No accusation — back to clues",
+    "timelineRevealCrew": "Reveal — crew wins",
+    "timelineRevealImposter": "Reveal — imposter wins"
   },
   "lobby": {
     "badge": "Lobby",

@@ -327,3 +327,78 @@ test('a fresh connection with no join gets no secrets', async (t) => {
     assert.ok(!raw.includes('apple') && !raw.includes('orange'))
   }
 })
+
+test('round timeline is absent pre-reveal and ordered at reveal', async (t) => {
+  const { room, conns, imposterId, crewIds } = await startedRoom(t)
+  await submitAllClues(room, conns, (id) => (id === imposterId ? 'citrus' : 'orchard'))
+  const hostId = room.state.hostId as string
+  await send(room, conns.get(hostId)!, { type: 'CALL_VOTE' })
+  for (const crewId of crewIds) {
+    await send(room, conns.get(crewId)!, { type: 'CAST_VOTE', targetId: imposterId })
+  }
+  await send(room, conns.get(imposterId)!, { type: 'CAST_VOTE', targetId: crewIds[0] })
+  assert.equal(room.state.phase, 'reveal')
+
+  for (const conn of conns.values()) {
+    for (const raw of conn.sent) {
+      const state = JSON.parse(raw)
+      if (state.phase && state.phase !== 'reveal') {
+        assert.equal(state.roundTimeline, undefined, `timeline leaked in ${state.phase}`)
+        assert.ok(!raw.includes('roundTimeline'))
+      }
+    }
+  }
+
+  const timeline = conns.get(crewIds[0]!)!.lastState().roundTimeline as {
+    seq: number
+    kind: string
+    phase?: string
+    playerId?: string
+    clue?: string
+    cycle?: number
+  }[]
+  assert.ok(Array.isArray(timeline) && timeline.length > 0)
+  assert.deepEqual(
+    timeline.map((e) => e.seq),
+    timeline.map((_, i) => i + 1),
+    'seq is a dense 1-based order'
+  )
+  const kinds = timeline.map((e) => (e.kind === 'phase' ? `phase:${e.phase}` : e.kind))
+  assert.equal(kinds[0], 'phase:clue_write')
+  assert.ok(kinds.includes('phase:clue_reveal'))
+  assert.ok(kinds.includes('call_vote'))
+  assert.ok(kinds.indexOf('call_vote') < kinds.indexOf('phase:voting'))
+  assert.equal(kinds.at(-1), 'reveal')
+  const clues = timeline.filter((e) => e.kind === 'clue')
+  assert.equal(clues.length, 3)
+  assert.equal(clues.find((e) => e.playerId === imposterId)?.clue, 'citrus')
+  assert.equal(timeline.filter((e) => e.kind === 'vote').length, 3)
+})
+
+test('timeline records clue/vote timeouts and skip returns', async (t) => {
+  const { timers, room, conns } = await startedRoom(t)
+  timers.tick(room.state.gameSettings.writeSeconds * 1000) // clue timeout
+  assert.equal(room.state.phase, 'clue_reveal')
+  await send(room, conns.get(room.state.hostId)!, { type: 'CALL_VOTE' })
+  timers.tick(room.state.gameSettings.voteSeconds * 1000) // vote timeout, all auto-skip
+  assert.equal(room.state.phase, 'clue_write')
+  // Finish the round to reach reveal and read the timeline.
+  await submitAllClues(room, conns)
+  await send(room, conns.get(room.state.hostId)!, { type: 'CALL_VOTE' })
+  const ids = Object.keys(room.state.players)
+  const imposterId = ids.find((id) => room.state.players[id].isImposter)!
+  for (const [id, conn] of conns) {
+    await send(room, conn, {
+      type: 'CAST_VOTE',
+      targetId: id === imposterId ? ids.find((x) => x !== imposterId) : imposterId,
+    })
+  }
+  assert.equal(room.state.phase, 'reveal')
+  const timeline = conns.get(ids[0]!)!.lastState().roundTimeline as {
+    kind: string
+    phase?: string
+  }[]
+  const timeouts = timeline.filter((e) => e.kind === 'timeout').map((e) => e.phase)
+  assert.deepEqual(timeouts, ['clue_write', 'voting'])
+  assert.ok(timeline.some((e) => e.kind === 'skip_return'))
+})
