@@ -38,10 +38,18 @@ This document scopes the **Friends** item from `USER_FEEDBACK_BACKLOG.md` so eng
 - **Account & profile:** “Friends” section — list, pending requests, accept/decline, remove.
 - **Lobby:** “Invite friends” could open a picker that copies the same invite link/code as the main share UI.
 
-## Open product decisions
+## Product decisions (decided 13 Dec 2026)
 
-- Request/accept vs auto-mutual when both add the same handle.
-- Whether friends see each other’s **display names** only or also **avatar** tokens stored in profile.
-- Rate limits on friend requests and invite spam.
+Humza asked for the most recommended option for each open decision. The defaults below are the conventional, privacy-safe choices. The Linear ticket is MUD-279.
+
+- **Friendship model:** request/accept, and friendships are mutual. A request stays pending until the other person accepts it; nothing is auto-accepted. If someone sends a request to a person who already requested them, that counts as accepting.
+- **Adding someone:** by exact display name/handle, or "Add friend" from the lobby player list. No global user search, suggestions or contacts import.
+- **What friends can see:** display name and avatar (the avatar already shown in public lobbies), online/offline status, the friend's current lobby if it is joinable, and a join-lobby invite. No last-seen time, game history, stats, email or Discord id.
+- **Lobby invites:** reuse the existing lobby invite link/code. Invites expire when the lobby closes or after 30 minutes. Only friends can invite each other.
+- **Remove and block:** both supported and enforced server-side. Blocking removes the friendship and any pending requests, stops requests and invites both ways, and hides presence both ways. The blocked person is not told.
+- **Friend lists are private:** only the owner can see their friends, requests and blocks, enforced with Supabase row-level security.
+- **Rate limits:** at most 20 friend requests per user per rolling 24 hours; 7-day cooldown before re-requesting someone who declined; at most 10 lobby invites per user per 10 minutes.
+- **Accounts:** friends need a signed-in (non-anonymous) account.
+- **Presence:** simple online/offline in the MVP; no realtime presence channel in v1.
 
 When these are decided, split into tickets: schema + RLS, API routes or Edge Functions, UI, and analytics/error handling.
