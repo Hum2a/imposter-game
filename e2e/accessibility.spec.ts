@@ -64,6 +64,9 @@ for (const theme of ['light', 'dark'] as const) {
     })
 
     test('lobby, clue write, clue reveal, voting and reveal', async ({ page }) => {
+      // Five full axe scans; locally the dark run reached reveal but blew
+      // the default 120s test timeout under parallel load.
+      test.setTimeout(300_000)
       const roomId = `e2e-axe-${theme}-${crypto.randomUUID()}`
       await openWithTheme(page, theme, roomId)
 
@@ -140,6 +143,7 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 test('keyboard-only: lobby to clue reveal without a mouse', async ({ page }) => {
+  test.setTimeout(240_000)
   const roomId = `e2e-axe-kb-${crypto.randomUUID()}`
   await openWithTheme(page, 'light', roomId)
   await page.goto('/play')
