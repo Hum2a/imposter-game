@@ -27,6 +27,8 @@ export interface GameSettings {
    * (stable alphabetical order by player id) before starting the new game.
    */
   rotateHostEachRound: boolean
+  /** One player at a time writes a clue, in a stable order. Default off. */
+  strictTurnOrder: boolean
 }
 
 export type RevealReason = 'wrong_accusation' | 'caught_imposter' | null
@@ -107,6 +109,10 @@ export interface GameState {
    * Only present in the `reveal` phase; absent from every earlier message.
    */
   roundTimeline?: RoundEvent[]
+  /** Strict turn order only: deterministic clue order for this cycle. */
+  turnOrder?: string[]
+  /** Strict turn order only: whose clue turn it is. */
+  currentTurnId?: string | null
 }
 
 export type ClientMessage =
@@ -141,6 +147,7 @@ export type ClientMessage =
       voteSeconds?: number
       newWordPairEachClueCycle?: boolean
       rotateHostEachRound?: boolean
+      strictTurnOrder?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

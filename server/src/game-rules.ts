@@ -134,3 +134,38 @@ export function validateClueText(raw: string, strictLettersOnly: boolean): ClueV
   }
   return { ok: t }
 }
+
+/**
+ * Strict turn order for clue writing: deterministic (sorted player id, like
+ * host rotation), non-spectators only. Pure so ordering/skip rules are
+ * unit-testable without the room.
+ */
+export function clueTurnOrder(
+  players: Record<string, { id: string; isSpectator?: boolean }>
+): string[] {
+  return Object.values(players)
+    .filter((p) => !p.isSpectator)
+    .map((p) => p.id)
+    .sort()
+}
+
+/**
+ * Next player in `order` who still owes a clue: skips anyone already in
+ * `done`, no longer in `players` (disconnected past grace / removed), or
+ * spectating. Returns null when everyone has had their turn.
+ */
+export function nextClueTurnId(
+  order: string[],
+  done: ReadonlySet<string> | Record<string, string>,
+  players: Record<string, { id: string; isSpectator?: boolean }>
+): string | null {
+  const isDone = (id: string) =>
+    done instanceof Set ? done.has(id) : Object.prototype.hasOwnProperty.call(done, id)
+  for (const id of order) {
+    const player = players[id]
+    if (!player || player.isSpectator) continue
+    if (isDone(id)) continue
+    return id
+  }
+  return null
+}

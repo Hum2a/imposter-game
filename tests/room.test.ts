@@ -402,3 +402,106 @@ test('timeline records clue/vote timeouts and skip returns', async (t) => {
   assert.deepEqual(timeouts, ['clue_write', 'voting'])
   assert.ok(timeline.some((e) => e.kind === 'skip_return'))
 })
+
+async function strictRoom(t: TestContext, ids = ['ada', 'grace', 'linus']) {
+  const timers = fakeTimers(t)
+  const room = makeRoom()
+  const conns = await joinAll(room, ids)
+  await send(room, conns.get(room.state.hostId)!, {
+    type: 'SET_GAME_SETTINGS',
+    strictTurnOrder: true,
+  })
+  const { imposterId, crewIds } = await startWithWords(room, conns)
+  return { timers, room, conns, imposterId, crewIds }
+}
+
+test('strict turn order: deterministic order, one clue at a time', async (t) => {
+  const { room, conns } = await strictRoom(t, ['linus', 'ada', 'grace'])
+  assert.equal(room.state.gameSettings.strictTurnOrder, true)
+  assert.deepEqual(room.state.turnOrder, ['ada', 'grace', 'linus'])
+  assert.equal(room.state.currentTurnId, 'ada')
+  // Out of turn: rejected, no clue recorded.
+  await send(room, conns.get('grace')!, { type: 'SUBMIT_CLUE', text: 'early' })
+  assert.equal(room.state.currentTurnId, 'ada')
+  assert.equal(conns.get('ada')!.lastState().cluesSubmitted.grace, false)
+  assert.ok(
+    conns.get('grace')!.sent.some((raw) => raw.includes('NOT_YOUR_TURN')),
+    'out-of-turn submit gets NOT_YOUR_TURN'
+  )
+  await send(room, conns.get('ada')!, { type: 'SUBMIT_CLUE', text: 'orchard' })
+  assert.equal(room.state.phase, 'clue_write')
+  assert.equal(room.state.currentTurnId, 'grace')
+  await send(room, conns.get('grace')!, { type: 'SUBMIT_CLUE', text: 'citrus' })
+  assert.equal(room.state.currentTurnId, 'linus')
+  await send(room, conns.get('linus')!, { type: 'SUBMIT_CLUE', text: 'tree' })
+  assert.equal(room.state.phase, 'clue_reveal')
+  assert.equal(room.state.currentTurnId, null)
+  assert.deepEqual(room.state.revealedClues, {
+    ada: 'orchard',
+    grace: 'citrus',
+    linus: 'tree',
+  })
+})
+
+test('strict turn order: per-turn timeout records a skipped clue and advances', async (t) => {
+  const { timers, room, conns } = await strictRoom(t)
+  assert.equal(room.state.currentTurnId, 'ada')
+  timers.tick(room.state.gameSettings.writeSeconds * 1000)
+  assert.equal(room.state.phase, 'clue_write')
+  assert.equal(room.state.currentTurnId, 'grace')
+  await send(room, conns.get('grace')!, { type: 'SUBMIT_CLUE', text: 'citrus' })
+  timers.tick(room.state.gameSettings.writeSeconds * 1000)
+  assert.equal(room.state.phase, 'clue_reveal')
+  assert.equal(room.state.revealedClues.ada, '')
+  assert.equal(room.state.revealedClues.grace, 'citrus')
+  assert.equal(room.state.revealedClues.linus, '')
+})
+
+test('strict turn order: spectators are skipped and cannot take a turn', async (t) => {
+  const { room, conns } = await strictRoom(t)
+  const spectator = await join(room, 'watcher')
+  assert.ok(!room.state.turnOrder.includes('watcher'))
+  await send(room, spectator, { type: 'SUBMIT_CLUE', text: 'sneaky' })
+  assert.equal(room.state.currentTurnId, 'ada')
+  for (const id of ['ada', 'grace', 'linus']) {
+    await send(room, conns.get(id)!, { type: 'SUBMIT_CLUE', text: 'round' })
+  }
+  assert.equal(room.state.phase, 'clue_reveal')
+  assert.equal(room.state.revealedClues.watcher, undefined)
+})
+
+test('strict turn order: disconnect mid-turn past grace advances the turn', async (t) => {
+  const { timers, room, conns } = await strictRoom(t)
+  assert.equal(room.state.currentTurnId, 'ada')
+  const adaConn = conns.get('ada')!
+  room._conns = room._conns.filter((c: FakeConnection) => c !== adaConn)
+  room.onClose(adaConn)
+  // Inside grace the turn is still ada's (reconnect returns her to it).
+  timers.tick(10_000)
+  assert.equal(room.state.currentTurnId, 'ada')
+  const rejoined = await join(room, 'ada')
+  assert.equal(room.state.currentTurnId, 'ada')
+  await send(room, rejoined, { type: 'SUBMIT_CLUE', text: 'back' })
+  assert.equal(room.state.currentTurnId, 'grace')
+  // Now grace (the player) disconnects mid-turn and never returns:
+  // per-turn timeout skips her, then grace expiry removes her.
+  const graceConn = conns.get('grace')!
+  room._conns = room._conns.filter((c: FakeConnection) => c !== graceConn)
+  room.onClose(graceConn)
+  timers.tick(room.state.gameSettings.writeSeconds * 1000)
+  assert.equal(room.state.currentTurnId, 'linus')
+  timers.tick(45_000)
+  assert.equal(room.state.players.grace, undefined)
+  await send(room, conns.get('linus')!, { type: 'SUBMIT_CLUE', text: 'tree' })
+  assert.equal(room.state.phase, 'clue_reveal')
+  assert.equal(room.state.revealedClues.ada, 'back')
+})
+
+test('strict turn order is off by default and simultaneous clues still work', async (t) => {
+  const { room, conns } = await startedRoom(t)
+  assert.equal(room.state.gameSettings.strictTurnOrder, false)
+  assert.deepEqual(room.state.turnOrder, [])
+  assert.equal(room.state.currentTurnId, null)
+  await submitAllClues(room, conns)
+  assert.equal(room.state.phase, 'clue_reveal')
+})

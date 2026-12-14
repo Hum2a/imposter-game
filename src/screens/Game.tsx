@@ -62,6 +62,24 @@ export default function Game({
   const remaining =
     ends != null ? Math.max(0, Math.ceil((ends - now) / 1000)) : null
   const submitted = gameState.cluesSubmitted?.[me.id] === true
+  const strictTurnOrder = gameState.gameSettings.strictTurnOrder === true
+  const currentTurnId = strictTurnOrder ? (gameState.currentTurnId ?? null) : null
+  const myTurn = !strictTurnOrder || currentTurnId === me.id
+  const turnName = currentTurnId
+    ? (gameState.players[currentTurnId]?.name ?? currentTurnId)
+    : null
+  const nextTurnId = strictTurnOrder
+    ? (gameState.turnOrder ?? []).find(
+        (id) =>
+          id !== currentTurnId &&
+          gameState.cluesSubmitted?.[id] !== true &&
+          gameState.players[id] &&
+          !gameState.players[id].isSpectator
+      )
+    : undefined
+  const nextTurnName = nextTurnId
+    ? (gameState.players[nextTurnId]?.name ?? nextTurnId)
+    : null
   const strictClue = gameState.clueStrictWord === true
   const setClueDraft = (raw: string) => {
     setDraft(sanitizeClueDraft(raw, strictClue))
@@ -81,6 +99,8 @@ export default function Game({
         return t('game.invalidClue')
       case 'CLUE_STRICT_REJECTED':
         return t('game.invalidClueStrict')
+      case 'NOT_YOUR_TURN':
+        return t('game.notYourTurn')
       default:
         return null
     }
@@ -99,6 +119,12 @@ export default function Game({
             <CardDescription className="text-base">{t('game.watchingClueDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
+            {strictTurnOrder && turnName ? (
+              <p className="text-sm font-medium text-foreground" role="status">
+                {t('game.waitingTurn', { name: turnName })}
+                {nextTurnName ? ` · ${t('game.nextUp', { name: nextTurnName })}` : ''}
+              </p>
+            ) : null}
             {remaining != null ? (
               <p className="text-sm text-muted-foreground">
                 {t('game.clueTimerOther')}{' '}
@@ -176,6 +202,17 @@ export default function Game({
         </CardContent>
       </Card>
 
+      {strictTurnOrder ? (
+        <p className="text-sm font-medium text-foreground" role="status" aria-live="polite">
+          {myTurn && !submitted
+            ? t('game.yourTurn')
+            : turnName
+              ? t('game.waitingTurn', { name: turnName })
+              : null}
+          {nextTurnName ? ` · ${t('game.nextUp', { name: nextTurnName })}` : ''}
+        </p>
+      ) : null}
+
       <Card className="text-left">
         <CardHeader>
           <CardTitle className="text-lg">{t('game.submitClueTitle')}</CardTitle>
@@ -202,7 +239,7 @@ export default function Game({
                   maxLength={40}
                   placeholder={t('game.cluePlaceholder')}
                   autoComplete="off"
-                  disabled={submitted}
+                  disabled={submitted || !myTurn}
                   aria-label={t('game.clueLabel')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -215,7 +252,7 @@ export default function Game({
               <Button
                 type="button"
                 className="min-h-11 w-full sm:self-center sm:max-w-xs"
-                disabled={submitted || draft.trim().length < 1}
+                disabled={submitted || !myTurn || draft.trim().length < 1}
                 onClick={submitClue}
               >
                 {t('game.submitClue')}

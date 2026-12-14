@@ -3,6 +3,8 @@ import { verifyPartyJoinJwt } from './join-jwt'
 import { DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
 import {
+  clueTurnOrder,
+  nextClueTurnId,
   nextRotatedHostId,
   normalizeWordPair,
   redactSecretsForViewer,
@@ -26,6 +28,8 @@ interface GameSettings {
   voteSeconds: number
   newWordPairEachClueCycle: boolean
   rotateHostEachRound: boolean
+  /** One player at a time writes a clue, in a stable order. Default off. */
+  strictTurnOrder: boolean
 }
 
 type RevealReason = 'wrong_accusation' | 'caught_imposter' | null
@@ -78,6 +82,10 @@ interface GameState {
   /** Increments each time voting starts (skip return or call vote); clients can key UI. */
   voteSession: number
   voteEndsAt: number | null
+  /** Strict turn order only: deterministic clue order for this cycle. */
+  turnOrder: string[]
+  /** Strict turn order only: whose clue turn it is (null when not applicable). */
+  currentTurnId: string | null
 }
 
 const STORAGE_STATS = 'imposter:stats:v1'
@@ -110,6 +118,7 @@ function defaultGameSettings(): GameSettings {
     voteSeconds: DEFAULT_VOTE_SECONDS,
     newWordPairEachClueCycle: false,
     rotateHostEachRound: false,
+    strictTurnOrder: false,
   }
 }
 
@@ -288,6 +297,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       revealReason: null,
       voteSession: 0,
       voteEndsAt: null,
+      turnOrder: [],
+      currentTurnId: null,
     }
   }
 
@@ -309,15 +320,61 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
   }
 
+  /**
+   * Enter clue_write (game start, next cycle, or skip-vote return).
+   * Strict turn order: build the deterministic order, first player is up,
+   * and `clueEndsAt` is that player's per-turn deadline (writeSeconds).
+   * Otherwise everyone writes at once against one shared deadline, as before.
+   */
+  private enterClueWrite() {
+    this.privateClues = {}
+    this.state.revealedClues = {}
+    this.state.phase = 'clue_write'
+    if (this.state.gameSettings.strictTurnOrder) {
+      this.state.turnOrder = clueTurnOrder(this.state.players)
+      this.state.currentTurnId = nextClueTurnId(
+        this.state.turnOrder,
+        this.privateClues,
+        this.state.players
+      )
+    } else {
+      this.state.turnOrder = []
+      this.state.currentTurnId = null
+    }
+    this.state.clueEndsAt = Date.now() + this.state.gameSettings.writeSeconds * 1000
+    this.logEvent({ kind: 'phase', phase: 'clue_write', cycle: this.state.clueCycle })
+    this.scheduleClueEnd()
+  }
+
+  /**
+   * Strict turn order: move to the next player who owes a clue, resetting
+   * the per-turn deadline. Finishes the phase when nobody is left.
+   * Spectators and removed (past-grace) players are skipped by
+   * `nextClueTurnId`; a disconnected player still inside the 45s grace
+   * keeps their turn until the per-turn timer records a skipped clue, so
+   * reconnecting inside grace returns them to exactly their place.
+   */
+  private advanceClueTurn() {
+    const next = nextClueTurnId(this.state.turnOrder, this.privateClues, this.state.players)
+    this.state.currentTurnId = next
+    if (next === null) {
+      this.finishClueWritePhase()
+      void this.persistMeta()
+      this.broadcast()
+      return
+    }
+    this.state.clueEndsAt = Date.now() + this.state.gameSettings.writeSeconds * 1000
+    this.scheduleClueEnd()
+    this.broadcast()
+  }
+
   private scheduleClueEnd() {
     this.clearClueScheduling()
     const ends = this.state.clueEndsAt
     if (!ends || this.state.phase !== 'clue_write') return
     const ms = ends - Date.now()
     if (ms <= 0) {
-      this.finishClueWritePhase('timeout')
-      void this.persistMeta()
-      this.broadcast()
+      this.onClueDeadline()
       return
     }
     this.clueTimer = setTimeout(() => {
@@ -327,9 +384,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         this.clueResync = null
       }
       if (this.state.phase === 'clue_write') {
-        this.finishClueWritePhase('timeout')
-        void this.persistMeta()
-        this.broadcast()
+        this.onClueDeadline()
       }
     }, ms)
 
@@ -343,6 +398,27 @@ export class ImposterRoom extends Server<PartyEnv> {
       }
       this.broadcast()
     }, CLUE_RESYNC_MS)
+  }
+
+  /** Clue deadline hit: strict mode skips the current player's clue; else reveal. */
+  private onClueDeadline() {
+    if (this.state.gameSettings.strictTurnOrder && this.state.currentTurnId) {
+      const skippedId = this.state.currentTurnId
+      if (this.privateClues[skippedId] === undefined) {
+        this.privateClues[skippedId] = ''
+      }
+      this.logEvent({
+        kind: 'timeout',
+        phase: 'clue_write',
+        playerId: skippedId,
+        cycle: this.state.clueCycle,
+      })
+      this.advanceClueTurn()
+      return
+    }
+    this.finishClueWritePhase('timeout')
+    void this.persistMeta()
+    this.broadcast()
   }
 
   /** Merge private clues into broadcast state and open reveal phase. */
@@ -365,6 +441,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
     this.state.revealedClues = revealed
     this.state.clueEndsAt = null
+    this.state.currentTurnId = null
     this.state.phase = 'clue_reveal'
     this.logEvent({ kind: 'phase', phase: 'clue_reveal', cycle: this.state.clueCycle })
   }
@@ -414,6 +491,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
     this.state.votes = {}
     this.state.voteSession += 1
+    this.state.currentTurnId = null
     this.state.phase = 'voting'
     const vs = this.state.gameSettings.voteSeconds
     const sec =
@@ -436,14 +514,9 @@ export class ImposterRoom extends Server<PartyEnv> {
       p.votedFor = null
     }
     this.state.votes = {}
-    this.privateClues = {}
-    this.state.revealedClues = {}
     this.state.suspicion = {}
-    this.state.phase = 'clue_write'
-    this.state.clueEndsAt = Date.now() + this.state.gameSettings.writeSeconds * 1000
     this.logEvent({ kind: 'skip_return', cycle: this.state.clueCycle })
-    this.logEvent({ kind: 'phase', phase: 'clue_write', cycle: this.state.clueCycle })
-    this.scheduleClueEnd()
+    this.enterClueWrite()
   }
 
   private tryEarlyClueReveal() {
@@ -658,6 +731,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           voteSeconds?: number
           newWordPairEachClueCycle?: boolean
           rotateHostEachRound?: boolean
+          strictTurnOrder?: boolean
         }
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           if (typeof settings.writeSeconds === 'number' && Number.isFinite(settings.writeSeconds)) {
@@ -687,6 +761,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           if (typeof settings.rotateHostEachRound === 'boolean') {
             this.state.gameSettings.rotateHostEachRound = settings.rotateHostEachRound
           }
+          if (typeof settings.strictTurnOrder === 'boolean') {
+            this.state.gameSettings.strictTurnOrder = settings.strictTurnOrder
+          }
           this.broadcast()
         }
         break
@@ -707,9 +784,20 @@ export class ImposterRoom extends Server<PartyEnv> {
           sender.send(JSON.stringify({ type: 'ERROR', code: 'CLUE_PROFANITY' }))
           break
         }
+        if (
+          this.state.gameSettings.strictTurnOrder &&
+          this.state.currentTurnId !== uid
+        ) {
+          sender.send(JSON.stringify({ type: 'ERROR', code: 'NOT_YOUR_TURN' }))
+          break
+        }
         this.privateClues[uid] = clue
-        this.tryEarlyClueReveal()
-        this.broadcast()
+        if (this.state.gameSettings.strictTurnOrder) {
+          this.advanceClueTurn()
+        } else {
+          this.tryEarlyClueReveal()
+          this.broadcast()
+        }
         break
       }
       case 'BUMP_SUSPICION': {
@@ -747,16 +835,11 @@ export class ImposterRoom extends Server<PartyEnv> {
             this.startVotingPhase()
           } else {
             this.state.clueCycle += 1
-            this.privateClues = {}
-            this.state.revealedClues = {}
             this.state.suspicion = {}
             if (this.state.gameSettings.newWordPairEachClueCycle) {
               this.rollNewPairAndImposterForClueCycle()
             }
-            this.state.phase = 'clue_write'
-            this.state.clueEndsAt = Date.now() + this.state.gameSettings.writeSeconds * 1000
-            this.logEvent({ kind: 'phase', phase: 'clue_write', cycle: this.state.clueCycle })
-            this.scheduleClueEnd()
+            this.enterClueWrite()
           }
           this.broadcast()
         }
@@ -815,6 +898,13 @@ export class ImposterRoom extends Server<PartyEnv> {
       return
     }
     if (this.state.phase === 'clue_write') {
+      if (
+        this.state.gameSettings.strictTurnOrder &&
+        this.state.currentTurnId === userId
+      ) {
+        this.advanceClueTurn()
+        return
+      }
       this.tryEarlyClueReveal()
     }
     this.broadcast()
@@ -1003,13 +1093,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.revealedClues = {}
     this.state.suspicion = {}
     this.state.clueCycle = 1
-    this.state.phase = 'clue_write'
-    this.state.clueEndsAt = Date.now() + this.state.gameSettings.writeSeconds * 1000
     this.roundEvents = []
-    this.logEvent({ kind: 'phase', phase: 'clue_write', cycle: 1 })
-
+    this.enterClueWrite()
     this.broadcast()
-    this.scheduleClueEnd()
   }
 
   handleVote(voterId: string, targetId: string) {
@@ -1114,6 +1200,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.clueCycle = 1
     this.state.revealReason = null
     this.state.voteSession = 0
+    this.state.turnOrder = []
+    this.state.currentTurnId = null
     this.state.phase = 'lobby'
     this.broadcast()
   }
