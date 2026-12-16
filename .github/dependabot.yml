@@ -9,6 +9,10 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+    ignore:
+      # Types track the Node major the app runs on (CI uses Node 22), so only take patch/minor updates.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: npm
     directory: /server
