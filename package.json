@@ -26,7 +26,7 @@
     "deploy:token-worker": "node scripts/deploy.mjs worker"
   },
   "dependencies": {
-    "@discord/embedded-app-sdk": "^2.4.1",
+    "@discord/embedded-app-sdk": "^2.5.0",
     "@gsap/react": "^2.1.2",
     "@hum2a/playground": "^0.1.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",
