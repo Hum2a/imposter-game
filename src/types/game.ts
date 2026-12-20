@@ -27,6 +27,8 @@ export interface GameSettings {
    * (stable alphabetical order by player id) before starting the new game.
    */
   rotateHostEachRound: boolean
+  /** One player at a time writes a clue, in a stable order. Default off. */
+  strictTurnOrder: boolean
 }
 
 export type RevealReason = 'wrong_accusation' | 'caught_imposter' | null
@@ -42,6 +44,18 @@ export interface Player {
   eliminated: boolean
   /** Mid-round join: watches play; next lobby or round includes them as a full player. */
   isSpectator?: boolean
+}
+
+/** One entry in the reveal-only round timeline (server event log). */
+export interface RoundEvent {
+  seq: number
+  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'reveal'
+  phase?: Phase
+  playerId?: string
+  targetId?: string
+  clue?: string
+  cycle?: number
+  winner?: 'crew' | 'imposter'
 }
 
 export interface GameState {
@@ -90,6 +104,15 @@ export interface GameState {
   myClue?: string | null
   /** During clue_write, whether each player has submitted (no text). */
   cluesSubmitted?: Record<string, boolean>
+  /**
+   * Ordered round timeline (phases, clues, call-vote, votes, timeouts).
+   * Only present in the `reveal` phase; absent from every earlier message.
+   */
+  roundTimeline?: RoundEvent[]
+  /** Strict turn order only: deterministic clue order for this cycle. */
+  turnOrder?: string[]
+  /** Strict turn order only: whose clue turn it is. */
+  currentTurnId?: string | null
 }
 
 export type ClientMessage =
@@ -124,6 +147,7 @@ export type ClientMessage =
       voteSeconds?: number
       newWordPairEachClueCycle?: boolean
       rotateHostEachRound?: boolean
+      strictTurnOrder?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

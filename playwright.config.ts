@@ -23,9 +23,13 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: process.env.CI
-      ? 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort'
-      : 'npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
+    // Always build here so the env below (VITE_DISCORD_MOCK=1) is baked
+    // into the bundle. CI's earlier build step has no mock flag, and
+    // previewing that bundle puts the host in a random web-guest room
+    // instead of the mock room the axe guest socket joins — the guest
+    // then never leaves 'lobby' (CI runs 49398091459, 49399915548).
+    command:
+      'npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

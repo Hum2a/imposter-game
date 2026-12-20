@@ -1,4 +1,18 @@
-# Friends / social — roadmap (not implemented)
+# Friends / social — MVP implemented (migration not yet applied)
+
+> Status (MUD-279): built to the decided spec — request/accept (mutual
+> pending = accept), add by exact display name or from the lobby player
+> list, friends see name/avatar/online/joinable lobby only, lobby invites
+> reusing the invite link/code (30-minute expiry), remove + block/unblock
+> enforced server-side, no public friend lists (RLS + security-definer
+> RPCs), rate limits (20 requests/24h, 7-day decline cooldown, 10 invites/
+> 10min), signed-in non-anonymous accounts only, heartbeat presence
+> (online = seen within 5 minutes, no last-seen exposed).
+>
+> **To go live:** apply `supabase/migrations/010_friends.sql` to the
+> Supabase project (CLI `supabase db push` or SQL editor). It has not been
+> applied by the agent; until then the Friends panel shows as unavailable.
+> UI: `src/components/FriendsPanel.tsx` in the lobby.
 
 This document scopes the **Friends** item from `USER_FEEDBACK_BACKLOG.md` so engineering can estimate work without guessing product details.
 

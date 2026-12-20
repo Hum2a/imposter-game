@@ -18,12 +18,50 @@ import {
 import { recordPlayerRoundIfNeeded } from '@/lib/record-player-round'
 import { VOTE_SKIP_VALUE } from '../types/game'
 import type { AuthUserProps } from './types'
-import type { ClientMessage } from '../types/game'
+import type { ClientMessage, RoundEvent } from '../types/game'
 
 type RevealProps = AuthUserProps & {
   isHost: boolean
   send: (msg: ClientMessage) => void
   partyRoomId: string
+}
+
+function timelineLabel(
+  event: RoundEvent,
+  nameOf: (id: string | undefined) => string,
+  t: (key: string, opts?: Record<string, unknown>) => string
+): string {
+  switch (event.kind) {
+    case 'phase':
+      if (event.phase === 'clue_write')
+        return t('reveal.timelinePhaseClueWrite', { cycle: event.cycle ?? 1 })
+      if (event.phase === 'clue_reveal')
+        return t('reveal.timelinePhaseClueReveal', { cycle: event.cycle ?? 1 })
+      return t('reveal.timelinePhaseVoting')
+    case 'clue':
+      return event.clue
+        ? t('reveal.timelineClue', { name: nameOf(event.playerId), clue: event.clue })
+        : t('reveal.timelineNoClue', { name: nameOf(event.playerId) })
+    case 'call_vote':
+      return t('reveal.timelineCallVote', { name: nameOf(event.playerId) })
+    case 'vote':
+      return event.targetId === VOTE_SKIP_VALUE
+        ? t('reveal.timelineVoteSkip', { name: nameOf(event.playerId) })
+        : t('reveal.timelineVote', {
+            name: nameOf(event.playerId),
+            target: nameOf(event.targetId),
+          })
+    case 'timeout':
+      return event.phase === 'voting'
+        ? t('reveal.timelineTimeoutVote')
+        : t('reveal.timelineTimeoutClue')
+    case 'skip_return':
+      return t('reveal.timelineSkipReturn')
+    case 'reveal':
+      return event.winner === 'crew'
+        ? t('reveal.timelineRevealCrew')
+        : t('reveal.timelineRevealImposter')
+  }
 }
 
 export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: RevealProps) {
@@ -225,6 +263,51 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
           </ul>
         </CardContent>
       </Card>
+
+
+      {gameState.roundTimeline && gameState.roundTimeline.length > 0 ? (
+        <Card className="transition-shadow duration-200 motion-reduce:transition-none">
+          <CardHeader>
+            <CardTitle className="text-lg">{t('reveal.timelineTitle')}</CardTitle>
+            <CardDescription>{t('reveal.timelineDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol
+              aria-label={t('reveal.timelineTitle')}
+              className="relative space-y-3 border-l-2 border-primary/30 pl-5 text-sm"
+            >
+              {[...gameState.roundTimeline]
+                .sort((a, b) => a.seq - b.seq)
+                .map((event) => {
+                  const isPhase = event.kind === 'phase' || event.kind === 'reveal'
+                  return (
+                    <li key={event.seq} className="relative min-w-0">
+                      <span
+                        aria-hidden
+                        className={`absolute top-1.5 -left-[1.65rem] size-2.5 rounded-full ${
+                          isPhase ? 'bg-primary' : 'bg-accent-foreground/40'
+                        }`}
+                      />
+                      <span
+                        className={`break-words ${
+                          isPhase
+                            ? 'font-semibold text-foreground'
+                            : 'text-muted-foreground'
+                        }`}
+                      >
+                        {timelineLabel(
+                          event,
+                          (id) => (id ? (gameState.players[id]?.name ?? id) : ''),
+                          t
+                        )}
+                      </span>
+                    </li>
+                  )
+                })}
+            </ol>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {isHost ? (
         <Card className="transition-shadow duration-200 motion-reduce:transition-none">
