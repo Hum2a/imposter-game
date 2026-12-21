@@ -37,7 +37,7 @@
     "clsx": "^2.1.1",
     "gsap": "^3.15.1",
     "i18next": "^26.0.4",
-    "lucide-react": "^1.7.0",
+    "lucide-react": "^1.94.0",
     "motion": "^12.43.0",
     "partysocket": "^1.1.16",
     "radix-ui": "^1.4.3",
