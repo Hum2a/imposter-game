@@ -99,7 +99,11 @@ test('the decoy is recorded on the imposter side', async (t) => {
   const { room, who, imposterId, accuse } = await table(t, { roleDecoy: true })
   const decoy = who('decoy')!
   await accuse(imposterId)
-  for (let i = 0; i < 100 && room.receipts.size === 0; i++) await new Promise((r) => setImmediate(r))
+  // Signing runs off the main thread, so wait by the clock: a busy machine needs more turns.
+  const giveUp = performance.now() + 10_000
+  while (room.receipts.size === 0 && performance.now() < giveUp) {
+    await new Promise((r) => setImmediate(r))
+  }
   assert.equal(room.receipts.size, IDS.length)
   for (const id of IDS) {
     const result = JSON.parse(room.receipts.get(id).payload)
