@@ -203,7 +203,11 @@
     "imposterLeft": "{{name}} was the imposter and fled the table. Nobody wins",
     "tooFewPlayers": "{{name}} left and the table is too small. Nobody wins",
     "timelineRevealVoid": "Round abandoned, nobody wins",
-    "imposterCardTitleMany": "The imposters"
+    "imposterCardTitleMany": "The imposters",
+    "imposterStole": "Caught, then stole the win",
+    "finalGuessMade": "{{name}} guessed “{{guess}}”",
+    "finalGuessTimeout": "{{name}} ran out of time to guess",
+    "timelinePhaseFinalGuess": "Final guess"
   },
   "lobby": {
     "badge": "Lobby",
@@ -321,7 +325,11 @@
     "twoImpostersLabel": "Two imposters",
     "twoImpostersHelp": "With seven or more players, two imposters share a decoy word but don’t know about each other. Catch either one to win.",
     "twoImpostersTooSmall": "You have {{count}} now, so you’d play with one.",
-    "twoImpostersGuestHint": "Two imposters are on for tables of seven or more. Catch either one to win."
+    "twoImpostersGuestHint": "Two imposters are on for tables of seven or more. Catch either one to win.",
+    "finalGuessLabel": "Final guess",
+    "finalGuessHelp": "A caught imposter gets 20 seconds and one guess at the crew word. Get it right and they steal the win.",
+    "finalGuessGuestHint": "Final guess is on. A caught imposter can still steal the win by naming the crew word.",
+    "steals": "Stolen: {{count}}"
   },
   "profile": {
     "title": "Profile",
@@ -449,7 +457,8 @@
     "historyChecked": "Result",
     "historyCheckedYes": "Confirmed by the game room",
     "historyCheckedNo": "Reported by your browser",
-    "historyVerifiedBadge": "Verified"
+    "historyVerifiedBadge": "Verified",
+    "historyReasonStoleShort": "Win stolen"
   },
   "wordPacks": {
     "classic": "Classic mix",
@@ -500,7 +509,7 @@
     "howRule2": "During clue time, each player submits one word. In the default rules it is letters only, no spaces. You can edit it until the timer ends or everyone has submitted.",
     "howRule3": "On the reveal, read the clues and pile suspicion on anyone who sounds off. Once your own clue is in, you can call a vote early, up to twice a round.",
     "howRule4": "Vote for a player or skip. If more than half the table skips, you go back to another clue round with the same words.",
-    "howRule5": "If the vote lands on the imposter, the crew wins. If it lands on anyone else, the imposter wins and the words are revealed.",
+    "howRule5": "If the vote lands on the wrong player, the imposter wins. If it catches the imposter, they get one timed guess at the crew word: right steals the win, wrong and the crew takes it.",
     "howRule6": "The host can start the next round or return to the lobby. Spectators who joined mid-round play from the next lobby or round.",
     "notFoundCode": "404",
     "notFoundTitle": "That page wandered off.",
@@ -545,5 +554,17 @@
     "userNotFound": "That player could not be found. They need a signed-in account.",
     "notFriends": "You can only invite friends to your lobby.",
     "unavailable": "Friends are unavailable right now."
+  },
+  "finalGuess": {
+    "badge": "Final guess",
+    "timeLeft": "Time left",
+    "titleYou": "Busted! One guess to steal it",
+    "descYou": "What was the crew’s word? You only get one go.",
+    "label": "Crew word",
+    "submit": "Lock in guess",
+    "sent": "Guess sent. Fingers crossed.",
+    "titleOther": "{{name}} was an imposter!",
+    "descOther": "They get one guess at the crew word. No hints, no gasps.",
+    "yourWord": "The crew word is {{word}}"
   }
 }

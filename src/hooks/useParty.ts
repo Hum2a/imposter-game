@@ -8,6 +8,7 @@ import type { ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats } 
 const defaultStats = (): RoomStats => ({
   roundsCompleted: 0,
   crewWins: 0,
+  steals: 0,
   imposterWins: 0,
 })
 
@@ -19,6 +20,7 @@ const defaultGameSettings = (): GameSettings => ({
   rotateHostEachRound: false,
   strictTurnOrder: false,
   twoImposters: false,
+  finalGuess: true,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -32,6 +34,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
   const rh = g.rotateHostEachRound
   const st = g.strictTurnOrder
   const ti = g.twoImposters
+  const fg = g.finalGuess
   return {
     writeSeconds:
       typeof ws === 'number' && Number.isFinite(ws) ? Math.min(120, Math.max(10, Math.round(ws))) : d.writeSeconds,
@@ -44,6 +47,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
     rotateHostEachRound: typeof rh === 'boolean' ? rh : d.rotateHostEachRound,
     strictTurnOrder: typeof st === 'boolean' ? st : d.strictTurnOrder,
     twoImposters: typeof ti === 'boolean' ? ti : d.twoImposters,
+    finalGuess: typeof fg === 'boolean' ? fg : d.finalGuess,
   }
 }
 
@@ -126,6 +130,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         const revealReason =
           rr === 'wrong_accusation' ||
           rr === 'caught_imposter' ||
+          rr === 'imposter_stole' ||
           rr === 'imposter_left' ||
           rr === 'too_few_players'
             ? rr

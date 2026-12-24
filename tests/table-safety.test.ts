@@ -154,7 +154,7 @@ for (const phase of ['clue_write', 'clue_reveal', 'voting']) {
     assert.equal(seen.revealReason, 'imposter_left')
     assert.equal(seen.departedName, imposterId)
     assert.equal(seen.winner, null)
-    assert.deepEqual(room.state.stats, { roundsCompleted: 0, crewWins: 0, imposterWins: 0 })
+    assert.deepEqual(room.state.stats, { roundsCompleted: 0, crewWins: 0, imposterWins: 0, steals: 0 })
     tick(400_000)
     assert.equal(room.state.phase, 'reveal', 'old timers are stopped')
     await send(room, conns.get(room.state.hostId)!, { type: 'NEXT_ROUND' })

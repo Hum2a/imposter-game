@@ -156,7 +156,11 @@
     "imposterLeft": "{{name}} era el impostor y ha huido de la mesa. No gana nadie",
     "tooFewPlayers": "{{name}} se ha ido y la mesa es demasiado pequeña. No gana nadie",
     "timelineRevealVoid": "Ronda abandonada, no gana nadie",
-    "imposterCardTitleMany": "Los impostores"
+    "imposterCardTitleMany": "Los impostores",
+    "imposterStole": "Pillado, pero robó la victoria",
+    "finalGuessMade": "{{name}} dijo «{{guess}}»",
+    "finalGuessTimeout": "A {{name}} se le acabó el tiempo",
+    "timelinePhaseFinalGuess": "Última oportunidad"
   },
   "lobby": {
     "badge": "Lobby",
@@ -203,7 +207,11 @@
     "twoImpostersLabel": "Dos impostores",
     "twoImpostersHelp": "Con siete jugadores o más, dos impostores comparten una palabra falsa sin saber el uno del otro. Basta con pillar a uno para ganar.",
     "twoImpostersTooSmall": "Ahora sois {{count}}, así que jugaríais con uno.",
-    "twoImpostersGuestHint": "Hay dos impostores en mesas de siete o más. Basta con pillar a uno."
+    "twoImpostersGuestHint": "Hay dos impostores en mesas de siete o más. Basta con pillar a uno.",
+    "finalGuessLabel": "Última oportunidad",
+    "finalGuessHelp": "El impostor pillado tiene 20 segundos y un intento para adivinar la palabra del grupo. Si acierta, roba la victoria.",
+    "finalGuessGuestHint": "Última oportunidad activada: el impostor pillado aún puede robar la victoria si adivina la palabra.",
+    "steals": "Robadas: {{count}}"
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -308,7 +316,8 @@
     "historyChecked": "Resultado",
     "historyCheckedYes": "Confirmado por la sala",
     "historyCheckedNo": "Enviado por tu navegador",
-    "historyVerifiedBadge": "Verificada"
+    "historyVerifiedBadge": "Verificada",
+    "historyReasonStoleShort": "Victoria robada"
   },
   "wordPacks": {
     "classic": "Clásico",
@@ -323,5 +332,20 @@
     "label": "Idioma",
     "en": "English",
     "es": "Español"
+  },
+  "finalGuess": {
+    "badge": "Última oportunidad",
+    "timeLeft": "Tiempo restante",
+    "titleYou": "¡Te han pillado! Un intento para robar la victoria",
+    "descYou": "¿Cuál era la palabra del grupo? Solo tienes un intento.",
+    "label": "Palabra del grupo",
+    "submit": "Confirmar intento",
+    "sent": "Intento enviado. Cruza los dedos.",
+    "titleOther": "¡{{name}} era impostor!",
+    "descOther": "Tiene un intento para adivinar la palabra. Sin pistas ni caras raras.",
+    "yourWord": "La palabra del grupo es {{word}}"
+  },
+  "site": {
+    "howRule5": "Si el voto cae en la persona equivocada, gana el impostor. Si lo pilla, tiene un intento con tiempo para adivinar la palabra del grupo: si acierta, roba la victoria; si falla, gana el grupo."
   }
 }

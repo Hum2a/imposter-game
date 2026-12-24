@@ -23,6 +23,7 @@ function outcomeLabel(winner: string, t: TFunction) {
 function reasonShort(r: PlayerRoundRow, t: TFunction) {
   if (r.reveal_reason === 'wrong_accusation') return t('profile.historyReasonWrongShort')
   if (r.reveal_reason === 'caught_imposter') return t('profile.historyReasonCaughtShort')
+  if (r.reveal_reason === 'imposter_stole') return t('profile.historyReasonStoleShort')
   return ''
 }
 
