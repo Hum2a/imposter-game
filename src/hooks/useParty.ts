@@ -30,6 +30,8 @@ const defaultGameSettings = (): GameSettings => ({
   wagers: false,
   matchTarget: 0,
   seriesRounds: 0,
+  discussionSeconds: 0,
+  defence: false,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -68,6 +70,9 @@ function mergeGameSettings(raw: unknown): GameSettings {
     wagers: g.wagers === true,
     matchTarget: typeof g.matchTarget === 'number' ? g.matchTarget : d.matchTarget,
     seriesRounds: typeof g.seriesRounds === 'number' ? g.seriesRounds : d.seriesRounds,
+    discussionSeconds:
+      typeof g.discussionSeconds === 'number' ? g.discussionSeconds : d.discussionSeconds,
+    defence: g.defence === true,
   }
 }
 

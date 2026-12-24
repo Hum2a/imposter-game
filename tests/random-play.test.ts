@@ -22,8 +22,8 @@ function clueFor(mutator: ClueMutator | null): string {
  * every one. A failure prints its seed; rerun it with RANDOM_PLAY_SEED=<seed>.
  */
 const ONLY = process.env.RANDOM_PLAY_SEED
-const SEEDS = ONLY ? [Number(ONLY)] : Array.from({ length: 150 }, (_, i) => i + 1)
-const STEPS = 120
+const SEEDS = ONLY ? [Number(ONLY)] : Array.from({ length: 300 }, (_, i) => i + 1)
+const STEPS = 150
 const IDS = ['ada', 'bob', 'cat', 'dan', 'eve', 'fay', 'gus', 'hal']
 const CREW = 'crewsecret'
 const IMPOSTER = 'impsecret'
@@ -45,7 +45,7 @@ function checkRoom(room: Room) {
   if (players.length > 0) assert.ok(s.players[s.hostId], 'host is at the table')
   else assert.equal(s.phase, 'lobby', 'an empty room is a lobby')
   if (s.phase !== 'lobby') assert.ok(active.length > 0, 'a round has players')
-  if (['clue_write', 'clue_reveal', 'voting', 'final_guess'].includes(s.phase)) {
+  if (['clue_write', 'clue_reveal', 'discussion', 'voting', 'defence', 'final_guess'].includes(s.phase)) {
     const imposters = active.filter((p) => p.isImposter).length
     if (s.twist === 'no_imposter') assert.equal(imposters, 0)
     else if (s.twist === 'all_imposters') assert.equal(imposters, active.length)
@@ -54,6 +54,9 @@ function checkRoom(room: Room) {
   assert.equal(s.clueEndsAt !== null, s.phase === 'clue_write', 'clue deadline matches phase')
   assert.equal(s.voteEndsAt !== null, s.phase === 'voting', 'vote deadline matches phase')
   assert.equal(s.guessEndsAt !== null, s.phase === 'final_guess', 'guess deadline matches phase')
+  assert.equal(s.talkEndsAt !== null, ['discussion', 'defence'].includes(s.phase), 'talk deadline')
+  assert.equal(s.defendantId !== null, s.phase === 'defence', 'a defence has a defendant')
+  if (s.phase === 'defence') assert.ok(s.players[s.defendantId], 'the defendant is here')
   if (s.phase === 'final_guess') assert.ok(s.players[s.accusedId]?.isImposter, 'an imposter guesses')
   assert.equal(s.stats.crewWins + s.stats.imposterWins, s.stats.roundsCompleted)
   assert.ok(s.stats.steals <= s.stats.imposterWins)
@@ -113,6 +116,8 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       wagers: random() < 0.7,
       matchTarget: pick([0, 5, 10]),
       seriesRounds: pick([0, 0, 3]),
+      discussionSeconds: pick([0, 0, 30]),
+      defence: random() < 0.4,
       maxClueRounds: pick([1, 2, 5]),
     })
     const conns = new Map<string, FakeConnection>()
@@ -134,7 +139,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         const id = joining || conns.size === 0 || random() < 0.1 ? pick(IDS) : pick([...conns.keys()])
         const conn = conns.get(id)
         // Bias towards the host so games start and move on.
-        const lead = room.state.phase === 'final_guess' ? room.state.accusedId : room.state.hostId
+        const lead = { final_guess: room.state.accusedId, defence: room.state.defendantId }[room.state.phase as string] ?? room.state.hostId
         const actor = random() < 0.3 ? (conns.get(lead) ?? conn) : conn
         let move: Record<string, unknown> | string
         if (roll > 0.985) move = 'leave'
@@ -145,6 +150,10 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           // Tables pile on: most votes follow one already cast, so accusations actually happen.
           const cast = (Object.values(room.state.votes) as string[]).filter((v) => IDS.includes(v))
           const targetId = cast.length && random() < 0.7 ? pick(cast) : pick([...conns.keys()])
+          // Saying your own word must be refused, or the leak check below fails.
+          const ownWord = room.state.players[room.state.defendantId]?.isImposter
+            ? room.state.imposterWord
+            : room.state.word
           const vote = { type: 'CAST_VOTE', targetId, wager: pick([0, 1, 3, 99, -2, 1.5]) }
           move = pick<Record<string, unknown>>(
             {
@@ -157,6 +166,12 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
               ],
               clue_write: [{ type: 'SUBMIT_CLUE', text: clueFor(room.state.mutator) }],
               clue_reveal: [{ type: 'CALL_VOTE' }, { type: 'CONTINUE_CLUE_REVEAL' }],
+              discussion: [
+                { type: 'SAY', phrase: 'suspect', targetId },
+                { type: 'SAY', phrase: 'unsure' },
+                { type: 'CALL_VOTE' },
+              ],
+              defence: [{ type: 'DEFEND', text: pick(['not me', '', ownWord]) }, vote],
               voting: [vote, vote, vote, { type: 'CAST_VOTE', skip: true }],
               final_guess: [
                 { type: 'SUBMIT_GUESS', text: 'nope' },
@@ -212,6 +227,9 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           }
         }
         if (room.state.matchWinners.length) reached.add('match won')
+        if (room.state.defenceText) reached.add('defence spoken')
+        if (room.state.voteTied) reached.add('tied vote')
+        if (room.state.phrases.length) reached.add('phrase')
         for (const p of Object.values(room.state.roundPoints) as { wager?: number }[]) {
           if (p.wager) reached.add(p.wager > 0 ? 'stake won' : 'stake lost')
         }
@@ -249,6 +267,11 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'mutator:rhyme',
       'mutator:emoji',
       'match won',
+      'discussion',
+      'defence',
+      'defence spoken',
+      'tied vote',
+      'phrase',
       'stake won',
       'stake lost',
     ]) {

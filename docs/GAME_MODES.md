@@ -12,6 +12,8 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Clue twists | `clueMutators` | Nothing | Off |
 | Match length | `matchTarget` | Nothing | No limit |
 | Series | `seriesRounds` | Nothing | Off |
+| Talk before voting | `discussionSeconds` | Nothing | Off |
+| Accused's last words | `defence` | Nothing | Off |
 | Stakes | `wagers` | Points to stake | Off |
 
 ## Two imposters
@@ -71,6 +73,21 @@ The host's browser remembers the last rules it used and applies them when it ope
 - **Emoji only** is checked by the server and skips the letters-only setting (`CLUE_STRICT_WORD`) on purpose.
 - **Rhyme** cannot be checked reliably, so the table judges it. The rhyme words are English, like the word packs.
 - Running out of time still counts as no clue, as in any round.
+
+## Talk before voting
+
+- With a length set, every vote starts with a discussion, whether the host moved on or somebody called the vote.
+- Everyone gets an equal share of the time, in a fixed order from a random start. The order is a guide: nobody is muted.
+- Anyone playing can go to the vote early.
+- Six ready-made lines work without voice. Each player can send six per discussion.
+
+## Accused's last words
+
+- When all votes are in, whoever leads gets 15 seconds for one line of up to 80 characters. A line with their own word in it is refused.
+- Once they speak, or choose to say nothing, everyone has 10 more seconds. Votes can change up to three times each, and stay secret.
+- That is at most 25 seconds, once per vote. Nothing restarts the clock.
+- Votes are then counted again. If the accused is still level at the top, they stay accused. Other ties are settled at random, and the reveal says so.
+- A skipped vote has no accused and no defence. The defence happens in chaos rounds too, so it gives nothing away.
 
 ## Match points
 

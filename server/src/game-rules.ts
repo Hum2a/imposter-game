@@ -37,6 +37,23 @@ export const MATCH_TARGETS = [0, 5, 10, 15, 20]
 /** Scored rounds in a series; 0 is no series. */
 export const SERIES_ROUNDS = [0, 3, 5, 7, 10]
 export const MAX_WAGER = 3
+/** Length of the optional talk before a vote; 0 goes straight to voting. */
+export const DISCUSSION_SECONDS = [0, 30, 60, 90, 120]
+
+/** Ready-made lines for talking without voice. The first three are about another player. */
+export const PHRASES_ABOUT = ['suspect', 'trust', 'explain'] as const
+export const PHRASES = [...PHRASES_ABOUT, 'notMe', 'unsure', 'letsVote'] as const
+export type Phrase = (typeof PHRASES)[number]
+
+export const DEFENCE_MAX_LENGTH = 80
+
+/** A defence on one line, or null when it says the speaker's own word. */
+export function cleanDefence(raw: string, ownWord: string): string | null {
+  const text = raw.replace(/\s+/g, ' ').trim().slice(0, DEFENCE_MAX_LENGTH).trim()
+  const plain = (s: string) =>
+    s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  return ownWord && plain(text).includes(plain(ownWord)) ? null : text
+}
 
 export type Standing = {
   id: string
@@ -181,13 +198,15 @@ export function isStrictMajoritySkip(skipCount: number, voterCount: number): boo
 
 /**
  * Strict majority of eligible voters chose skip → back to clues, same words.
- * Otherwise the plurality target is accused. Ties break with `random` in [0, 1).
+ * Otherwise the plurality target is accused. Ties break with `random` in [0, 1),
+ * unless `standing`, the player who already stood accused, is still level at the top.
  * If every vote is missing or not a player, the round does **not** reveal (that used to spoil the imposter).
  */
 export function resolveVoteOutcome(
   voters: VotePlayer[],
   votes: Record<string, string | undefined>,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  standing: string | null = null
 ): VoteResolution {
   const n = voters.length
   if (n === 0) return { kind: 'empty_room' }
@@ -213,7 +232,8 @@ export function resolveVoteOutcome(
     .sort()
   const roll = random()
   const safe = Number.isFinite(roll) ? Math.min(Math.max(roll, 0), 0.999999999) : 0
-  const targetId = tied[Math.floor(safe * tied.length)]!
+  const targetId =
+    standing && tied.includes(standing) ? standing : tied[Math.floor(safe * tied.length)]!
   const wasImposter = voters.some((p) => p.id === targetId && p.isImposter)
   return { kind: 'accused', targetId, wasImposter, tied: tied.length > 1 }
 }

@@ -174,7 +174,12 @@
     "twistNoScore": "Las rondas de caos no cuentan para el marcador.",
     "timelineRevealTwist": "Final: ronda de caos, nadie gana",
     "rolesTitle": "Roles especiales",
-    "jesterWon": "Habéis expulsado al bufón. ¡Gana el bufón!"
+    "jesterWon": "Habéis expulsado al bufón. ¡Gana el bufón!",
+    "timelinePhaseDiscussion": "Empieza el debate",
+    "timelinePhaseDefence": "Turno de la defensa",
+    "timelineDefence": "{{name}} dijo «{{text}}»",
+    "timelineNoDefence": "{{name}} no dijo nada",
+    "voteTied": "Hubo empate, así que el azar eligió a quién acusar."
   },
   "lobby": {
     "badge": "Lobby",
@@ -248,7 +253,10 @@
     "clueMutatorsGuestHint": "Pistas con truco activadas: cada ronda tiene una regla extra.",
     "wagersLabel": "Apuestas",
     "wagersHelp": "Se pueden apostar hasta tres puntos propios al votar.",
-    "wagersGuestHint": "Apuestas activadas: puedes jugarte puntos con tu voto."
+    "wagersGuestHint": "Apuestas activadas: puedes jugarte puntos con tu voto.",
+    "defenceLabel": "Últimas palabras",
+    "defenceHelp": "Quien vaya primero en los votos tiene 15 segundos para defenderse. Luego todos tienen un momento para cambiar su voto.",
+    "defenceGuestHint": "La persona acusada puede hablar antes de cerrar los votos."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -497,5 +505,44 @@
     "playFriends": "Jugar con amigos",
     "newPuzzle": "El reto de hoy ya está listo",
     "resets": "Un reto nuevo cada día a las 00:00 UTC. Las pistas están en inglés."
+  },
+  "discussion": {
+    "settingLabel": "Charla antes de votar",
+    "off": "No",
+    "seconds": "{{seconds}} segundos",
+    "guestHint": "{{seconds}} segundos para hablar antes de cada votación.",
+    "badge": "Debate",
+    "yourTurn": "Te toca hablar",
+    "turn": "Tiene la palabra {{name}}",
+    "desc": "Todos tienen el mismo tiempo. Nadie está silenciado, pero sé amable.",
+    "order": "Turnos de palabra",
+    "phrasesTitle": "¿Sin micro? Sin problema",
+    "phrasesDesc": "Toca una frase y la verá todo el mundo.",
+    "about": "¿Sobre quién?",
+    "outOfPhrases": "Ya has usado todas tus frases.",
+    "voteNow": "Votar ya",
+    "say_suspect": "Sospecho de {{name}}",
+    "say_trust": "Me fío de {{name}}",
+    "say_explain": "{{name}}, explica tu pista",
+    "say_notMe": "¡Yo no soy!",
+    "say_unsure": "No lo tengo claro",
+    "say_letsVote": "Votemos",
+    "timeLeft": "Quedan"
+  },
+  "defence": {
+    "badge": "Últimas palabras",
+    "titleYou": "Todos te miran",
+    "titleOther": "Acusan a {{name}}",
+    "descYou": "Una frase para salvarte. No digas tu palabra.",
+    "descOther": "Escucha su defensa. Aún puedes cambiar tu voto.",
+    "label": "Tu defensa",
+    "submit": "Decirlo",
+    "pass": "No decir nada",
+    "waiting": "Pensando una excusa…",
+    "silent": "Nada que decir. Interesante.",
+    "rethinkTitle": "Tu voto",
+    "rethinkDesc": "Toca a otra persona para cambiarlo, hasta tres veces. Tu apuesta va con el voto.",
+    "error_DEFENCE_WORD": "Eso delata tu palabra. Prueba otra frase.",
+    "error_DEFENCE_PROFANITY": "Sin palabrotas. Prueba otra frase."
   }
 }

@@ -40,6 +40,8 @@ function timelineLabel(
         return t('reveal.timelinePhaseClueWrite', { cycle: event.cycle ?? 1 })
       if (event.phase === 'clue_reveal')
         return t('reveal.timelinePhaseClueReveal', { cycle: event.cycle ?? 1 })
+      if (event.phase === 'discussion') return t('reveal.timelinePhaseDiscussion')
+      if (event.phase === 'defence') return t('reveal.timelinePhaseDefence')
       if (event.phase === 'final_guess') return t('reveal.timelinePhaseFinalGuess')
       return t('reveal.timelinePhaseVoting')
     case 'clue':
@@ -63,6 +65,10 @@ function timelineLabel(
       return event.clue
         ? t('reveal.finalGuessMade', { name: nameOf(event.playerId), guess: event.clue })
         : t('reveal.finalGuessTimeout', { name: nameOf(event.playerId) })
+    case 'defence':
+      return event.clue
+        ? t('reveal.timelineDefence', { name: nameOf(event.playerId), text: event.clue })
+        : t('reveal.timelineNoDefence', { name: nameOf(event.playerId) })
     case 'skip_return':
       return t('reveal.timelineSkipReturn')
     case 'reveal':
@@ -210,6 +216,9 @@ export default function Reveal({
                   })
                 : t('reveal.finalGuessTimeout', { name: gameState.finalGuess.name })}
             </p>
+          ) : null}
+          {gameState.voteTied ? (
+            <p className="text-sm text-muted-foreground">{t('reveal.voteTied')}</p>
           ) : null}
         </CardHeader>
       </Card>

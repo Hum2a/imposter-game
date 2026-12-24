@@ -23,7 +23,7 @@ export function useGameAnalytics(gameState: GameState | null, userId: string | u
       if (prev === 'lobby' || prev === 'reveal') {
         trackEvent('RoundStart', { round: gameState.round })
       }
-      if (prev === 'voting') {
+      if (prev === 'voting' || prev === 'defence') {
         trackEvent('VoteSkipMajority', { round: gameState.round })
       }
       if (prev === 'clue_reveal') {

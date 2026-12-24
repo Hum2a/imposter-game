@@ -18,7 +18,12 @@ import {
   scoreRound,
   totalPoints,
   clampWager,
+  cleanDefence,
   compareStandings,
+  DISCUSSION_SECONDS,
+  PHRASES,
+  PHRASES_ABOUT,
+  type Phrase,
   MATCH_TARGETS,
   SERIES_ROUNDS,
   type Standing,
@@ -36,7 +41,21 @@ import {
   type NextRoundWords,
 } from './game-rules'
 
-type Phase = 'lobby' | 'clue_write' | 'clue_reveal' | 'voting' | 'final_guess' | 'reveal'
+type Phase =
+  | 'lobby'
+  | 'clue_write'
+  | 'clue_reveal'
+  | 'discussion'
+  | 'voting'
+  | 'defence'
+  | 'final_guess'
+  | 'reveal'
+
+/** The accused gets this long to speak, then the table gets this long to rethink. Once per vote. */
+const DEFENCE_SPEAK_SECONDS = 15
+const DEFENCE_RETHINK_SECONDS = 10
+const MAX_VOTE_CHANGES = 3
+const MAX_PHRASES_PER_PLAYER = 6
 
 /** How long a caught imposter has to name the crew word. */
 const FINAL_GUESS_SECONDS = 20
@@ -76,6 +95,10 @@ interface GameSettings {
   matchTarget: number
   /** Scored rounds in a series; 0 is no series. Never set together with `matchTarget`. */
   seriesRounds: number
+  /** Talk before each vote; 0 is off. */
+  discussionSeconds: number
+  /** The leader in the votes may defend themself before votes lock. Default off. */
+  defence: boolean
 }
 
 type RevealReason =
@@ -96,7 +119,7 @@ type RevealReason =
  */
 export interface RoundEvent {
   seq: number
-  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'final_guess' | 'reveal'
+  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'defence' | 'final_guess' | 'reveal'
   phase?: Phase
   playerId?: string
   targetId?: string
@@ -179,6 +202,18 @@ interface GameState {
   /** Stakes on this vote. Others' stay secret until reveal. */
   wagers: Record<string, number>
   /** Filled when someone reaches the match target; ties share the win. */
+  /** Deadline of the discussion or the defence, whichever is running. */
+  talkEndsAt: number | null
+  /** Discussion only: who talks when. Everyone gets an equal share of the time. */
+  speakingOrder: string[]
+  /** Quick phrases sent in this discussion, oldest first. */
+  phrases: { playerId: string; phrase: Phrase; targetId?: string }[]
+  /** Who stands accused in this vote's defence. */
+  defendantId: string | null
+  /** Null until the defendant has spoken; empty when they said nothing. */
+  defenceText: string | null
+  /** The last accusation was a tie, settled at random. */
+  voteTied: boolean
   matchWinners: Standing[]
   /** Scored rounds so far in this match. */
   roundsScored: number
@@ -241,6 +276,7 @@ const BOOLEAN_SETTINGS = [
   'roleDecoy',
   'clueMutators',
   'wagers',
+  'defence',
 ] as const satisfies readonly (keyof GameSettings)[]
 
 function defaultGameSettings(): GameSettings {
@@ -262,6 +298,8 @@ function defaultGameSettings(): GameSettings {
     wagers: false,
     matchTarget: 0,
     seriesRounds: 0,
+    discussionSeconds: 0,
+    defence: false,
   }
 }
 
@@ -387,6 +425,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private lastSnapshot = ''
   /** Per-round event log; only serialised in the reveal phase. */
   private roundEvents: RoundEvent[] = []
+  /** Changed minds during this defence, per player. */
+  private voteChanges = new Map<string, number>()
 
   private logEvent(event: Omit<RoundEvent, 'seq'>) {
     this.roundEvents.push({ seq: this.roundEvents.length + 1, ...event })
@@ -455,7 +495,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       snap.savedAt,
       snap.state.clueEndsAt ?? 0,
       snap.state.voteEndsAt ?? 0,
-      snap.state.guessEndsAt ?? 0
+      snap.state.guessEndsAt ?? 0,
+      snap.state.talkEndsAt ?? 0
     )
     if (!(now - lastActive <= SNAPSHOT_MAX_AGE_MS)) return
 
@@ -490,6 +531,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     } else if (this.state.phase === 'final_guess') {
       this.state.guessEndsAt = Math.max(this.state.guessEndsAt ?? 0, atLeast)
       this.scheduleGuessEnd()
+    } else if (this.state.phase === 'discussion' || this.state.phase === 'defence') {
+      this.state.talkEndsAt = Math.max(this.state.talkEndsAt ?? 0, atLeast)
+      this.scheduleTalkEnd()
     }
     this.planBots()
   }
@@ -555,6 +599,12 @@ export class ImposterRoom extends Server<PartyEnv> {
       scores: {},
       roundPoints: {},
       wagers: {},
+      talkEndsAt: null,
+      speakingOrder: [],
+      phrases: [],
+      defendantId: null,
+      defenceText: null,
+      voteTied: false,
       matchWinners: [],
       roundsScored: 0,
       tally: {},
@@ -668,10 +718,12 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   private botMustAct(id: string): boolean {
-    const { phase, players, accusedId, currentTurnId, gameSettings } = this.state
+    const { phase, players, accusedId, currentTurnId, defendantId, defenceText, gameSettings } =
+      this.state
     const bot = players[id]
     if (!bot?.isBot || bot.isSpectator) return false
     if (phase === 'voting') return !bot.hasVoted
+    if (phase === 'defence') return defendantId === id && defenceText === null
     if (phase === 'final_guess') return accusedId === id
     if (phase !== 'clue_write' || this.privateClues[id] !== undefined) return false
     return !gameSettings.strictTurnOrder || currentTurnId === id
@@ -704,6 +756,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     } else if (this.state.phase === 'voting') {
       const { targetId, wager } = botVote(view)
       this.handleVote(id, targetId, wager)
+    } else if (this.state.phase === 'defence') {
+      // Bots have nothing to say for themselves.
+      this.handleDefence(id, '')
     } else this.handleGuess(id, botGuess(view))
   }
 
@@ -837,9 +892,102 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.tryCompleteVotingIfReady()
   }
 
+  /** Every way to a vote comes through here: talk first when the room wants to. */
+  private moveToVote() {
+    const { discussionSeconds } = this.state.gameSettings
+    if (!(discussionSeconds > 0)) {
+      this.startVotingPhase()
+      return
+    }
+    this.clearClueScheduling()
+    this.clearVoteScheduling()
+    this.clearTalk()
+    const ids = Object.values(this.state.players)
+      .filter((p) => !p.isSpectator)
+      .map((p) => p.id)
+      .sort()
+    const first = Math.floor(Math.random() * ids.length)
+    this.state.speakingOrder = [...ids.slice(first), ...ids.slice(0, first)]
+    this.state.currentTurnId = null
+    this.state.phase = 'discussion'
+    this.state.talkEndsAt = Date.now() + discussionSeconds * 1000
+    this.logEvent({ kind: 'phase', phase: 'discussion', cycle: this.state.clueCycle })
+    this.scheduleTalkEnd()
+    this.broadcast()
+  }
+
+  private handlePhrase(userId: string | undefined, phrase: unknown, targetId: unknown) {
+    const { phase, players, phrases } = this.state
+    const speaker = players[userId ?? '']
+    if (phase !== 'discussion' || !speaker || speaker.isSpectator) return
+    if (!(PHRASES as readonly unknown[]).includes(phrase)) return
+    if (phrases.filter((p) => p.playerId === speaker.id).length >= MAX_PHRASES_PER_PLAYER) return
+    if ((PHRASES_ABOUT as readonly unknown[]).includes(phrase)) {
+      const target = typeof targetId === 'string' ? players[targetId] : undefined
+      if (!target || target.isSpectator || target.id === speaker.id) return
+      phrases.push({ playerId: speaker.id, phrase: phrase as Phrase, targetId: target.id })
+    } else phrases.push({ playerId: speaker.id, phrase: phrase as Phrase })
+    this.broadcast()
+  }
+
+  /**
+   * One defence per vote, with fixed deadlines: speaking, or saying nothing,
+   * starts a single short rethink. Nothing else moves the clock.
+   */
+  private enterDefence(defendantId: string) {
+    this.clearTalk()
+    this.voteChanges.clear()
+    this.state.defendantId = defendantId
+    this.state.phase = 'defence'
+    this.state.talkEndsAt = Date.now() + DEFENCE_SPEAK_SECONDS * 1000
+    this.logEvent({ kind: 'phase', phase: 'defence' })
+    this.scheduleTalkEnd()
+    this.broadcast()
+  }
+
+  /** Returns an error code for the defendant, or null. */
+  private handleDefence(userId: string | undefined, raw: string): string | null {
+    const { phase, defendantId, defenceText, players } = this.state
+    if (phase !== 'defence' || !userId || userId !== defendantId) return null
+    if (defenceText !== null) return null
+    const word = players[userId]?.isImposter ? this.state.imposterWord : this.state.word
+    const text = cleanDefence(raw, word)
+    if (text === null) return 'DEFENCE_WORD'
+    if (profanityFilterEnabled(this.env) && textFailsProfanityFilter(text)) {
+      return 'DEFENCE_PROFANITY'
+    }
+    this.state.defenceText = text
+    this.logEvent({ kind: 'defence', playerId: userId, clue: text || undefined })
+    this.state.talkEndsAt = Date.now() + DEFENCE_RETHINK_SECONDS * 1000
+    this.scheduleTalkEnd()
+    this.broadcast()
+    return null
+  }
+
+  /** Shares the vote timer: a talk and an open vote never overlap. */
+  private scheduleTalkEnd() {
+    if (this.voteEndTimer) clearTimeout(this.voteEndTimer)
+    const ms = Math.max(0, (this.state.talkEndsAt ?? 0) - Date.now())
+    this.voteEndTimer = setTimeout(() => {
+      this.voteEndTimer = null
+      if (this.state.phase === 'discussion') this.startVotingPhase()
+      else if (this.state.phase === 'defence') this.resolveVotes()
+    }, ms)
+  }
+
+  private clearTalk() {
+    this.state.talkEndsAt = null
+    this.state.speakingOrder = []
+    this.state.phrases = []
+    this.state.defendantId = null
+    this.state.defenceText = null
+    this.state.voteTied = false
+  }
+
   private startVotingPhase() {
     this.clearClueScheduling()
     this.clearVoteScheduling()
+    this.clearTalk()
     for (const p of Object.values(this.state.players)) {
       p.hasVoted = false
       p.votedFor = null
@@ -917,7 +1065,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       // Tells the client to wait for its receipt instead of saving an unverified row.
       base.signedResults = roundResultSecret(this.env) !== null && !this.isPractice()
     }
-    if (this.state.phase === 'voting' || this.state.phase === 'final_guess') {
+    if (['voting', 'defence', 'final_guess'].includes(this.state.phase)) {
       // Ballots are secret until reveal: who has voted is public, for whom is not.
       const mine = viewerId ? this.state.votes[viewerId] : undefined
       base.votes = viewerId && mine !== undefined ? { [viewerId]: mine } : {}
@@ -991,6 +1139,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       avatar?: string
       targetId?: string
       wager?: unknown
+      phrase?: unknown
       skip?: boolean
       accessToken?: string
       partyJwt?: string
@@ -1044,6 +1193,15 @@ export class ImposterRoom extends Server<PartyEnv> {
         } else if (typeof msg.targetId === 'string' && msg.targetId.length > 0) {
           this.handleVote(voterId, msg.targetId, msg.wager)
         }
+        break
+      }
+      case 'SAY':
+        this.handlePhrase(this.userForConn(sender), msg.phrase, msg.targetId)
+        break
+      case 'DEFEND': {
+        if (typeof msg.text !== 'string') break
+        const code = this.handleDefence(this.userForConn(sender), msg.text)
+        if (code) sender.send(JSON.stringify({ type: 'ERROR', code }))
         break
       }
       case 'SUBMIT_GUESS':
@@ -1155,6 +1313,9 @@ export class ImposterRoom extends Server<PartyEnv> {
             this.state.gameSettings.seriesRounds = settings.seriesRounds as number
             if (this.state.gameSettings.seriesRounds > 0) this.state.gameSettings.matchTarget = 0
           }
+          if (DISCUSSION_SECONDS.includes(settings.discussionSeconds as number)) {
+            this.state.gameSettings.discussionSeconds = settings.discussionSeconds as number
+          }
           for (const key of BOOLEAN_SETTINGS) {
             const on = settings[key]
             if (typeof on === 'boolean') this.state.gameSettings[key] = on
@@ -1219,7 +1380,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       case 'CONTINUE_CLUE_REVEAL':
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'clue_reveal') {
           if (this.state.clueCycle >= this.state.gameSettings.maxClueRounds) {
-            this.startVotingPhase()
+            this.moveToVote()
           } else {
             this.state.clueCycle += 1
             this.state.suspicion = {}
@@ -1236,6 +1397,12 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (!uid) break
         const pl = this.state.players[uid]
         if (!pl || pl.isSpectator) break
+        if (this.state.phase === 'discussion') {
+          // A vote is already on its way, so this does not use up a call.
+          this.logEvent({ kind: 'call_vote', playerId: uid, cycle: this.state.clueCycle })
+          this.startVotingPhase()
+          break
+        }
         if (this.state.phase !== 'clue_write' && this.state.phase !== 'clue_reveal') break
         if (this.state.phase === 'clue_write' && !this.privateClues[uid]) {
           sender.send(JSON.stringify({ type: 'ERROR', code: 'CALL_VOTE_NEEDS_CLUE' }))
@@ -1249,7 +1416,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         this.voteCalls.set(uid, calls + 1)
         if (this.state.phase === 'clue_write') this.finishClueWritePhase('vote_called')
         this.logEvent({ kind: 'call_vote', playerId: uid, cycle: this.state.clueCycle })
-        this.startVotingPhase()
+        this.moveToVote()
         break
       }
     }
@@ -1275,9 +1442,13 @@ export class ImposterRoom extends Server<PartyEnv> {
     const leaving = this.state.players[userId]
     if (!leaving) return
 
-    if (this.state.phase === 'voting') {
+    if (this.state.phase === 'voting' || this.state.phase === 'defence') {
       this.cleanupVotesForDepartedUser(userId)
     }
+    this.state.speakingOrder = this.state.speakingOrder.filter((id) => id !== userId)
+    this.state.phrases = this.state.phrases.filter(
+      (p) => p.playerId !== userId && p.targetId !== userId
+    )
     delete this.privateClues[userId]
     delete this.state.players[userId]
     this.seatKeys.delete(userId)
@@ -1290,6 +1461,10 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.state.hostId = preferred ?? remaining[0] ?? ''
     }
     if (this.recoverAfterDeparture(leaving)) return
+    if (this.state.phase === 'defence' && userId === this.state.defendantId) {
+      this.resolveVotes()
+      return
+    }
     if (this.state.phase === 'voting') {
       this.tryCompleteVotingIfReady()
       return
@@ -1352,6 +1527,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   private voidRound(reason: 'imposter_left' | 'too_few_players', departedName: string) {
+    this.clearTalk()
     this.clearClueScheduling()
     this.clearVoteScheduling()
     this.state.clueEndsAt = null
@@ -1565,6 +1741,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.roundPoints = {}
     this.botClues.clear()
     this.clearVoteScheduling()
+    this.clearTalk()
     this.state.voteEndsAt = null
     this.clearClueScheduling()
     this.clearGuess()
@@ -1621,15 +1798,23 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   handleVote(voterId: string, targetId: string, wager?: unknown) {
-    if (this.state.phase !== 'voting') return
+    const rethinking = this.state.phase === 'defence'
+    if (this.state.phase !== 'voting' && !rethinking) return
     const voter = this.state.players[voterId]
-    if (!voter || voter.hasVoted || voter.isSpectator) return
+    if (!voter || voter.isSpectator || (voter.hasVoted && !rethinking)) return
     if (targetId !== VOTE_SKIP) {
       const target = this.state.players[targetId]
       if (!target || target.isSpectator || targetId === voterId) return
     }
 
+    if (rethinking) {
+      const changes = this.voteChanges.get(voterId) ?? 0
+      if (this.state.votes[voterId] === targetId || changes >= MAX_VOTE_CHANGES) return
+      this.voteChanges.set(voterId, changes + 1)
+    }
+
     this.state.votes[voterId] = targetId
+    delete this.state.wagers[voterId]
     if (this.state.gameSettings.wagers && targetId !== VOTE_SKIP) {
       const stake = clampWager(wager, this.state.scores[voterId] ?? 0)
       if (stake > 0) this.state.wagers[voterId] = stake
@@ -1638,7 +1823,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     voter.votedFor = targetId
     this.logEvent({ kind: 'vote', playerId: voterId, targetId })
 
-    this.tryCompleteVotingIfReady()
+    if (rethinking) this.broadcast()
+    else this.tryCompleteVotingIfReady()
   }
 
   private tryCompleteVotingIfReady() {
@@ -1659,7 +1845,14 @@ export class ImposterRoom extends Server<PartyEnv> {
     const voters = Object.values(this.state.players)
       .filter((p) => !p.isSpectator)
       .map((p) => ({ id: p.id, isImposter: p.isImposter }))
-    const outcome = resolveVoteOutcome(voters, this.state.votes, Math.random)
+    const { defendantId, votes, gameSettings } = this.state
+    const outcome = resolveVoteOutcome(voters, votes, Math.random, defendantId)
+    if (outcome.kind === 'accused' && gameSettings.defence && !defendantId) {
+      this.enterDefence(outcome.targetId)
+      return
+    }
+    this.clearTalk()
+    this.state.voteTied = outcome.kind === 'accused' && outcome.tied
 
     if (outcome.kind === 'empty_room') {
       this.broadcast()
@@ -1881,6 +2074,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private resetRound() {
     const table = this.standings()
     if (table.some((s) => s.points > 0)) this.state.lastMatch = table
+    this.clearTalk()
     this.startNewMatch()
     this.state.roundPoints = {}
     this.roundEvents = []
