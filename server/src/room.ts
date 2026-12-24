@@ -70,6 +70,18 @@ interface Player {
   isSpectator: boolean
 }
 
+/** Everything needed to resume a round after the Durable Object restarts. Never sent to clients. */
+interface RoomSnapshot {
+  savedAt: number
+  state: GameState
+  privateClues: Record<string, string>
+  seatKeys: [string, string][]
+  voteCalls: [string, number][]
+  roundStartPlayers: number
+  roundEvents: RoundEvent[]
+  nextCustomPair: { word: string; imposterWord: string } | null
+}
+
 interface GameState {
   phase: Phase
   players: Record<string, Player>
@@ -101,6 +113,7 @@ interface GameState {
 
 const STORAGE_STATS = 'imposter:stats:v1'
 const STORAGE_ROUND = 'imposter:round:v1'
+const STORAGE_SNAPSHOT = 'imposter:snapshot:v1'
 
 /** Same sentinel as `game-rules` / the client `VOTE_SKIP_VALUE`. */
 
@@ -119,6 +132,10 @@ const CLUE_RESYNC_MS = 25_000
 const DISCONNECT_GRACE_MS = 45_000
 /** Each player may call this many votes per round, so one player cannot loop the table. */
 const MAX_VOTE_CALLS_PER_ROUND = 2
+/** An older snapshot belongs to a table that has gone home. */
+const SNAPSHOT_MAX_AGE_MS = 5 * 60_000
+/** After a restart, leave time to reconnect before a running deadline fires. */
+const RESTORE_MIN_REMAINING_MS = 20_000
 const SEAT_KEY_RE = /^[A-Za-z0-9_-]{16,128}$/
 
 function defaultStats(): RoomStats {
@@ -238,6 +255,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private readonly seatKeys = new Map<string, string>()
   private readonly voteCalls = new Map<string, number>()
   private roundStartPlayers = 0
+  /** Last snapshot body written, to skip writes when nothing changed. */
+  private lastSnapshot = ''
   /** Per-round event log; only serialised in the reveal phase. */
   private roundEvents: RoundEvent[] = []
 
@@ -264,6 +283,75 @@ export class ImposterRoom extends Server<PartyEnv> {
       }
     } catch {
       /* ignore corrupt storage */
+    }
+    try {
+      const raw = await this.ctx.storage.get<string>(STORAGE_SNAPSHOT)
+      if (raw) this.restoreSnapshot(JSON.parse(raw) as RoomSnapshot)
+    } catch {
+      /* A damaged snapshot must not stop the room from opening. */
+      const { stats, round } = this.state
+      this.state = { ...this.defaultState(), stats, round }
+    }
+  }
+
+  private saveSnapshot() {
+    const body: Omit<RoomSnapshot, 'savedAt'> = {
+      state: this.state,
+      privateClues: this.privateClues,
+      seatKeys: [...this.seatKeys],
+      voteCalls: [...this.voteCalls],
+      roundStartPlayers: this.roundStartPlayers,
+      roundEvents: this.roundEvents,
+      nextCustomPair: this.nextCustomPair,
+    }
+    const json = JSON.stringify(body)
+    if (json === this.lastSnapshot) return
+    this.lastSnapshot = json
+    this.ctx.storage
+      .put(STORAGE_SNAPSHOT, JSON.stringify({ savedAt: Date.now(), ...body }))
+      .catch(() => {
+        /* storage failures should not crash the room; retry on the next change */
+        this.lastSnapshot = ''
+      })
+  }
+
+  private restoreSnapshot(snap: RoomSnapshot) {
+    const now = Date.now()
+    const { stats, round } = this.state
+    const players = snap.state?.players
+    if (!players || typeof players !== 'object' || Object.keys(players).length === 0) return
+    // Phase deadlines can outlast the last save, so age counts from whichever is later.
+    const lastActive = Math.max(
+      snap.savedAt,
+      snap.state.clueEndsAt ?? 0,
+      snap.state.voteEndsAt ?? 0
+    )
+    if (!(now - lastActive <= SNAPSHOT_MAX_AGE_MS)) return
+
+    const defaults = this.defaultState()
+    this.state = {
+      ...defaults,
+      ...snap.state,
+      gameSettings: { ...defaults.gameSettings, ...snap.state.gameSettings },
+      stats,
+      round: Math.max(round, snap.state.round),
+    }
+    this.privateClues = snap.privateClues ?? {}
+    for (const [id, key] of snap.seatKeys ?? []) this.seatKeys.set(id, key)
+    for (const [id, calls] of snap.voteCalls ?? []) this.voteCalls.set(id, calls)
+    this.roundStartPlayers = snap.roundStartPlayers ?? 0
+    this.roundEvents = snap.roundEvents ?? []
+    this.nextCustomPair = snap.nextCustomPair ?? null
+
+    // The restart closed every socket: everyone gets the normal grace to return.
+    for (const id of Object.keys(this.state.players)) this.scheduleDisconnectGrace(id)
+    const atLeast = now + RESTORE_MIN_REMAINING_MS
+    if (this.state.phase === 'clue_write') {
+      this.state.clueEndsAt = Math.max(this.state.clueEndsAt ?? 0, atLeast)
+      this.scheduleClueEnd()
+    } else if (this.state.phase === 'voting') {
+      this.state.voteEndsAt = Math.max(this.state.voteEndsAt ?? 0, atLeast)
+      this.scheduleVoteEnd()
     }
   }
 
@@ -967,6 +1055,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.resetRound()
       this.nextCustomPair = null
       this.state = { ...this.defaultState(), stats, round }
+      this.saveSnapshot()
       return true
     }
     if (phase === 'lobby') return false
@@ -1376,6 +1465,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   broadcast() {
+    this.saveSnapshot()
     for (const conn of this.getConnections()) {
       const uid = this.connToUser.get(conn.id)
       conn.send(JSON.stringify(this.serializeForViewer(uid)))

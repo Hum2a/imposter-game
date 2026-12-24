@@ -21,8 +21,10 @@ export interface FakeConnection {
 
 export type Room = any
 
-export function makeRoom(env: Record<string, string> = {}): Room {
-  const storage = new Map<string, string>()
+export function makeRoom(
+  env: Record<string, string> = {},
+  storage: Map<string, string> = new Map()
+): Room {
   const ctx = {
     storage: {
       get: async (key: string) => storage.get(key) ?? null,
@@ -84,6 +86,13 @@ export async function join(
   const conn = connect(room)
   await send(room, conn, { type: 'JOIN', userId, name, avatar: '', seatKey })
   return conn
+}
+
+/** A new room object over the same storage, as after a deploy or eviction. */
+export async function restartRoom(storage: Map<string, string>): Promise<Room> {
+  const room = makeRoom({}, storage)
+  await room.onStart()
+  return room
 }
 
 /** Drop a connection the way the runtime does (starts the 45s grace). */
