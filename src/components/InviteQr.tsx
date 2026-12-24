@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /** Draws a link as a QR code. Always black on white, so phones can read it in either theme. */
-function Qr({ text, label }: { text: string; label: string }) {
+export function QrCode({ text, label }: { text: string; label: string }) {
   const [code, setCode] = useState<{ size: number; path: string } | null>(null)
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export function InviteQr({
       </Button>
       {open ? (
         <>
-          <Qr text={url} label={t('invite.qrLabel', { code })} />
+          <QrCode text={url} label={t('invite.qrLabel', { code })} />
           <p className="text-sm text-muted-foreground">{t('invite.qrHelp')}</p>
         </>
       ) : null}

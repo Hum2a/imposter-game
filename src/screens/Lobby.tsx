@@ -29,6 +29,7 @@ import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
 import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
+import { ReadyCheck } from '../components/ReadyCheck'
 import { TutorialRound } from '../components/TutorialRound'
 import { PairCheck } from '../components/PairCheck'
 import { canShare, shareInvite } from '../lib/share-invite'
@@ -127,6 +128,10 @@ export default function Lobby({
   const [openWords] = useState(() => new URLSearchParams(window.location.search).has('pack'))
   /** Avoid clobbering host edits on unrelated broadcasts; sync when server preview changes. */
   const lastServerNextWordsKey = useRef<string | null>(null)
+  const me = gameState.players[myUserId]
+  // The host is ready when they press Start.
+  const waitingOn = players.filter((p) => !p.isBot && !p.ready && p.id !== gameState.hostId)
+  const [startAnywayOpen, setStartAnywayOpen] = useState(false)
   const botCount = Object.values(gameState.players).filter((p) => p.isBot).length
   const preset = presetFor(gameState.gameSettings)
 
@@ -493,6 +498,12 @@ export default function Lobby({
                       {p.id === gameState.hostId ? (
                         <Badge className="shrink-0 bg-primary/15 text-primary">{t('lobby.host')}</Badge>
                       ) : null}
+                      {p.muted ? <Badge variant="outline">{t('table.muted')}</Badge> : null}
+                      {!p.isBot && p.id !== gameState.hostId ? (
+                        <Badge variant={p.ready ? 'secondary' : 'outline'} className="shrink-0">
+                          {t(p.ready ? 'ready.badge' : 'ready.notYet')}
+                        </Badge>
+                      ) : null}
                       {p.isBot && isHost ? (
                         <Button
                           type="button"
@@ -607,10 +618,23 @@ export default function Lobby({
                 type="button"
                 className="min-h-11 w-full px-6 text-sm font-semibold sm:w-auto"
                 disabled={players.length === 0}
-                onClick={() => send({ type: 'START_GAME' })}
+                onClick={() => {
+                  if (waitingOn.length > 0) setStartAnywayOpen(true)
+                  else send({ type: 'START_GAME' })
+                }}
               >
                 {t('lobby.startGame')}
               </StarBorder>
+              {players.length - botCount > 1 ? (
+                <p role="status" className="text-center text-sm text-foreground sm:text-left">
+                  {waitingOn.length === 0
+                    ? t('ready.all')
+                    : t('ready.count', {
+                        ready: players.length - botCount - waitingOn.length,
+                        total: players.length - botCount,
+                      })}
+                </p>
+              ) : null}
               <p className="text-center text-xs text-muted-foreground sm:text-left">
                 {t('lobby.startGameHint')}
               </p>
@@ -621,9 +645,12 @@ export default function Lobby({
               ) : null}
             </>
           ) : (
-            <p className="w-full text-center text-sm text-muted-foreground sm:text-left">
-              {t('lobby.onlyHost')}
-            </p>
+            <>
+              <ReadyCheck ready={me?.ready === true} send={send} />
+              <p className="w-full text-center text-sm text-muted-foreground sm:text-left">
+                {t('lobby.onlyHost')}
+              </p>
+            </>
           )}
           {isHost ? (
             <LobbySection
@@ -1044,6 +1071,15 @@ export default function Lobby({
         ) : null}
       </div>
     </GameScreen>
+    <ConfirmModal
+      open={startAnywayOpen && isHost}
+      onOpenChange={setStartAnywayOpen}
+      title={t('ready.startTitle')}
+      description={t('ready.startBody', { names: waitingOn.map((p) => p.name).join(', ') })}
+      confirmLabel={t('ready.startAnyway')}
+      cancelLabel={t('ready.wait')}
+      onConfirm={() => send({ type: 'START_GAME' })}
+    />
     {onCreateWebLobby ? (
       <ConfirmModal
         open={newLobbyModalOpen}

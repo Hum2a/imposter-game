@@ -18,6 +18,7 @@ import {
   WORD_LEVELS,
   type WordLevel,
 } from './word-packs'
+import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
 import {
   clueTurnOrder,
@@ -168,6 +169,24 @@ interface Player {
   role: Role | null
   isBot?: boolean
   isSpectator: boolean
+  /** Lobby only: ready for the next game. */
+  ready?: boolean
+  /** The host hides this player's clues, phrases and last words. */
+  muted?: boolean
+}
+
+/** What a host did, shown to the whole table. */
+interface ModEntry {
+  id: number
+  kind: 'host' | 'kick' | 'ban' | 'mute' | 'unmute'
+  by: string
+  name: string
+}
+
+interface Ban {
+  id: string
+  seatKey: string | null
+  until: number
 }
 
 /** Everything needed to resume a round after the Durable Object restarts. Never sent to clients. */
@@ -263,6 +282,7 @@ interface GameState {
   guessEndsAt: number | null
   /** The guess made this round; null text means time ran out. */
   finalGuess: { name: string; text: string | null } | null
+  modLog: ModEntry[]
 }
 
 const BOT_MIN_WAIT_MS = 1_500
@@ -270,6 +290,7 @@ const BOT_EXTRA_WAIT_MS = 3_500
 const STORAGE_STATS = 'imposter:stats:v1'
 const STORAGE_ROUND = 'imposter:round:v1'
 const STORAGE_SNAPSHOT = 'imposter:snapshot:v1'
+const STORAGE_BANS = 'imposter:bans:v1'
 
 /** Same sentinel as `game-rules` / the client `VOTE_SKIP`. */
 
@@ -292,6 +313,12 @@ const MAX_VOTE_CALLS_PER_ROUND = 2
 const SNAPSHOT_MAX_AGE_MS = 5 * 60_000
 /** After a restart, leave time to reconnect before a running deadline fires. */
 const RESTORE_MIN_REMAINING_MS = 20_000
+/** A ready player who does nothing for this long is away. */
+const READY_IDLE_MS = 2 * 60_000
+/** Long enough for any game night, short enough that a reused room code is not haunted. */
+const BAN_MS = 24 * 60 * 60_000
+const MAX_BANS = 100
+const MOD_LOG_SIZE = 20
 const SEAT_KEY_RE = /^[A-Za-z0-9_-]{16,128}$/
 
 function defaultStats(): RoomStats {
@@ -467,6 +494,11 @@ export class ImposterRoom extends Server<PartyEnv> {
   private roundEvents: RoundEvent[] = []
   /** Changed minds during this defence, per player. */
   private voteChanges = new Map<string, number>()
+  /** Banned players. Never sent to anyone. */
+  private bans: Ban[] = []
+  private readonly readyTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  /** Codes that move a seat to another device. One per player, used once, never saved. */
+  private readonly seatCodes = new Map<string, { userId: string; expiresAt: number }>()
 
   private logEvent(event: Omit<RoundEvent, 'seq'>) {
     this.roundEvents.push({ seq: this.roundEvents.length + 1, ...event })
@@ -489,6 +521,8 @@ export class ImposterRoom extends Server<PartyEnv> {
         const r = parseInt(roundRaw, 10)
         if (!Number.isNaN(r) && r >= 1) this.state.round = r
       }
+      const bansRaw = await this.ctx.storage.get<string>(STORAGE_BANS)
+      if (bansRaw) this.bans = JSON.parse(bansRaw) as Ban[]
     } catch {
       /* ignore corrupt storage */
     }
@@ -561,6 +595,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     // The restart closed every socket: everyone gets the normal grace to return.
     for (const p of Object.values(this.state.players)) {
+      p.ready = false
       if (!p.isBot) this.scheduleDisconnectGrace(p.id)
     }
     const atLeast = now + RESTORE_MIN_REMAINING_MS
@@ -660,6 +695,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       accusedId: null,
       guessEndsAt: null,
       finalGuess: null,
+      modLog: [],
     }
   }
 
@@ -885,7 +921,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     const revealed: Record<string, string> = {}
     for (const p of Object.values(this.state.players)) {
       if (p.isSpectator) continue
-      const v = this.privateClues[p.id]
+      const v = p.muted ? '' : this.privateClues[p.id]
       revealed[p.id] = v !== undefined ? v : ''
       this.logEvent({
         kind: 'clue',
@@ -966,7 +1002,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private handlePhrase(userId: string | undefined, phrase: unknown, targetId: unknown) {
     const { phase, players, phrases } = this.state
     const speaker = players[userId ?? '']
-    if (phase !== 'discussion' || !speaker || speaker.isSpectator) return
+    if (phase !== 'discussion' || !speaker || speaker.isSpectator || speaker.muted) return
     if (!(PHRASES as readonly unknown[]).includes(phrase)) return
     if (phrases.filter((p) => p.playerId === speaker.id).length >= MAX_PHRASES_PER_PLAYER) return
     if ((PHRASES_ABOUT as readonly unknown[]).includes(phrase)) {
@@ -998,7 +1034,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (phase !== 'defence' || !userId || userId !== defendantId) return null
     if (defenceText !== null) return null
     const word = players[userId]?.isImposter ? this.state.imposterWord : this.state.word
-    const text = cleanDefence(raw, word)
+    const text = cleanDefence(players[userId]?.muted ? '' : raw, word)
     if (text === null) return 'DEFENCE_WORD'
     if (this.blocksRudeWords() && textFailsProfanityFilter(text)) {
       return 'DEFENCE_PROFANITY'
@@ -1193,6 +1229,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       accessToken?: string
       partyJwt?: string
       seatKey?: string
+      seatCode?: string
       word?: string
       imposterWord?: string
       category?: string
@@ -1217,6 +1254,7 @@ export class ImposterRoom extends Server<PartyEnv> {
               accessToken: msg.accessToken,
               partyJwt: msg.partyJwt,
               seatKey: msg.seatKey,
+              seatCode: msg.seatCode,
             },
             sender
           )
@@ -1233,6 +1271,23 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           this.startGame()
         }
+        break
+      case 'SET_READY':
+        this.setReady(this.userForConn(sender), (msg as { ready?: unknown }).ready === true)
+        break
+      case 'ACTIVE': {
+        const uid = this.userForConn(sender)
+        if (uid && this.state.players[uid]?.ready) this.watchReady(uid)
+        break
+      }
+      case 'TRANSFER_HOST':
+      case 'KICK_PLAYER':
+      case 'BAN_PLAYER':
+      case 'MUTE_PLAYER':
+        this.moderate(this.userForConn(sender), msg.type, msg.targetId)
+        break
+      case 'GET_SEAT_CODE':
+        this.sendSeatCode(sender)
         break
       case 'CAST_VOTE': {
         const voterId = this.userForConn(sender)
@@ -1503,6 +1558,190 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
   }
 
+  private setReady(userId: string | undefined, ready: boolean) {
+    const player = this.state.players[userId ?? '']
+    if (!player || this.state.phase !== 'lobby' || (player.ready ?? false) === ready) return
+    player.ready = ready
+    if (ready) this.watchReady(player.id)
+    else this.stopWatchingReady(player.id)
+    this.broadcast()
+  }
+
+  /** (Re)starts the countdown after which a ready player counts as away. */
+  private watchReady(userId: string) {
+    this.stopWatchingReady(userId)
+    this.readyTimers.set(
+      userId,
+      setTimeout(() => this.setReady(userId, false), READY_IDLE_MS)
+    )
+  }
+
+  private stopWatchingReady(userId: string) {
+    clearTimeout(this.readyTimers.get(userId) ?? null)
+    this.readyTimers.delete(userId)
+  }
+
+  private clearReady() {
+    for (const p of Object.values(this.state.players)) {
+      p.ready = false
+      this.stopWatchingReady(p.id)
+    }
+  }
+
+  /** Host tools. The host cannot use them on themself, and bots only leave through REMOVE_BOT. */
+  private moderate(userId: string | undefined, action: string, targetId: unknown) {
+    const { players, hostId } = this.state
+    const host = players[userId ?? '']
+    // hasOwn: a crafted id such as "__proto__" must not reach anything that is not a player.
+    const target =
+      typeof targetId === 'string' && Object.hasOwn(players, targetId)
+        ? players[targetId]
+        : undefined
+    if (!host || host.id !== hostId || !target || target.isBot || target.id === hostId) return
+    const log = (kind: ModEntry['kind']) => {
+      const id = (this.state.modLog.at(-1)?.id ?? 0) + 1
+      const entry = { id, kind, by: host.name, name: target.name }
+      this.state.modLog = [...this.state.modLog, entry].slice(-MOD_LOG_SIZE)
+    }
+    if (action === 'TRANSFER_HOST') {
+      log('host')
+      this.state.hostId = target.id
+      this.broadcast()
+    } else if (action === 'MUTE_PLAYER') {
+      target.muted = !target.muted
+      log(target.muted ? 'mute' : 'unmute')
+      if (target.muted) this.hideWordsOf(target.id)
+      this.broadcast()
+    } else {
+      const ban = action === 'BAN_PLAYER'
+      if (ban) this.addBan(target.id)
+      log(ban ? 'ban' : 'kick')
+      this.unseat(target.id, ban ? 'BANNED' : 'KICKED')
+      this.cancelGraceForUser(target.id)
+      this.finalizePlayerDisconnect(target.id)
+    }
+  }
+
+  /** Blank what a newly muted player has already put on the table this round. */
+  private hideWordsOf(userId: string) {
+    if (this.state.revealedClues[userId]) this.state.revealedClues[userId] = ''
+    this.state.phrases = this.state.phrases.filter((p) => p.playerId !== userId)
+    if (this.state.defendantId === userId && this.state.defenceText) this.state.defenceText = ''
+    for (const event of this.roundEvents) {
+      if (event.playerId !== userId) continue
+      if (event.kind === 'clue') event.clue = ''
+      else if (event.kind === 'defence') event.clue = undefined
+    }
+  }
+
+  /** Take every socket off a seat and tell it why. */
+  private unseat(userId: string, code: 'KICKED' | 'BANNED' | 'SEAT_MOVED') {
+    for (const conn of this.getConnections()) {
+      if (this.connToUser.get(conn.id) !== userId) continue
+      this.connToUser.delete(conn.id)
+      conn.send(JSON.stringify({ type: 'ERROR', code }))
+    }
+  }
+
+  private addBan(userId: string) {
+    const now = Date.now()
+    const ban = { id: userId, seatKey: this.seatKeys.get(userId) ?? null, until: now + BAN_MS }
+    this.bans = [...this.bans.filter((b) => b.until > now), ban].slice(-MAX_BANS)
+    this.ctx.storage.put(STORAGE_BANS, JSON.stringify(this.bans)).catch(() => {
+      /* the ban still holds until the room restarts */
+    })
+  }
+
+  /** The seat key catches a banned browser that comes back under a new player id. */
+  private isBanned(userId: string, seatKey: string | null): boolean {
+    const now = Date.now()
+    return this.bans.some(
+      (b) => b.until > now && (b.id === userId || (seatKey !== null && b.seatKey === seatKey))
+    )
+  }
+
+  private sendSeatCode(conn: Connection) {
+    const userId = this.connToUser.get(conn.id)
+    if (!userId || !this.state.players[userId]) return
+    this.dropSeatCodes(userId)
+    const code = makeSeatCode()
+    const expiresAt = Date.now() + SEAT_CODE_MS
+    this.seatCodes.set(code, { userId, expiresAt })
+    conn.send(JSON.stringify({ type: 'SEAT_CODE', code, expiresAt }))
+  }
+
+  private dropSeatCodes(userId: string) {
+    for (const [code, seat] of this.seatCodes) {
+      if (seat.userId === userId || seat.expiresAt <= Date.now()) this.seatCodes.delete(code)
+    }
+  }
+
+  /**
+   * Hand a seat, with everything in it, to the player joining on a new device.
+   * They keep their own id, so the whole room is rewritten from the old one.
+   */
+  private moveSeat(from: string, to: string) {
+    this.dropSeatCodes(from)
+    this.unseat(from, 'SEAT_MOVED')
+    this.cancelGraceForUser(from)
+    this.stopWatchingReady(from)
+    this.seatKeys.delete(from)
+    // Signed for the old id, so it is no use to the new one.
+    this.receipts.delete(from)
+    if (from === to) return
+
+    // The new device may already be watching from a seat of its own.
+    if (this.state.players[to]) {
+      this.unseat(to, 'SEAT_MOVED')
+      this.cancelGraceForUser(to)
+      this.stopWatchingReady(to)
+      delete this.state.players[to]
+      delete this.privateClues[to]
+      delete this.state.scores[to]
+      delete this.state.tally[to]
+      delete this.state.pairRatings[to]
+    }
+    // Players choose their own ids, so only the fields that hold ids are touched.
+    // A blanket swap would let an id such as "phase" rewrite the room.
+    const s = this.state
+    const id = (value: string) => (value === from ? to : value)
+    const idOrNull = (value: string | null) => (value === from ? to : value)
+    s.players = renameKey(s.players, from, to)
+    for (const p of Object.values(s.players)) {
+      p.id = id(p.id)
+      p.votedFor = idOrNull(p.votedFor)
+    }
+    s.votes = renameKey(s.votes, from, to)
+    for (const voter of Object.keys(s.votes)) s.votes[voter] = id(s.votes[voter]!)
+    s.revealedClues = renameKey(s.revealedClues, from, to)
+    s.suspicion = renameKey(s.suspicion, from, to)
+    s.scores = renameKey(s.scores, from, to)
+    s.roundPoints = renameKey(s.roundPoints, from, to)
+    s.wagers = renameKey(s.wagers, from, to)
+    s.pairRatings = renameKey(s.pairRatings, from, to)
+    s.tally = renameKey(s.tally, from, to)
+    s.turnOrder = s.turnOrder.map(id)
+    s.speakingOrder = s.speakingOrder.map(id)
+    s.hostId = id(s.hostId)
+    s.currentTurnId = idOrNull(s.currentTurnId)
+    s.defendantId = idOrNull(s.defendantId)
+    s.accusedId = idOrNull(s.accusedId)
+    s.innocentId = idOrNull(s.innocentId)
+    for (const row of [...s.matchWinners, ...s.lastMatch]) row.id = id(row.id)
+    for (const line of [...s.phrases, ...this.roundEvents]) {
+      if (line.playerId === from) line.playerId = to
+      if (line.targetId === from) line.targetId = to
+    }
+    this.privateClues = renameKey(this.privateClues, from, to)
+    for (const counts of [this.voteCalls, this.voteChanges]) {
+      const count = counts.get(from)
+      counts.delete(from)
+      if (count !== undefined) counts.set(to, count)
+    }
+    const player = this.state.players[to]!
+    player.ready = false
+  }
+
   private cancelGraceForUser(userId: string) {
     const t = this.disconnectGrace.get(userId)
     if (t) {
@@ -1532,6 +1771,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     )
     delete this.privateClues[userId]
     delete this.state.players[userId]
+    this.stopWatchingReady(userId)
+    this.dropSeatCodes(userId)
     this.seatKeys.delete(userId)
     this.joinRateByUser.delete(userId)
     if (this.state.hostId === userId) {
@@ -1642,6 +1883,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       accessToken?: string
       partyJwt?: string
       seatKey?: string
+      seatCode?: string
     },
     sender: Connection
   ) {
@@ -1696,14 +1938,39 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     const seatKey =
       typeof msg.seatKey === 'string' && SEAT_KEY_RE.test(msg.seatKey) ? msg.seatKey : null
-    if (this.state.players[userId] && !identityVerified) {
+    if (this.isBanned(userId, seatKey)) {
+      sender.send(JSON.stringify({ type: 'ERROR', code: 'BANNED' }))
+      return
+    }
+
+    const moving = typeof msg.seatCode === 'string' ? this.seatCodes.get(msg.seatCode) : undefined
+    const from = moving && moving.expiresAt > Date.now() ? moving.userId : null
+    const mine = this.state.players[userId]
+    if (mine && !identityVerified && from !== userId) {
       // A seat taken without a key cannot be reclaimed until its grace ends.
       if (!seatKey || this.seatKeys.get(userId) !== seatKey) {
         sender.send(JSON.stringify({ type: 'ERROR', code: 'SEAT_TAKEN' }))
         return
       }
     }
+    // Someone already playing this round cannot swap into another seat.
+    const playing = mine && from !== userId && this.state.phase !== 'lobby' && !mine.isSpectator
+    let moved: Player | null = null
+    if (from !== null && !playing && this.state.players[from]) {
+      this.moveSeat(from, userId)
+      moved = this.state.players[userId]!
+    }
     if (seatKey) this.seatKeys.set(userId, seatKey)
+    if (moved) {
+      this.connToUser.set(sender.id, userId)
+      sender.send(
+        JSON.stringify({ type: 'SEAT_CLAIMED', name: moved.name, avatar: moved.avatar })
+      )
+      this.broadcast()
+      return
+    }
+    // They still get a seat of their own.
+    if (msg.seatCode) sender.send(JSON.stringify({ type: 'SEAT_CODE_INVALID' }))
 
     const existing = this.state.players[userId]
     const phase = this.state.phase
@@ -1872,6 +2139,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   startGame() {
+    this.clearReady()
     for (const p of Object.values(this.state.players)) {
       p.isSpectator = false
     }
@@ -2250,6 +2518,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   /** Back to a clean lobby: clear the round and the match, and stop the timers. */
   private resetRound() {
+    this.clearReady()
     void this.sendPairFeedback()
     this.state.pairRatings = {}
     this.state.pairPackId = null
@@ -2342,6 +2611,8 @@ export class ImposterRoom extends Server<PartyEnv> {
         }
       }
       if (!stillConnected && this.state.players[userId]) {
+        this.state.players[userId]!.ready = false
+        this.stopWatchingReady(userId)
         this.scheduleDisconnectGrace(userId)
       }
     }

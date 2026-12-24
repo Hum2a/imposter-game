@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  connect,
   disconnect,
   join,
   makeRoom,
+  seatKeyFor,
   send,
   type FakeConnection,
   type Room,
@@ -199,6 +201,11 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
             { type: 'NEXT_ROUND' },
             { type: 'BUMP_SUSPICION', targetId: pick(IDS) },
             { type: 'SUBMIT_GUESS', text: 'nope' },
+            { type: 'SET_READY', ready: random() < 0.5 },
+            ...(random() < 0.3
+              ? ['TRANSFER_HOST', 'KICK_PLAYER', 'MUTE_PLAYER'].map((type) => ({ type, targetId: pick(IDS) }))
+              : []),
+            { type: 'MOVE_SEAT' },
             ...(random() < 0.15 ? [{ type: 'END_GAME' }, { type: 'BACK_TO_LOBBY' }] : []),
             randomSettings(),
           ])
@@ -210,7 +217,22 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         } else if (move === 'join') {
           if (!conn) conns.set(id, await join(room, id))
         } else if (move === 'wait') t.mock.timers.tick(pick([5_000, 25_000, 46_000, 100_000]))
-        else if (actor) {
+        else if (actor && move.type === 'MOVE_SEAT') {
+          // To a new device with a new id when one is free, else to a second tab.
+          const from = room.connToUser.get(actor.id)
+          const to = IDS.find((x) => !room.state.players[x]) ?? from
+          const old = JSON.stringify(room.state.players[from])
+          await send(room, actor, { type: 'GET_SEAT_CODE' })
+          const { code: seatCode } = JSON.parse(actor.sent.at(-1)!)
+          const device = connect(room)
+          await send(room, device, { type: 'JOIN', userId: to, name: to, avatar: '', seatCode, seatKey: seatKeyFor(to) })
+          assert.equal(room.connToUser.get(device.id), to)
+          assert.equal(JSON.parse(old).isImposter, room.state.players[to].isImposter)
+          // The old device stays connected for one more check: it must see nothing.
+          conns.set(to, device)
+          if (to !== from) conns.set(from, actor)
+          reached.add('seat moved')
+        } else if (actor) {
           if (move.type === 'START_GAME') {
             await send(room, actor, randomSettings())
             // Known words, so a leak is a plain text match.
@@ -219,9 +241,14 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           await send(room, actor, move)
         }
         checkRoom(room)
-        for (const c of conns.values()) {
+        for (const [id, c] of [...conns]) {
           checkView(room, c, seen.get(c) ?? 0)
           seen.set(c, c.sent.length)
+          // Off the table: removed by the host, or playing on another device.
+          if (!room.connToUser.has(c.id)) {
+            disconnect(room, c)
+            conns.delete(id)
+          }
         }
         reached.add(room.state.phase)
         if (room.state.phase === 'reveal' && room.state.twist) reached.add(room.state.twist)
@@ -279,6 +306,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'defence spoken',
       'tied vote',
       'phrase',
+      'seat moved',
       'stake won',
       'stake lost',
     ]) {

@@ -66,7 +66,8 @@ export default function Discussion({ gameState, me, send }: DiscussionProps) {
                 <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground">{p.name}</span>
                 <span className="truncate font-semibold text-primary">
-                  {gameState.revealedClues[p.id] || t('clueReveal.noClue')}
+                  {gameState.revealedClues[p.id] ||
+                    t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
                 </span>
                 {i === turn ? <Mic className="size-4 shrink-0 text-primary" aria-hidden /> : null}
               </li>

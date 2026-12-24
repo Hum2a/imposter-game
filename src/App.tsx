@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   AppConfigWarning,
@@ -11,12 +11,16 @@ import { WebProfileControls } from './components/WebProfileControls'
 import { useDiscord } from './hooks/useDiscord'
 import { useGameAnalytics } from './hooks/useGameAnalytics'
 import { trackEvent } from './lib/analytics'
+import { displayInviteCodeFromPartyRoomId } from './lib/party-room'
 import { readSeatKey } from './lib/seat-key'
+import { takeSeatCodeFromUrl } from './lib/seat-link'
 import { isSupabaseConfigured } from './lib/supabase-client'
 import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
+import { TableMenu } from './components/TableMenu'
+import { Button } from './components/ui/button'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { ThemeToggle } from './components/ThemeToggle'
 import { PhaseSfxListener, SfxProvider, SfxToggle } from './sfx'
@@ -91,6 +95,8 @@ export default function App() {
     partyErrorCode,
     clearPartyError,
     roundReceipt,
+    seatCode,
+    seatClaim,
   } =
     useParty(partyRoomId ?? undefined, auth?.user.id)
 
@@ -113,6 +119,17 @@ export default function App() {
   useEffect(() => {
     if (joinLobbyError) trackEvent('JoinLobbyError', { reason: 'invalid_code' })
   }, [joinLobbyError])
+
+  const [linkedSeat] = useState(takeSeatCodeFromUrl)
+  const seatToClaim = useRef(linkedSeat)
+  const [claimNoticeClosed, setClaimNoticeClosed] = useState(false)
+
+  // On a new device a guest takes the name and picture along with the seat.
+  useEffect(() => {
+    if (!seatClaim?.ok || !webMode || webIdentityMode !== 'guest') return
+    if (seatClaim.name) setWebDisplayName(seatClaim.name)
+    if (seatClaim.avatar.startsWith('p:')) setWebAvatarPreset(seatClaim.avatar.slice(2))
+  }, [seatClaim, webMode, webIdentityMode, setWebDisplayName, setWebAvatarPreset])
 
   const seatTaken = partyErrorCode === 'SEAT_TAKEN'
   const [joinRetry, setJoinRetry] = useState(0)
@@ -142,12 +159,15 @@ export default function App() {
 
       if (cancelled) return
 
+      const claim = seatToClaim.current
+      seatToClaim.current = null
       send({
         type: 'JOIN',
         userId: auth.user.id,
         name: auth.user.global_name ?? auth.user.username,
         avatar: auth.user.avatar ?? '',
         seatKey: readSeatKey(),
+        ...(claim ? { seatCode: claim } : {}),
         ...(partyJwt ? { partyJwt } : {}),
         ...(isDiscordActivity &&
         hasRealDiscordToken &&
@@ -225,6 +245,24 @@ export default function App() {
               code3: <InlineCode />,
             }}
           />
+        }
+      />
+    )
+  }
+
+  if (partyErrorCode === 'KICKED' || partyErrorCode === 'BANNED' || partyErrorCode === 'SEAT_MOVED') {
+    return (
+      <AppConfigWarning
+        title={t(`table.${partyErrorCode}`)}
+        body={
+          <>
+            <span className="block">{t(`table.${partyErrorCode}_help`)}</span>
+            {partyErrorCode === 'BANNED' ? null : (
+              <Button type="button" className="mt-4 min-h-11" onClick={() => window.location.reload()}>
+                {t(partyErrorCode === 'KICKED' ? 'table.rejoin' : 'table.joinAsNew')}
+              </Button>
+            )}
+          </>
         }
       />
     )
@@ -326,7 +364,17 @@ export default function App() {
       ) : null}
       <SfxProvider>
         <PhaseSfxListener phase={phase} />
-        <div className="flex w-full justify-end items-center gap-3 border-b border-border/60 px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16">
+        <TableMenu
+          gameState={gameState}
+          myId={auth.user.id}
+          send={send}
+          roomCode={
+            webMode && partyRoomId?.startsWith('lobby-')
+              ? displayInviteCodeFromPartyRoomId(partyRoomId)
+              : null
+          }
+          seatCode={seatCode}
+        >
           <ThemeToggle />
           <LanguageSwitcher />
           <SfxToggle />
@@ -336,7 +384,18 @@ export default function App() {
           >
             {t('site.howToPlayShort')}
           </a>
-        </div>
+        </TableMenu>
+        {seatClaim && !claimNoticeClosed ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-center gap-3 border-b border-border bg-muted px-4 py-2 text-sm text-foreground"
+          >
+            {t(seatClaim.ok ? 'table.claimed' : 'table.claimFailed')}
+            <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => setClaimNoticeClosed(true)}>
+              {t('lobby.dismiss')}
+            </Button>
+          </div>
+        ) : null}
         {webMode ? (
           <>
             <PasswordRecoveryOverlay

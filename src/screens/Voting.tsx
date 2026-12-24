@@ -179,7 +179,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                   <span className="max-w-full truncate text-xs opacity-80">
                     {gameState.revealedClues[p.id]
                       ? `“${gameState.revealedClues[p.id]}”`
-                      : t('clueReveal.noClue')}
+                      : t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
                   </span>
                   {isSelf ? (
                     <span className="text-xs text-muted-foreground">{t('voting.you')}</span>

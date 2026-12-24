@@ -303,7 +303,7 @@ export default function Reveal({
                   >
                     <span className="font-medium text-foreground">{pl?.name ?? pid}</span>
                     <span className="text-muted-foreground">—</span>
-                    <span>{clue.length > 0 ? clue : t('clueReveal.noClue')}</span>
+                    <span>{clue || t(pl?.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}</span>
                   </li>
                 )
               })}

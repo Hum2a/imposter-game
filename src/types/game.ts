@@ -129,6 +129,24 @@ export interface Player {
   /** Mid-round join: watches play; next lobby or round includes them as a full player. */
   isSpectator?: boolean
   isBot?: boolean
+  /** Lobby only. */
+  ready?: boolean
+  /** The host hides their clues, phrases and last words. */
+  muted?: boolean
+}
+
+/** What a host did, shown to the whole table. */
+export interface ModEntry {
+  id: number
+  kind: 'host' | 'kick' | 'ban' | 'mute' | 'unmute'
+  by: string
+  name: string
+}
+
+/** Moves this seat to another device. Works once, until it expires. */
+export interface SeatCode {
+  code: string
+  expiresAt: number
 }
 
 /** One entry in the reveal-only round timeline (server event log). */
@@ -149,6 +167,8 @@ export interface RoundEvent {
 
 export interface GameState {
   phase: Phase
+  /** Newest last. */
+  modLog?: ModEntry[]
   players: Record<string, Player>
   hostId: string
   word: string
@@ -265,7 +285,19 @@ export type ClientMessage =
       partyJwt?: string
       /** This browser's secret for its seat; the id alone is public to the table. */
       seatKey?: string
+      /** Takes over the seat that made this code. */
+      seatCode?: string
     }
+  /** Lobby only. */
+  | { type: 'SET_READY'; ready: boolean }
+  /** Keeps a ready player from counting as away. */
+  | { type: 'ACTIVE' }
+  /** Host only, on another person at the table. */
+  | {
+      type: 'TRANSFER_HOST' | 'KICK_PLAYER' | 'BAN_PLAYER' | 'MUTE_PLAYER'
+      targetId: string
+    }
+  | { type: 'GET_SEAT_CODE' }
   | { type: 'START_GAME' }
   | { type: 'ADD_BOT' }
   | { type: 'REMOVE_BOT'; targetId: string }
