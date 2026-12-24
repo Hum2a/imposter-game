@@ -101,3 +101,11 @@ The host's browser remembers the last rules it used and applies them when it ope
 - Votes are a hunch about whose clue does not fit, with plenty of luck. A caught bot guesses the crew word from the clues and is often wrong.
 - A bot is never the host. A room with only bots left closes its round and clears.
 - Rounds with bots count for the room record and match points, but never for anyone's saved history or signed results.
+
+## Daily Imposter
+
+- `/daily` on the website: three tables a day, one pick each. Four seats clue the same word and one clues its partner from the pack.
+- The puzzle comes only from the date (`src/lib/daily.ts`), so everyone gets the same one. The day changes at **00:00 UTC**. Changing the word packs or clue list changes that day's puzzle.
+- The copied result has the puzzle number, score and squares. It never has names, clues or words.
+- Streaks count finished days in a row, whatever the score. Guests keep them in their browser. Signed-in players also keep them on their account once `012_daily_results.sql` is applied.
+- The answers are in the page's code. It is a puzzle for fun, not a ranking.
