@@ -5,6 +5,7 @@ import FuzzyText from '@/components/FuzzyText'
 import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
 import { Avatar } from '../components/Avatar'
+import { Standings } from '../components/Standings'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -211,6 +212,16 @@ export default function Reveal({
         </CardHeader>
       </Card>
 
+      <Standings
+        title={t('match.title')}
+        rows={Object.values(gameState.players)
+          .filter((p) => !p.isSpectator)
+          .map((p) => ({ id: p.id, name: p.name, points: gameState.scores?.[p.id] ?? 0 }))}
+        target={gameState.gameSettings.matchTarget}
+        roundPoints={gameState.roundPoints}
+        winners={gameState.matchWinners}
+      />
+
       {imposters.length > 0 ? (
         <Card className="border-destructive/40 bg-destructive/5 transition-shadow duration-200 motion-reduce:transition-none">
           <CardHeader>
@@ -405,10 +416,10 @@ export default function Reveal({
               type="button"
               size="lg"
               className="min-h-11 w-full sm:w-auto"
-              aria-label={t('reveal.nextRoundAria')}
+              aria-label={gameState.matchWinners?.length ? undefined : t('reveal.nextRoundAria')}
               onClick={() => send({ type: 'NEXT_ROUND' })}
             >
-              {t('reveal.nextRound')}
+              {t(gameState.matchWinners?.length ? 'match.newMatch' : 'reveal.nextRound')}
             </Button>
             {gameState.gameSettings.rotateHostEachRound ? (
               <p className="w-full text-xs text-muted-foreground sm:order-last sm:basis-full">

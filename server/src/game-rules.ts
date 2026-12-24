@@ -32,6 +32,60 @@ export function dealSpecialRoles(
   return new Map(seats.map((id, i) => [id, roles[i]!]))
 }
 
+/** Points that end a match; 0 plays on forever. */
+export const MATCH_TARGETS = [0, 5, 10, 15, 20]
+export const MAX_WAGER = 3
+
+/** What one player earned in one round. Zero parts are left out. */
+export type RoundPoints = { win?: number; vote?: number; guess?: number; wager?: number }
+
+export const totalPoints = (p: RoundPoints) =>
+  (p.win ?? 0) + (p.vote ?? 0) + (p.guess ?? 0) + (p.wager ?? 0)
+
+/** A stake is a whole number of points the voter already has; anything else is no stake. */
+export function clampWager(raw: unknown, balance: number): number {
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1) return 0
+  return Math.max(0, Math.min(raw, MAX_WAGER, balance))
+}
+
+/**
+ * Points for a finished round (table in docs/GAME_MODES.md). Chaos and
+ * abandoned rounds never get here. When the jester wins, stakes are returned.
+ */
+export function scoreRound(round: {
+  reason: 'caught_imposter' | 'wrong_accusation' | 'imposter_stole' | 'jester_won'
+  players: { id: string; isImposter: boolean; isSpectator?: boolean; role?: Role | null }[]
+  votes: Record<string, string>
+  wagers: Record<string, number>
+  accusedId: string | null
+}): Record<string, RoundPoints> {
+  const { reason, votes, wagers, accusedId } = round
+  const players = round.players.filter((p) => !p.isSpectator)
+  const imposters = new Set(players.filter((p) => p.isImposter).map((p) => p.id))
+  const points: Record<string, RoundPoints> = {}
+  for (const p of players) {
+    const mine: RoundPoints = {}
+    const imposterSide = p.isImposter || p.role === 'decoy'
+    if (reason === 'jester_won') {
+      if (p.role === 'jester') mine.win = 3
+    } else {
+      const votedImposter = imposters.has(votes[p.id] ?? '')
+      if (reason === 'caught_imposter' && !imposterSide && p.role !== 'jester') mine.win = 2
+      if (reason === 'wrong_accusation' && imposterSide) mine.win = 3
+      if (reason === 'imposter_stole' && imposterSide) mine.win = 2
+      if (reason === 'imposter_stole' && p.id === accusedId) mine.guess = 1
+      if (!imposterSide && votedImposter) mine.vote = 1
+      const stake = wagers[p.id] ?? 0
+      if (stake > 0) {
+        const paid = imposterSide ? reason === 'wrong_accusation' : votedImposter
+        mine.wager = paid ? stake : -stake
+      }
+    }
+    if (Object.keys(mine).length > 0) points[p.id] = mine
+  }
+  return points
+}
+
 /** Secret until reveal: nobody is the imposter, or everybody is. */
 export type Twist = 'no_imposter' | 'all_imposters'
 

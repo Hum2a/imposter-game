@@ -363,7 +363,10 @@
     "roleDecoyGuestHint": "Decoy is in play. They know the crew word but side with the imposter.",
     "clueMutatorsLabel": "Clue twists",
     "clueMutatorsHelp": "Every clue round gets a random extra rule: a banned letter, a first letter, a rhyme or emoji only.",
-    "clueMutatorsGuestHint": "Clue twists are on. Every clue round has an extra rule."
+    "clueMutatorsGuestHint": "Clue twists are on. Every clue round has an extra rule.",
+    "wagersLabel": "Stakes",
+    "wagersHelp": "Players can stake up to three of their points on their vote.",
+    "wagersGuestHint": "Stakes are on. You can bet points on your vote."
   },
   "profile": {
     "title": "Profile",
@@ -648,5 +651,30 @@
     "rhyme": "Your clue must rhyme with “{{value}}”",
     "emoji": "Emoji only. No words!",
     "rejected": "That clue breaks this round’s extra rule. Try another."
+  },
+  "match": {
+    "title": "Standings",
+    "lastMatch": "Last match",
+    "firstTo": "First to {{target}} points wins the match.",
+    "over": "Match over. First to {{target}} points.",
+    "winner": "{{name}} wins the match!",
+    "winners": "{{name}} share the match!",
+    "podium": "Podium",
+    "newMatch": "New match",
+    "targetLabel": "Match length",
+    "noTarget": "No limit",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "win": "Win",
+    "vote": "Good vote",
+    "guess": "Steal",
+    "wager": "Stake"
+  },
+  "wager": {
+    "title": "Feeling sure? You have {{balance}}",
+    "help": "Stake points on your vote. Vote for an imposter and you win that many. Miss and you lose them.",
+    "helpImposter": "Stake points on your bluff. If the table votes out the wrong player you win that many. If not, you lose them.",
+    "none": "Win some points first, then you can stake them on your vote.",
+    "zero": "No stake"
   }
 }

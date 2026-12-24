@@ -245,7 +245,10 @@
     "roleDecoyGuestHint": "Hay un señuelo: sabe la palabra, pero está con el impostor.",
     "clueMutatorsLabel": "Pistas con truco",
     "clueMutatorsHelp": "Cada ronda de pistas tiene una regla extra al azar: letra prohibida, primera letra, rima o solo emojis.",
-    "clueMutatorsGuestHint": "Pistas con truco activadas: cada ronda tiene una regla extra."
+    "clueMutatorsGuestHint": "Pistas con truco activadas: cada ronda tiene una regla extra.",
+    "wagersLabel": "Apuestas",
+    "wagersHelp": "Se pueden apostar hasta tres puntos propios al votar.",
+    "wagersGuestHint": "Apuestas activadas: puedes jugarte puntos con tu voto."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -429,5 +432,30 @@
     "rhyme": "Tu pista debe rimar con «{{value}}»",
     "emoji": "Solo emojis. ¡Nada de palabras!",
     "rejected": "Esa pista incumple la regla extra de esta ronda. Prueba con otra."
+  },
+  "match": {
+    "title": "Clasificación",
+    "lastMatch": "Última partida",
+    "firstTo": "Gana la partida quien llegue antes a {{target}} puntos.",
+    "over": "Fin de la partida a {{target}} puntos.",
+    "winner": "¡{{name}} gana la partida!",
+    "winners": "¡{{name}} comparten la victoria!",
+    "podium": "Podio",
+    "newMatch": "Nueva partida",
+    "targetLabel": "Duración de la partida",
+    "noTarget": "Sin límite",
+    "points_one": "{{count}} punto",
+    "points_other": "{{count}} puntos",
+    "win": "Victoria",
+    "vote": "Buen voto",
+    "guess": "Robo",
+    "wager": "Apuesta"
+  },
+  "wager": {
+    "title": "¿Lo tienes claro? Tienes {{balance}}",
+    "help": "Apuesta puntos a tu voto. Si votas a un impostor, ganas esa cantidad. Si fallas, la pierdes.",
+    "helpImposter": "Apuesta puntos a tu farol. Si la mesa expulsa a quien no es, ganas esa cantidad. Si no, la pierdes.",
+    "none": "Primero gana puntos y luego podrás apostarlos a tu voto.",
+    "zero": "Sin apuesta"
   }
 }

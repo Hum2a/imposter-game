@@ -38,7 +38,10 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const [now, setNow] = useState(() => Date.now())
   const [selected, setSelected] = useState<Selection | null>(null)
   const [endGameModalOpen, setEndGameModalOpen] = useState(false)
+  const [wager, setWager] = useState(0)
   const players = Object.values(gameState.players)
+  const balance = gameState.scores?.[me.id] ?? 0
+  const maxWager = gameState.gameSettings.wagers ? Math.min(3, balance) : 0
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 500)
@@ -59,7 +62,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
     if (selected === 'skip') {
       send({ type: 'CAST_VOTE', skip: true })
     } else {
-      send({ type: 'CAST_VOTE', targetId: selected })
+      send({ type: 'CAST_VOTE', targetId: selected, wager: Math.min(wager, maxWager) })
     }
   }
 
@@ -188,6 +191,37 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
         </CardContent>
         <Separator />
         <CardFooter className="flex-col gap-4 pt-6">
+          {gameState.gameSettings.wagers && !me.hasVoted ? (
+            <div className="flex w-full flex-col gap-3 text-center sm:text-left">
+              <p id="wager-label" className="text-sm font-semibold text-foreground">
+                {t('wager.title', { balance })}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t(maxWager > 0 ? (me.isImposter ? 'wager.helpImposter' : 'wager.help') : 'wager.none')}
+              </p>
+              {maxWager > 0 ? (
+                <div
+                  role="group"
+                  aria-labelledby="wager-label"
+                  className="flex flex-wrap justify-center gap-2 sm:justify-start"
+                >
+                  {Array.from({ length: maxWager + 1 }, (_, n) => (
+                    <Button
+                      key={n}
+                      type="button"
+                      variant={wager === n ? 'default' : 'outline'}
+                      className="min-h-11 min-w-11"
+                      aria-pressed={wager === n}
+                      disabled={selected === 'skip'}
+                      onClick={() => setWager(n)}
+                    >
+                      {n === 0 ? t('wager.zero') : n}
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <Button
             type="button"
             size="lg"

@@ -44,7 +44,14 @@ export interface GameSettings {
   roleDecoy: boolean
   /** A random extra rule for every clue round. Default off. */
   clueMutators: boolean
+  /** Let voters stake points they already have. Default off. */
+  wagers: boolean
+  /** Points that win the match; 0 is no limit. */
+  matchTarget: number
 }
+
+export type RoundPoints = { win?: number; vote?: number; guess?: number; wager?: number }
+export type Standing = { id: string; name: string; points: number }
 
 /** An extra rule for one clue round. */
 export type ClueMutator =
@@ -167,6 +174,16 @@ export interface GameState {
   imposterCount?: number
   /** Reveal only: this was a chaos round. */
   twist?: 'no_imposter' | 'all_imposters' | null
+  /** Match points by player id. */
+  scores?: Record<string, number>
+  /** Reveal only: what this round was worth. */
+  roundPoints?: Record<string, RoundPoints>
+  /** Your own stake while voting; everyone's at reveal. */
+  wagers?: Record<string, number>
+  /** Set when the match is over. */
+  matchWinners?: Standing[]
+  /** Final table of the previous match. */
+  lastMatch?: Standing[]
   /** Extra rule for this clue round. */
   mutator?: ClueMutator | null
   /** Detective only until reveal: someone who is not an imposter. */
@@ -194,7 +211,7 @@ export type ClientMessage =
       seatKey?: string
     }
   | { type: 'START_GAME' }
-  | { type: 'CAST_VOTE'; skip?: boolean; targetId?: string }
+  | { type: 'CAST_VOTE'; skip?: boolean; targetId?: string; wager?: number }
   /** Caught imposter only, final_guess: one shot at the crew word. */
   | { type: 'SUBMIT_GUESS'; text: string }
   | { type: 'NEXT_ROUND' }
@@ -225,6 +242,8 @@ export type ClientMessage =
       roleJester?: boolean
       roleDecoy?: boolean
       clueMutators?: boolean
+      wagers?: boolean
+      matchTarget?: number
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

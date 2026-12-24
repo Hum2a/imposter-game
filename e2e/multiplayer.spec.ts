@@ -121,3 +121,60 @@ test('four browsers play lobby to reveal, rematch and end the game', async ({ br
   await expect(start(host)).toBeVisible()
   await Promise.all(seats.map((s) => s.page.context().close()))
 })
+
+test('points, a stake and a match winner on the podium', async ({ browser }) => {
+  const roomId = `e2e-match-${crypto.randomUUID()}`
+  const seats: Seat[] = [await sit(browser, roomId, NAMES[0])]
+  const host = seats[0]!.page
+  await expect(start(host)).toBeVisible({ timeout: 120_000 })
+  seats.push(...(await Promise.all(NAMES.slice(1, 3).map((n) => sit(browser, roomId, n)))))
+  await expect(host.getByText('Players (3)')).toBeVisible()
+  const writeSeconds = host.getByLabel(/Seconds to write a clue/i)
+  await writeSeconds.fill('120')
+  await writeSeconds.blur()
+  await host.getByLabel('Match length').selectOption('5')
+  await host.getByRole('switch', { name: 'Stakes' }).click()
+  await host.getByRole('switch', { name: 'Final guess' }).click()
+  await expect(seats[1]!.page.getByText('First to 5 points wins the match.')).toBeVisible()
+  await start(host).click()
+
+  /** The crew catch the imposter; anyone who can stake two points does. */
+  const playRound = async () => {
+    const secrets = await Promise.all(seats.map((s) => secretOf(s.page)))
+    const imposterAt = secrets.findIndex((s) => s.imposter)
+    await everyone(seats, writeClue)
+    await host.getByRole('button', { name: 'Call vote', exact: true }).click()
+    let staked = 0
+    for (const [i, seat] of seats.entries()) {
+      const target = i === imposterAt ? seats[(i + 1) % 3]! : seats[imposterAt]!
+      await expect(seat.page.getByText(/^Feeling sure\?/)).toBeVisible()
+      const two = seat.page.getByRole('button', { name: '2', exact: true })
+      if (i !== imposterAt && (await two.isVisible())) {
+        await two.click()
+        staked++
+      }
+      await seat.page.getByRole('radio', { name: `Select ${target.name} to vote for` }).click()
+      await seat.page.getByRole('button', { name: /^Confirm vote/ }).click()
+    }
+    await everyone(seats, async (page) => {
+      await expect(page.getByText('Reveal — crew wins')).toBeVisible()
+    })
+    return staked
+  }
+
+  expect(await playRound()).toBe(0)
+  await expect(host.getByText('3 points', { exact: true })).toHaveCount(2)
+  await host.getByRole('button', { name: 'Start next round with a new word' }).click()
+  expect(await playRound()).toBeGreaterThan(0)
+  await everyone(seats, async (page) => {
+    await expect(page.getByText(/(wins|share) the match!$/)).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Podium' })).toBeVisible()
+    await expect(page.getByText('Stake +2').first()).toBeVisible()
+  })
+  await expect(host.getByRole('button', { name: 'New match' })).toBeVisible()
+  await host.getByRole('button', { name: 'Return everyone to the lobby' }).click()
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('Last match')).toBeVisible()
+  })
+  await Promise.all(seats.map((s) => s.page.context().close()))
+})

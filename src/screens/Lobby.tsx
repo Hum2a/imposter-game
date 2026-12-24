@@ -29,7 +29,8 @@ import { cn } from '@/lib/utils'
 import type { GameSettings, ClientMessage, GameState } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
-import { PRESETS, PRESET_IDS, presetFor } from '../data/presets'
+import { Standings } from '../components/Standings'
+import { MATCH_TARGETS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
 import { loadHostRules, saveHostRules } from '../lib/host-rules'
 
 /** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
@@ -38,6 +39,7 @@ const RULE_SWITCHES = [
   'categoryOnly',
   'clueMutators',
   'twoImposters',
+  'wagers',
   'chaosRounds',
   'roleDetective',
   'roleJester',
@@ -440,6 +442,10 @@ export default function Lobby({
         </CardContent>
       </Card>
 
+      {gameState.lastMatch?.length ? (
+        <Standings title={t('match.lastMatch')} rows={gameState.lastMatch} />
+      ) : null}
+
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
         <Card>
           <CardHeader className="pb-3">
@@ -492,6 +498,11 @@ export default function Lobby({
               <p className="text-xs font-medium text-foreground">
                 {t('presets.active', { name: t(`presets.${preset ?? 'custom'}`) })}
               </p>
+              {gameState.gameSettings.matchTarget > 0 ? (
+                <p className="text-xs">
+                  {t('match.firstTo', { target: gameState.gameSettings.matchTarget })}
+                </p>
+              ) : null}
               {RULE_SWITCHES.filter((key) => gameState.gameSettings[key]).map((key) => (
                 <p key={key} className="text-xs">
                   {t(`lobby.${key}GuestHint`)}
@@ -755,6 +766,21 @@ export default function Lobby({
                       changeRules({ voteSeconds: v })
                     }}
                   />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="match-target">{t('match.targetLabel')}</Label>
+                  <select
+                    id="match-target"
+                    className="min-h-11 w-full shrink-0 sm:w-auto"
+                    value={gameState.gameSettings.matchTarget}
+                    onChange={(e) => changeRules({ matchTarget: Number(e.target.value) })}
+                  >
+                    {MATCH_TARGETS.map((n) => (
+                      <option key={n} value={n}>
+                        {n === 0 ? t('match.noTarget') : t('match.points', { count: n })}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               {RULE_SWITCHES.map((key) => (
