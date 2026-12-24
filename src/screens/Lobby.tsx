@@ -30,7 +30,7 @@ import type { GameSettings, ClientMessage, GameState } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
 import { Standings } from '../components/Standings'
-import { MATCH_TARGETS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
+import { MATCH_TARGETS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
 import { loadHostRules, saveHostRules } from '../lib/host-rules'
 
 /** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
@@ -531,6 +531,11 @@ export default function Lobby({
                   {t('match.firstTo', { target: gameState.gameSettings.matchTarget })}
                 </p>
               ) : null}
+              {gameState.gameSettings.seriesRounds > 0 ? (
+                <p className="text-xs">
+                  {t('match.seriesOf', { rounds: gameState.gameSettings.seriesRounds })}
+                </p>
+              ) : null}
               {RULE_SWITCHES.filter((key) => gameState.gameSettings[key]).map((key) => (
                 <p key={key} className="text-xs">
                   {t(`lobby.${key}GuestHint`)}
@@ -800,12 +805,28 @@ export default function Lobby({
                   <select
                     id="match-target"
                     className="min-h-11 w-full shrink-0 sm:w-auto"
-                    value={gameState.gameSettings.matchTarget}
-                    onChange={(e) => changeRules({ matchTarget: Number(e.target.value) })}
+                    value={
+                      gameState.gameSettings.seriesRounds > 0
+                        ? `series-${gameState.gameSettings.seriesRounds}`
+                        : String(gameState.gameSettings.matchTarget)
+                    }
+                    onChange={(e) => {
+                      const [first, rounds] = e.target.value.split('-')
+                      changeRules(
+                        rounds
+                          ? { matchTarget: 0, seriesRounds: Number(rounds) }
+                          : { matchTarget: Number(first), seriesRounds: 0 }
+                      )
+                    }}
                   >
                     {MATCH_TARGETS.map((n) => (
                       <option key={n} value={n}>
                         {n === 0 ? t('match.noTarget') : t('match.points', { count: n })}
+                      </option>
+                    ))}
+                    {SERIES_ROUNDS.filter((n) => n > 0).map((n) => (
+                      <option key={`series-${n}`} value={`series-${n}`}>
+                        {t('match.seriesOption', { rounds: n })}
                       </option>
                     ))}
                   </select>

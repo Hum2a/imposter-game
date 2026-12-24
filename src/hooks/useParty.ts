@@ -29,6 +29,7 @@ const defaultGameSettings = (): GameSettings => ({
   clueMutators: false,
   wagers: false,
   matchTarget: 0,
+  seriesRounds: 0,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -66,6 +67,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
     clueMutators: g.clueMutators === true,
     wagers: g.wagers === true,
     matchTarget: typeof g.matchTarget === 'number' ? g.matchTarget : d.matchTarget,
+    seriesRounds: typeof g.seriesRounds === 'number' ? g.seriesRounds : d.seriesRounds,
   }
 }
 

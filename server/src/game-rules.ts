@@ -34,7 +34,22 @@ export function dealSpecialRoles(
 
 /** Points that end a match; 0 plays on forever. */
 export const MATCH_TARGETS = [0, 5, 10, 15, 20]
+/** Scored rounds in a series; 0 is no series. */
+export const SERIES_ROUNDS = [0, 3, 5, 7, 10]
 export const MAX_WAGER = 3
+
+export type Standing = {
+  id: string
+  name: string
+  points: number
+  /** Series tie-breaks: rounds won, then votes that hit an imposter. */
+  wins?: number
+  votes?: number
+}
+
+/** Best first; 0 is a true tie. */
+export const compareStandings = (a: Standing, b: Standing) =>
+  b.points - a.points || (b.wins ?? 0) - (a.wins ?? 0) || (b.votes ?? 0) - (a.votes ?? 0)
 
 /** What one player earned in one round. Zero parts are left out. */
 export type RoundPoints = { win?: number; vote?: number; guess?: number; wager?: number }

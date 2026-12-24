@@ -18,7 +18,10 @@ import {
   scoreRound,
   totalPoints,
   clampWager,
+  compareStandings,
   MATCH_TARGETS,
+  SERIES_ROUNDS,
+  type Standing,
   dealSpecialRoles,
   RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
@@ -71,6 +74,8 @@ interface GameSettings {
   wagers: boolean
   /** Points that win the match; 0 is no limit. */
   matchTarget: number
+  /** Scored rounds in a series; 0 is no series. Never set together with `matchTarget`. */
+  seriesRounds: number
 }
 
 type RevealReason =
@@ -175,6 +180,10 @@ interface GameState {
   wagers: Record<string, number>
   /** Filled when someone reaches the match target; ties share the win. */
   matchWinners: Standing[]
+  /** Scored rounds so far in this match. */
+  roundsScored: number
+  /** Per player this match: rounds won and good votes, for series tie-breaks. */
+  tally: Record<string, { wins: number; votes: number }>
   /** Final table of the match before this one, for the lobby. */
   lastMatch: Standing[]
   /** Someone the detective knows is not an imposter. Sent only to the detective before reveal. */
@@ -234,8 +243,6 @@ const BOOLEAN_SETTINGS = [
   'wagers',
 ] as const satisfies readonly (keyof GameSettings)[]
 
-export type Standing = { id: string; name: string; points: number }
-
 function defaultGameSettings(): GameSettings {
   return {
     writeSeconds: DEFAULT_WRITE_SECONDS,
@@ -254,6 +261,7 @@ function defaultGameSettings(): GameSettings {
     clueMutators: false,
     wagers: false,
     matchTarget: 0,
+    seriesRounds: 0,
   }
 }
 
@@ -548,6 +556,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       roundPoints: {},
       wagers: {},
       matchWinners: [],
+      roundsScored: 0,
+      tally: {},
       lastMatch: [],
       innocentId: null,
       accusedId: null,
@@ -1139,6 +1149,11 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           if (MATCH_TARGETS.includes(settings.matchTarget as number)) {
             this.state.gameSettings.matchTarget = settings.matchTarget as number
+            if (this.state.gameSettings.matchTarget > 0) this.state.gameSettings.seriesRounds = 0
+          }
+          if (SERIES_ROUNDS.includes(settings.seriesRounds as number)) {
+            this.state.gameSettings.seriesRounds = settings.seriesRounds as number
+            if (this.state.gameSettings.seriesRounds > 0) this.state.gameSettings.matchTarget = 0
           }
           for (const key of BOOLEAN_SETTINGS) {
             const on = settings[key]
@@ -1689,25 +1704,39 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.roundPoints = scoreRound({ reason, players, votes, wagers, accusedId })
     for (const [id, points] of Object.entries(this.state.roundPoints)) {
       scores[id] = Math.max(0, (scores[id] ?? 0) + totalPoints(points))
+      const mine = (this.state.tally[id] ??= { wins: 0, votes: 0 })
+      if (points.win) mine.wins += 1
+      if (points.vote) mine.votes += 1
     }
-    const target = this.state.gameSettings.matchTarget
+    this.state.roundsScored += 1
+    const { matchTarget: target, seriesRounds } = this.state.gameSettings
     const table = this.standings()
     const best = table[0]?.points ?? 0
-    if (target > 0 && best >= target) {
-      this.state.matchWinners = table.filter((s) => s.points === best)
+    const seriesOver = seriesRounds > 0 && this.state.roundsScored >= seriesRounds
+    if (seriesOver || (target > 0 && best >= target)) {
+      this.state.matchWinners = table.filter((s) => compareStandings(s, table[0]!) === 0)
     }
   }
 
-  /** Seated players, best first. */
+  /** Seated players, best first. Only a series carries tie-breaks. */
   private standings(): Standing[] {
     return Object.values(this.state.players)
       .filter((p) => !p.isSpectator)
-      .map((p) => ({ id: p.id, name: p.name, points: this.state.scores[p.id] ?? 0 }))
-      .sort((a, b) => b.points - a.points)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        points: this.state.scores[p.id] ?? 0,
+        ...(this.state.gameSettings.seriesRounds > 0
+          ? (this.state.tally[p.id] ?? { wins: 0, votes: 0 })
+          : {}),
+      }))
+      .sort(compareStandings)
   }
 
   private startNewMatch() {
     this.state.scores = {}
+    this.state.tally = {}
+    this.state.roundsScored = 0
     this.state.matchWinners = []
   }
 
