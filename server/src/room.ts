@@ -1,4 +1,5 @@
 import { Server, type Connection } from 'partyserver'
+import { BOT_ID_PREFIX, BOT_NAMES, MAX_BOTS, botClue, botGuess, botVote, type BotView } from './bots'
 import { verifyPartyJoinJwt } from './join-jwt'
 import { signRoundResults, type RoundReceipt, type RoundResult } from './round-receipt'
 import { categoryFor, DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
@@ -113,6 +114,7 @@ interface Player {
   eliminated: boolean
   /** Special role this round. Only its owner is told before reveal. */
   role: Role | null
+  isBot?: boolean
   isSpectator: boolean
 }
 
@@ -184,6 +186,8 @@ interface GameState {
   finalGuess: { name: string; text: string | null } | null
 }
 
+const BOT_MIN_WAIT_MS = 1_500
+const BOT_EXTRA_WAIT_MS = 3_500
 const STORAGE_STATS = 'imposter:stats:v1'
 const STORAGE_ROUND = 'imposter:round:v1'
 const STORAGE_SNAPSHOT = 'imposter:snapshot:v1'
@@ -366,6 +370,9 @@ export class ImposterRoom extends Server<PartyEnv> {
   private roundStartPlayers = 0
   /** Rounds dealt since the last twist. */
   private normalRounds = 0
+  private readonly botTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  /** Clues each bot already gave this round, so it does not repeat itself. */
+  private readonly botClues = new Map<string, string[]>()
   /** Signed result per player id for the round on the reveal screen. */
   private receipts = new Map<string, RoundReceipt>()
   /** Last snapshot body written, to skip writes when nothing changed. */
@@ -462,7 +469,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.receipts = new Map(snap.receipts ?? [])
 
     // The restart closed every socket: everyone gets the normal grace to return.
-    for (const id of Object.keys(this.state.players)) this.scheduleDisconnectGrace(id)
+    for (const p of Object.values(this.state.players)) {
+      if (!p.isBot) this.scheduleDisconnectGrace(p.id)
+    }
     const atLeast = now + RESTORE_MIN_REMAINING_MS
     if (this.state.phase === 'clue_write') {
       this.state.clueEndsAt = Math.max(this.state.clueEndsAt ?? 0, atLeast)
@@ -474,6 +483,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.state.guessEndsAt = Math.max(this.state.guessEndsAt ?? 0, atLeast)
       this.scheduleGuessEnd()
     }
+    this.planBots()
   }
 
   private userForConn(sender: Connection): string | undefined {
@@ -601,6 +611,92 @@ export class ImposterRoom extends Server<PartyEnv> {
    * keeps their turn until the per-turn timer records a skipped clue, so
    * reconnecting inside grace returns them to exactly their place.
    */
+  /** Returns an error code when the clue is not accepted. */
+  private submitClue(uid: string, text: string): string | null {
+    if (this.state.phase !== 'clue_write') return null
+    const player = this.state.players[uid]
+    if (!player || player.isSpectator) return null
+    const validated = validateClueText(text, strictClueWordEnabled(this.env), this.state.mutator)
+    if ('err' in validated) return validated.err
+    const clue = validated.ok
+    if (profanityFilterEnabled(this.env) && textFailsProfanityFilter(clue)) return 'CLUE_PROFANITY'
+    const { strictTurnOrder } = this.state.gameSettings
+    if (strictTurnOrder && this.state.currentTurnId !== uid) return 'NOT_YOUR_TURN'
+    this.privateClues[uid] = clue
+    if (strictTurnOrder) {
+      this.advanceClueTurn()
+    } else {
+      this.tryEarlyClueReveal()
+      this.broadcast()
+    }
+    return null
+  }
+
+  private addBot() {
+    const bots = Object.values(this.state.players).filter((p) => p.isBot)
+    if (bots.length >= MAX_BOTS) return
+    const n = BOT_NAMES.findIndex((_, i) => !this.state.players[BOT_ID_PREFIX + i])
+    const id = BOT_ID_PREFIX + n
+    this.state.players[id] = {
+      id,
+      name: BOT_NAMES[n]!,
+      avatar: '',
+      isImposter: false,
+      hasVoted: false,
+      votedFor: null,
+      eliminated: false,
+      role: null,
+      isSpectator: false,
+      isBot: true,
+    }
+    this.broadcast()
+  }
+
+  /** Rounds with bots are practice and never reach a player's history. */
+  private isPractice(): boolean {
+    return Object.values(this.state.players).some((p) => p.isBot)
+  }
+
+  private botMustAct(id: string): boolean {
+    const { phase, players, accusedId, currentTurnId, gameSettings } = this.state
+    const bot = players[id]
+    if (!bot?.isBot || bot.isSpectator) return false
+    if (phase === 'voting') return !bot.hasVoted
+    if (phase === 'final_guess') return accusedId === id
+    if (phase !== 'clue_write' || this.privateClues[id] !== undefined) return false
+    return !gameSettings.strictTurnOrder || currentTurnId === id
+  }
+
+  /** Give every bot that owes a move a short, human-looking pause before it. */
+  private planBots() {
+    for (const id of Object.keys(this.state.players)) {
+      if (this.botTimers.has(id) || !this.botMustAct(id)) continue
+      const wait = BOT_MIN_WAIT_MS + Math.random() * BOT_EXTRA_WAIT_MS
+      this.botTimers.set(
+        id,
+        setTimeout(() => {
+          this.botTimers.delete(id)
+          this.playBot(id)
+        }, wait)
+      )
+    }
+  }
+
+  private playBot(id: string) {
+    if (!this.botMustAct(id)) return
+    // Exactly what a person in this seat would be sent, so a bot cannot know more.
+    const view = JSON.parse(JSON.stringify(this.serializeForViewer(id))) as BotView
+    if (this.state.phase === 'clue_write') {
+      const used = this.botClues.get(id) ?? []
+      const clue = botClue(view, used)
+      this.botClues.set(id, [...used, clue])
+      this.submitClue(id, clue)
+    } else if (this.state.phase === 'voting') {
+      const { targetId, wager } = botVote(view)
+      this.handleVote(id, targetId, wager)
+    } else this.handleGuess(id, botGuess(view))
+  }
+
   private advanceClueTurn() {
     const next = nextClueTurnId(this.state.turnOrder, this.privateClues, this.state.players)
     this.state.currentTurnId = next
@@ -809,7 +905,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
     if (this.state.phase === 'reveal' && this.state.winner) {
       // Tells the client to wait for its receipt instead of saving an unverified row.
-      base.signedResults = roundResultSecret(this.env) !== null
+      base.signedResults = roundResultSecret(this.env) !== null && !this.isPractice()
     }
     if (this.state.phase === 'voting' || this.state.phase === 'final_guess') {
       // Ballots are secret until reveal: who has voted is public, for whom is not.
@@ -1055,39 +1151,27 @@ export class ImposterRoom extends Server<PartyEnv> {
       case 'SUBMIT_CLUE': {
         const uid = this.userForConn(sender)
         if (!uid || typeof msg.text !== 'string') break
-        if (this.state.phase !== 'clue_write') break
-        const player = this.state.players[uid]
-        if (!player || player.isSpectator) break
-        const validated = validateClueText(
-          msg.text,
-          strictClueWordEnabled(this.env),
-          this.state.mutator
-        )
-        if ('err' in validated) {
-          sender.send(JSON.stringify({ type: 'ERROR', code: validated.err }))
-          break
+        const code = this.submitClue(uid, msg.text)
+        if (code) sender.send(JSON.stringify({ type: 'ERROR', code }))
+        break
+      }
+      case 'ADD_BOT':
+        if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
+          this.addBot()
         }
-        const clue = validated.ok
-        if (profanityFilterEnabled(this.env) && textFailsProfanityFilter(clue)) {
-          sender.send(JSON.stringify({ type: 'ERROR', code: 'CLUE_PROFANITY' }))
-          break
-        }
+        break
+      case 'REMOVE_BOT':
         if (
-          this.state.gameSettings.strictTurnOrder &&
-          this.state.currentTurnId !== uid
+          this.userForConn(sender) === this.state.hostId &&
+          this.state.phase === 'lobby' &&
+          typeof msg.targetId === 'string' &&
+          this.state.players[msg.targetId]?.isBot
         ) {
-          sender.send(JSON.stringify({ type: 'ERROR', code: 'NOT_YOUR_TURN' }))
-          break
-        }
-        this.privateClues[uid] = clue
-        if (this.state.gameSettings.strictTurnOrder) {
-          this.advanceClueTurn()
-        } else {
-          this.tryEarlyClueReveal()
+          delete this.state.players[msg.targetId]
+          delete this.state.scores[msg.targetId]
           this.broadcast()
         }
         break
-      }
       case 'BUMP_SUSPICION': {
         const uid = this.userForConn(sender)
         if (!uid || typeof msg.targetId !== 'string') break
@@ -1184,7 +1268,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.seatKeys.delete(userId)
     this.joinRateByUser.delete(userId)
     if (this.state.hostId === userId) {
-      const remaining = Object.keys(this.state.players)
+      const remaining = Object.keys(this.state.players).filter(
+        (id) => !this.state.players[id]!.isBot
+      )
       const preferred = remaining.find((id) => !this.state.players[id]!.isSpectator)
       this.state.hostId = preferred ?? remaining[0] ?? ''
     }
@@ -1214,7 +1300,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private recoverAfterDeparture(leaving: Player): boolean {
     const phase = this.state.phase
     const players = Object.values(this.state.players)
-    if (players.length === 0) {
+    // Bots do not keep a room going on their own.
+    if (players.every((p) => p.isBot)) {
       const { stats, round } = this.state
       this.resetRound()
       this.nextCustomPair = null
@@ -1224,7 +1311,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
     if (phase === 'lobby') return false
     const active = players.filter((p) => !p.isSpectator)
-    if (active.length === 0) {
+    if (active.every((p) => p.isBot)) {
       this.backToLobby()
       return true
     }
@@ -1288,7 +1375,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     const userId = msg.userId.trim().slice(0, 64)
     const name = msg.name.trim().slice(0, 40)
     const avatar = msg.avatar.trim().slice(0, 64)
-    if (!userId || !name) return
+    // Bot seats have no key, so nobody may claim one.
+    if (!userId || !name || userId.startsWith(BOT_ID_PREFIX)) return
 
     if (!this.allowJoinAttempt(sender, userId)) {
       sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_RATE_LIMITED' }))
@@ -1460,6 +1548,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     if (this.state.matchWinners.length > 0) this.startNewMatch()
     this.state.roundPoints = {}
+    this.botClues.clear()
     this.clearVoteScheduling()
     this.state.voteEndsAt = null
     this.clearClueScheduling()
@@ -1696,7 +1785,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private async issueReceipts() {
     const secret = roundResultSecret(this.env)
     const { winner, votes, players, stats, gameSettings } = this.state
-    if (!secret || !winner) return
+    if (!secret || !winner || this.isPractice()) return
     const clip = (s: string | undefined) => s?.trim().slice(0, 80) || null
     const active = Object.values(players).filter((p) => !p.isSpectator)
     const imposters = active.filter((p) => p.isImposter)
@@ -1743,9 +1832,9 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   /** Next non-spectator host in stable sorted player-id order (for rotate-host mode). */
   private rotateHostAmongEligible() {
-    const ids = Object.keys(this.state.players).filter(
-      (id) => !this.state.players[id]!.isSpectator
-    )
+    const ids = Object.values(this.state.players)
+      .filter((p) => !p.isSpectator && !p.isBot)
+      .map((p) => p.id)
     const next = nextRotatedHostId(ids, this.state.hostId)
     if (next) this.state.hostId = next
   }
@@ -1856,6 +1945,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   broadcast() {
     this.saveSnapshot()
+    this.planBots()
     for (const conn of this.getConnections()) {
       const uid = this.connToUser.get(conn.id)
       conn.send(JSON.stringify(this.serializeForViewer(uid)))

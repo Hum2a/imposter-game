@@ -676,5 +676,11 @@
     "helpImposter": "Stake points on your bluff. If the table votes out the wrong player you win that many. If not, you lose them.",
     "none": "Win some points first, then you can stake them on your vote.",
     "zero": "No stake"
+  },
+  "bots": {
+    "add": "Add a bot",
+    "help": "Short on friends? Bots write clues, vote and bluff. Rounds with bots don’t count toward your stats.",
+    "remove": "Remove",
+    "removeAria": "Remove {{name}}"
   }
 }

@@ -457,5 +457,11 @@
     "helpImposter": "Apuesta puntos a tu farol. Si la mesa expulsa a quien no es, ganas esa cantidad. Si no, la pierdes.",
     "none": "Primero gana puntos y luego podrás apostarlos a tu voto.",
     "zero": "Sin apuesta"
+  },
+  "bots": {
+    "add": "Añadir un bot",
+    "help": "¿Faltan amigos? Los bots dan pistas, votan y se tiran faroles. Las rondas con bots no cuentan para tus estadísticas.",
+    "remove": "Quitar",
+    "removeAria": "Quitar a {{name}}"
   }
 }

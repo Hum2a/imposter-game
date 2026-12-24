@@ -147,7 +147,13 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           const vote = { type: 'CAST_VOTE', targetId, wager: pick([0, 1, 3, 99, -2, 1.5]) }
           move = pick<Record<string, unknown>>(
             {
-              lobby: [{ type: 'START_GAME' }],
+              lobby: [
+                { type: 'START_GAME' },
+                { type: 'START_GAME' },
+                { type: 'START_GAME' },
+                { type: 'ADD_BOT' },
+                { type: 'REMOVE_BOT', targetId: 'bot:0' },
+              ],
               clue_write: [{ type: 'SUBMIT_CLUE', text: clueFor(room.state.mutator) }],
               clue_reveal: [{ type: 'CALL_VOTE' }, { type: 'CONTINUE_CLUE_REVEAL' }],
               voting: [vote, vote, vote, { type: 'CAST_VOTE', skip: true }],

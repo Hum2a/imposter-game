@@ -90,6 +90,7 @@ export interface Player {
   role?: Role | null
   /** Mid-round join: watches play; next lobby or round includes them as a full player. */
   isSpectator?: boolean
+  isBot?: boolean
 }
 
 /** One entry in the reveal-only round timeline (server event log). */
@@ -211,6 +212,8 @@ export type ClientMessage =
       seatKey?: string
     }
   | { type: 'START_GAME' }
+  | { type: 'ADD_BOT' }
+  | { type: 'REMOVE_BOT'; targetId: string }
   | { type: 'CAST_VOTE'; skip?: boolean; targetId?: string; wager?: number }
   /** Caught imposter only, final_guess: one shot at the crew word. */
   | { type: 'SUBMIT_GUESS'; text: string }
