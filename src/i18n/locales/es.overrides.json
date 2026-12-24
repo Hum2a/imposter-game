@@ -449,7 +449,20 @@
     "win": "Victoria",
     "vote": "Buen voto",
     "guess": "Robo",
-    "wager": "Apuesta"
+    "wager": "Apuesta",
+    "seriesOption": "Serie de {{rounds}} rondas",
+    "seriesOf": "Serie de {{rounds}} rondas. Quien sume más puntos se lleva el título.",
+    "seriesRound": "Ronda {{round}} de {{rounds}} jugada.",
+    "seriesOver": "Fin de la serie tras {{rounds}} rondas.",
+    "tieBreaks": "Los empates se deciden por rondas ganadas y luego por buenos votos.",
+    "tally": "Ganadas: {{wins}}, buenos votos: {{votes}}",
+    "champion": "¡{{name}} gana la serie!",
+    "champions": "¡{{name}} comparten el título!",
+    "savePicture": "Guardar tarjeta del ganador",
+    "copyResult": "Copiar resultado",
+    "copied": "Copiado. ¡A presumir!",
+    "pictureSaved": "Tarjeta guardada.",
+    "pictureFailed": "No se pudo crear la tarjeta. Prueba con Copiar resultado."
   },
   "wager": {
     "title": "¿Lo tienes claro? Tienes {{balance}}",

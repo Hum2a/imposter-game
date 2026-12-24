@@ -218,8 +218,15 @@ export default function Reveal({
         title={t('match.title')}
         rows={Object.values(gameState.players)
           .filter((p) => !p.isSpectator)
-          .map((p) => ({ id: p.id, name: p.name, points: gameState.scores?.[p.id] ?? 0 }))}
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            points: gameState.scores?.[p.id] ?? 0,
+            ...(gameState.gameSettings.seriesRounds > 0 ? gameState.tally?.[p.id] : {}),
+          }))}
         target={gameState.gameSettings.matchTarget}
+        seriesRounds={gameState.gameSettings.seriesRounds}
+        roundsScored={gameState.roundsScored}
         roundPoints={gameState.roundPoints}
         winners={gameState.matchWinners}
       />

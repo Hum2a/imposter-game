@@ -11,6 +11,7 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Special roles | `roleDetective`, `roleJester`, `roleDecoy` | 4+ players | Off |
 | Clue twists | `clueMutators` | Nothing | Off |
 | Match length | `matchTarget` | Nothing | No limit |
+| Series | `seriesRounds` | Nothing | Off |
 | Stakes | `wagers` | Points to stake | Off |
 
 ## Two imposters
@@ -85,6 +86,14 @@ The host's browser remembers the last rules it used and applies them when it ope
 - Chaos rounds and abandoned rounds score nothing.
 - With a match length set, the first to reach it wins. If several players pass it together, the highest wins and ties share it. The next round starts a new match.
 - Points stay while a player is away. Back to lobby and End game clear them; the lobby shows the finished table as the last match.
+
+## Series
+
+- Pick a series of 3, 5, 7 or 10 rounds under Match length. It replaces the points target; a room has one or the other.
+- Only scored rounds count, so a chaos round or an abandoned round does not use one up.
+- After the last round, most points wins. Ties go to most rounds won, then most votes that hit an imposter. Players still level share the title.
+- The table shows every round's standings and tie-break numbers. Like match points, it lasts until the series ends or the room goes back to the lobby.
+- Any finished match or series can be copied as text or saved as a picture. Discord blocks downloads, so it offers only the copy.
 
 ## Stakes
 

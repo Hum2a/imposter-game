@@ -112,6 +112,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       clueMutators: random() < 0.5,
       wagers: random() < 0.7,
       matchTarget: pick([0, 5, 10]),
+      seriesRounds: pick([0, 0, 3]),
       maxClueRounds: pick([1, 2, 5]),
     })
     const conns = new Map<string, FakeConnection>()

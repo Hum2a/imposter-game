@@ -48,10 +48,12 @@ export interface GameSettings {
   wagers: boolean
   /** Points that win the match; 0 is no limit. */
   matchTarget: number
+  /** Scored rounds in a series; 0 is no series. */
+  seriesRounds: number
 }
 
 export type RoundPoints = { win?: number; vote?: number; guess?: number; wager?: number }
-export type Standing = { id: string; name: string; points: number }
+export type Standing = { id: string; name: string; points: number; wins?: number; votes?: number }
 
 /** An extra rule for one clue round. */
 export type ClueMutator =
@@ -183,6 +185,8 @@ export interface GameState {
   wagers?: Record<string, number>
   /** Set when the match is over. */
   matchWinners?: Standing[]
+  roundsScored?: number
+  tally?: Record<string, { wins: number; votes: number }>
   /** Final table of the previous match. */
   lastMatch?: Standing[]
   /** Extra rule for this clue round. */
@@ -247,6 +251,7 @@ export type ClientMessage =
       clueMutators?: boolean
       wagers?: boolean
       matchTarget?: number
+      seriesRounds?: number
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

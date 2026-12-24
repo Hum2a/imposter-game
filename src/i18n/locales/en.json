@@ -668,7 +668,20 @@
     "win": "Win",
     "vote": "Good vote",
     "guess": "Steal",
-    "wager": "Stake"
+    "wager": "Stake",
+    "seriesOption": "Series of {{rounds}} rounds",
+    "seriesOf": "Series of {{rounds}} rounds. Most points takes the title.",
+    "seriesRound": "Round {{round}} of {{rounds}} played.",
+    "seriesOver": "Series over after {{rounds}} rounds.",
+    "tieBreaks": "Ties go to most rounds won, then most good votes.",
+    "tally": "Won {{wins}}, good votes {{votes}}",
+    "champion": "{{name}} is the series champion!",
+    "champions": "{{name}} share the title!",
+    "savePicture": "Save winner’s card",
+    "copyResult": "Copy result",
+    "copied": "Copied. Bragging rights secured.",
+    "pictureSaved": "Card saved.",
+    "pictureFailed": "Couldn’t draw the card. Try Copy result."
   },
   "wager": {
     "title": "Feeling sure? You have {{balance}}",

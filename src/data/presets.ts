@@ -18,10 +18,13 @@ const classic: GameSettings = {
   clueMutators: false,
   wagers: false,
   matchTarget: 0,
+  seriesRounds: 0,
 }
 
 /** Must match `MATCH_TARGETS` in server/src/game-rules.ts. */
 export const MATCH_TARGETS = [0, 5, 10, 15, 20]
+/** Must match `SERIES_ROUNDS` in server/src/game-rules.ts. */
+export const SERIES_ROUNDS = [0, 3, 5, 7, 10]
 
 /** One-tap rule sets. Names and blurbs are `presets.<id>` and `presets.<id>Desc`. */
 export const PRESETS = {
