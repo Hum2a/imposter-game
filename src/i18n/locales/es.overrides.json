@@ -344,5 +344,8 @@
     "titleOther": "¡{{name}} era impostor!",
     "descOther": "Tiene un intento para adivinar la palabra. Sin pistas ni caras raras.",
     "yourWord": "La palabra del grupo es {{word}}"
+  },
+  "site": {
+    "howRule5": "Si el voto cae en la persona equivocada, gana el impostor. Si lo pilla, tiene un intento con tiempo para adivinar la palabra del grupo: si acierta, roba la victoria; si falla, gana el grupo."
   }
 }
