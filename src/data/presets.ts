@@ -21,6 +21,7 @@ const classic: GameSettings = {
   seriesRounds: 0,
   discussionSeconds: 0,
   defence: false,
+  wheel: false,
 }
 
 /** Must match `MATCH_TARGETS` in server/src/game-rules.ts. */

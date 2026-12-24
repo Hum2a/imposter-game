@@ -45,6 +45,36 @@ export const PHRASES_ABOUT = ['suspect', 'trust', 'explain'] as const
 export const PHRASES = [...PHRASES_ABOUT, 'notMe', 'unsure', 'letsVote'] as const
 export type Phrase = (typeof PHRASES)[number]
 
+/** What the wheel can change, for one round only. Ids are translated by the client (`wheel.*`). */
+export const WHEEL = {
+  twists: { clueMutators: true },
+  quick: { writeSeconds: 10 },
+  oneShot: { maxClueRounds: 1 },
+  category: { categoryOnly: true },
+  lastWords: { defence: true },
+  stakes: { wagers: true },
+  double: { twoImposters: true },
+} as const
+export type WheelId = keyof typeof WHEEL
+export const WHEEL_IDS = Object.keys(WHEEL) as WheelId[]
+
+/** A result that would change something at this table, and is not one of `not`. */
+export function spinWheel(
+  settings: Record<string, unknown>,
+  table: { players: number; anyPoints: boolean },
+  not: readonly (WheelId | null)[],
+  random: () => number = Math.random
+): WheelId | null {
+  const options = WHEEL_IDS.filter((id) => {
+    if (id === 'double' && table.players < TWO_IMPOSTER_MIN_PLAYERS) return false
+    if (id === 'stakes' && !table.anyPoints) return false
+    return Object.entries(WHEEL[id]).some(([key, value]) => settings[key] !== value)
+  })
+  const fresh = options.filter((id) => !not.includes(id))
+  const from = fresh.length > 0 ? fresh : options
+  return from[Math.floor(random() * from.length)] ?? null
+}
+
 export const DEFENCE_MAX_LENGTH = 80
 
 /** A defence on one line, or null when it says the speaker's own word. */

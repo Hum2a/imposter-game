@@ -256,7 +256,10 @@
     "wagersGuestHint": "Apuestas activadas: puedes jugarte puntos con tu voto.",
     "defenceLabel": "Últimas palabras",
     "defenceHelp": "Quien vaya primero en los votos tiene 15 segundos para defenderse. Luego todos tienen un momento para cambiar su voto.",
-    "defenceGuestHint": "La persona acusada puede hablar antes de cerrar los votos."
+    "defenceGuestHint": "La persona acusada puede hablar antes de cerrar los votos.",
+    "wheelLabel": "Ruleta de reglas",
+    "wheelHelp": "Tras cada ronda, la ruleta elige una regla sorpresa para la siguiente. El anfitrión puede repetir una vez.",
+    "wheelGuestHint": "La ruleta elige una regla sorpresa para cada ronda nueva."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -544,5 +547,27 @@
     "rethinkDesc": "Toca a otra persona para cambiarlo, hasta tres veces. Tu apuesta va con el voto.",
     "error_DEFENCE_WORD": "Eso delata tu palabra. Prueba otra frase.",
     "error_DEFENCE_PROFANITY": "Sin palabrotas. Prueba otra frase."
+  },
+  "wheel": {
+    "title": "La sorpresa de la próxima ronda",
+    "desc": "Solo una ronda, luego todo vuelve a la normalidad.",
+    "spinning": "Gira que te gira…",
+    "respin": "Ni hablar, otra vez",
+    "respun": "Ya se ha repetido. Sin devoluciones.",
+    "now": "Ruleta: {{name}}.",
+    "twists": "Pistas con giro",
+    "twistsDesc": "Cada ronda de pistas tiene una regla extra.",
+    "quick": "Piensa rápido",
+    "quickDesc": "Diez segundos para escribir la pista.",
+    "oneShot": "Una sola bala",
+    "oneShotDesc": "Una ronda de pistas y a votar.",
+    "category": "Solo categoría",
+    "categoryDesc": "El impostor recibe una categoría en vez de una palabra.",
+    "lastWords": "Últimas palabras",
+    "lastWordsDesc": "La persona acusada puede hablar antes de cerrar los votos.",
+    "stakes": "Apuestas altas",
+    "stakesDesc": "Apuesta puntos a tu voto.",
+    "double": "Doble problema",
+    "doubleDesc": "Dos impostores en la mesa."
   }
 }

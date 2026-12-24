@@ -14,6 +14,7 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Series | `seriesRounds` | Nothing | Off |
 | Talk before voting | `discussionSeconds` | Nothing | Off |
 | Accused's last words | `defence` | Nothing | Off |
+| Wheel of rules | `wheel` | Nothing | Off |
 | Stakes | `wagers` | Points to stake | Off |
 
 ## Two imposters
@@ -88,6 +89,13 @@ The host's browser remembers the last rules it used and applies them when it ope
 - That is at most 25 seconds, once per vote. Nothing restarts the clock.
 - Votes are then counted again. If the accused is still level at the top, they stay accused. Other ties are settled at random, and the reveal says so.
 - A skipped vote has no accused and no defence. The defence happens in chaos rounds too, so it gives nothing away.
+
+## Wheel of rules
+
+- When a round ends, the server picks one rule for the next round and everyone sees the wheel land on it. With reduced motion the wheel does not spin.
+- The host can respin once. The second result stands.
+- The rule lasts one round, then the room's own settings come back. The lobby always shows the room's own settings.
+- It never picks a rule that is already on, the last round's rule, two imposters below seven players, or stakes when nobody has points.
 
 ## Match points
 

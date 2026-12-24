@@ -374,7 +374,10 @@
     "wagersGuestHint": "Stakes are on. You can bet points on your vote.",
     "defenceLabel": "Accused’s last words",
     "defenceHelp": "Whoever leads the votes gets 15 seconds to plead their case. Then everyone has a moment to change their vote.",
-    "defenceGuestHint": "The accused gets a say before votes lock."
+    "defenceGuestHint": "The accused gets a say before votes lock.",
+    "wheelLabel": "Wheel of rules",
+    "wheelHelp": "After each round the wheel picks one surprise rule for the next. The host can respin once.",
+    "wheelGuestHint": "The wheel picks a surprise rule for each new round."
   },
   "profile": {
     "title": "Profile",
@@ -763,5 +766,27 @@
     "rethinkDesc": "Tap someone else to change it, up to three times. A stake moves with your vote.",
     "error_DEFENCE_WORD": "That gives your word away. Try another line.",
     "error_DEFENCE_PROFANITY": "Keep it clean. Try another line."
+  },
+  "wheel": {
+    "title": "Next round’s surprise",
+    "desc": "One round only, then back to normal.",
+    "spinning": "Round and round it goes…",
+    "respin": "Nope, spin again",
+    "respun": "Respun once. No take-backs.",
+    "now": "Wheel: {{name}}.",
+    "twists": "Twisted clues",
+    "twistsDesc": "Every clue round has an extra rule.",
+    "quick": "Think fast",
+    "quickDesc": "Ten seconds to write a clue.",
+    "oneShot": "One shot",
+    "oneShotDesc": "One clue round, then you vote.",
+    "category": "Category only",
+    "categoryDesc": "The imposter gets a category instead of a word.",
+    "lastWords": "Last words",
+    "lastWordsDesc": "The accused gets a say before votes lock.",
+    "stakes": "High stakes",
+    "stakesDesc": "Bet points on your vote.",
+    "double": "Double trouble",
+    "doubleDesc": "Two imposters at the table."
   }
 }

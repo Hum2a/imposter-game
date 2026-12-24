@@ -6,6 +6,7 @@ import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
 import { Avatar } from '../components/Avatar'
 import { Standings } from '../components/Standings'
+import { RuleWheel } from '../components/RuleWheel'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -421,6 +422,14 @@ export default function Reveal({
             </ol>
           </CardContent>
         </Card>
+      ) : null}
+
+      {gameState.wheelNext ? (
+        <RuleWheel
+          key={`${gameState.round}-${gameState.wheelNext.respun}`}
+          result={gameState.wheelNext}
+          onRespin={isHost ? () => send({ type: 'RESPIN_WHEEL' }) : undefined}
+        />
       ) : null}
 
       {isHost ? (

@@ -11,7 +11,18 @@ export type Phase =
   | 'final_guess'
   | 'reveal'
 
-/** Must match `PHRASES_ABOUT` and `PHRASES` in server/src/game-rules.ts. */
+/** Must match `WHEEL_IDS`, `PHRASES_ABOUT` and `PHRASES` in server/src/game-rules.ts. */
+export const WHEEL_IDS = [
+  'twists',
+  'quick',
+  'oneShot',
+  'category',
+  'lastWords',
+  'stakes',
+  'double',
+] as const
+export type WheelId = (typeof WHEEL_IDS)[number]
+
 export const PHRASES_ABOUT = ['suspect', 'trust', 'explain'] as const
 export const PHRASES_PLAIN = ['notMe', 'unsure', 'letsVote'] as const
 export type Phrase = (typeof PHRASES_ABOUT)[number] | (typeof PHRASES_PLAIN)[number]
@@ -67,6 +78,8 @@ export interface GameSettings {
   discussionSeconds: number
   /** The accused may defend themself before votes lock. */
   defence: boolean
+  /** Spin for a surprise rule between rounds. */
+  wheel: boolean
 }
 
 export type RoundPoints = { win?: number; vote?: number; guess?: number; wager?: number }
@@ -208,6 +221,8 @@ export interface GameState {
   defendantId?: string | null
   /** Null until the defendant has spoken; empty when they said nothing. */
   defenceText?: string | null
+  wheelNext?: { id: WheelId; respun: boolean } | null
+  wheelNow?: WheelId | null
   /** The accusation was a tie, settled at random. */
   voteTied?: boolean
   matchWinners?: Standing[]
@@ -280,9 +295,12 @@ export type ClientMessage =
       seriesRounds?: number
       discussionSeconds?: number
       defence?: boolean
+      wheel?: boolean
     }
   /** Discussion: a ready-made line, some about another player. */
   | { type: 'SAY'; phrase: Phrase; targetId?: string }
+  /** Host only, once per spin: turn the wheel's result down. */
+  | { type: 'RESPIN_WHEEL' }
   /** Defendant only: one statement; empty says nothing. */
   | { type: 'DEFEND'; text: string }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */

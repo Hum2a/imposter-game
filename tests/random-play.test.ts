@@ -8,7 +8,7 @@ import {
   type FakeConnection,
   type Room,
 } from './helpers/room-harness.ts'
-import { validateClueText, type ClueMutator } from '../server/src/game-rules.ts'
+import { validateClueText, WHEEL_IDS, type ClueMutator } from '../server/src/game-rules.ts'
 
 /** A clue that follows this round's extra rule. */
 function clueFor(mutator: ClueMutator | null): string {
@@ -51,6 +51,9 @@ function checkRoom(room: Room) {
     else if (s.twist === 'all_imposters') assert.equal(imposters, active.length)
     else assert.ok(imposters >= 1 && imposters <= s.imposterCount, 'imposters match the deal')
   }
+  assert.equal(s.ownSettings !== null, s.wheelNow !== null, 'wheel rules are temporary')
+  if (s.wheelNext) assert.equal(s.phase, 'reveal', 'the wheel only waits at reveal')
+  if (s.phase === 'lobby') assert.equal(s.wheelNow, null)
   assert.equal(s.clueEndsAt !== null, s.phase === 'clue_write', 'clue deadline matches phase')
   assert.equal(s.voteEndsAt !== null, s.phase === 'voting', 'vote deadline matches phase')
   assert.equal(s.guessEndsAt !== null, s.phase === 'final_guess', 'guess deadline matches phase')
@@ -118,6 +121,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       seriesRounds: pick([0, 0, 3]),
       discussionSeconds: pick([0, 0, 30]),
       defence: random() < 0.4,
+      wheel: random() < 0.5,
       maxClueRounds: pick([1, 2, 5]),
     })
     const conns = new Map<string, FakeConnection>()
@@ -177,7 +181,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
                 { type: 'SUBMIT_GUESS', text: 'nope' },
                 { type: 'SUBMIT_GUESS', text: room.state.word.toUpperCase() },
               ],
-              reveal: [{ type: 'NEXT_ROUND' }],
+              reveal: [{ type: 'NEXT_ROUND' }, { type: 'NEXT_ROUND' }, { type: 'RESPIN_WHEEL' }],
             }[room.state.phase as string]!
           )
         } else {
@@ -227,6 +231,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           }
         }
         if (room.state.matchWinners.length) reached.add('match won')
+        if (room.state.wheelNow) reached.add(`wheel:${room.state.wheelNow}`)
         if (room.state.defenceText) reached.add('defence spoken')
         if (room.state.voteTied) reached.add('tied vote')
         if (room.state.phrases.length) reached.add('phrase')
@@ -267,6 +272,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'mutator:rhyme',
       'mutator:emoji',
       'match won',
+      ...WHEEL_IDS.map((id) => `wheel:${id}`),
       'discussion',
       'defence',
       'defence spoken',

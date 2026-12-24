@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { categoryLabel } from '@/lib/category-label'
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
+import { WheelRule } from '../components/WheelRule'
 import { sanitizeClueDraft } from '@/lib/clue-input'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
@@ -128,6 +129,7 @@ export default function Game({
           <Badge variant="secondary">{t('game.clueWrite')}</Badge>
           <Badge variant="outline">{t('game.spectator')}</Badge>
         </div>
+        <WheelRule id={gameState.wheelNow} />
         <ClueMutatorRule mutator={gameState.mutator} />
         <Card>
           <CardHeader>
@@ -272,6 +274,7 @@ export default function Game({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          <WheelRule id={gameState.wheelNow} />
           <ClueMutatorRule mutator={gameState.mutator} />
           {submitted ? (
             <p className="text-sm font-medium text-primary">
