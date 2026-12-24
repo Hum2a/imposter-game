@@ -18,12 +18,13 @@ import {
 import { recordPlayerRoundIfNeeded } from '@/lib/record-player-round'
 import { VOTE_SKIP_VALUE } from '../types/game'
 import type { AuthUserProps } from './types'
-import type { ClientMessage, RoundEvent } from '../types/game'
+import type { ClientMessage, RoundEvent, RoundReceipt } from '../types/game'
 
 type RevealProps = AuthUserProps & {
   isHost: boolean
   send: (msg: ClientMessage) => void
   partyRoomId: string
+  roundReceipt: RoundReceipt | null
 }
 
 function timelineLabel(
@@ -65,7 +66,14 @@ function timelineLabel(
   }
 }
 
-export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: RevealProps) {
+export default function Reveal({
+  gameState,
+  isHost,
+  send,
+  auth,
+  partyRoomId,
+  roundReceipt,
+}: RevealProps) {
   const { t } = useTranslation()
   const me = gameState.players[auth.user.id]
   const isSpectator = me?.isSpectator === true
@@ -74,6 +82,7 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
   useEffect(() => {
     // Abandoned rounds have no winner and do not count.
     if (!me || me.isSpectator || gameState.winner === null) return
+    if (gameState.signedResults && !roundReceipt) return
     const activePlayers = Object.values(gameState.players).filter((p) => !p.isSpectator)
     const playerCount = activePlayers.length
     const imposterPlayer = activePlayers.find((p) => p.isImposter)
@@ -83,6 +92,7 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
         ? gameState.players[me.votedFor]?.name?.trim().slice(0, 80) ?? null
         : null
     void recordPlayerRoundIfNeeded({
+      receipt: roundReceipt,
       partyRoomId,
       roundIndex: gameState.round,
       winner: gameState.winner,
@@ -105,6 +115,8 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
     })
   }, [
     partyRoomId,
+    roundReceipt,
+    gameState.signedResults,
     gameState.round,
     gameState.winner,
     gameState.revealReason,

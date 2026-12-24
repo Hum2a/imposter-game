@@ -79,7 +79,15 @@ export default function App() {
     setDiscordLobbySuffix,
   } = useDiscord()
   const partyHost = normalizedPartyKitHost()
-  const { gameState, send, connection, socketOpenNonce, partyErrorCode, clearPartyError } =
+  const {
+    gameState,
+    send,
+    connection,
+    socketOpenNonce,
+    partyErrorCode,
+    clearPartyError,
+    roundReceipt,
+  } =
     useParty(partyRoomId ?? undefined, auth?.user.id)
 
   useGameAnalytics(gameState, auth?.user.id)
@@ -417,7 +425,7 @@ export default function App() {
       case 'voting':
         return <Voting key={gameState.voteSession} {...props} />
       case 'reveal':
-        return <Reveal {...props} partyRoomId={partyRoomId ?? ''} />
+        return <Reveal {...props} partyRoomId={partyRoomId ?? ''} roundReceipt={roundReceipt} />
       default:
         return (
           <div className="flex flex-1 items-center justify-center text-muted-foreground">

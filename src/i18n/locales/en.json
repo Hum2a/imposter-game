@@ -437,7 +437,11 @@
     "roundRoleImposter": "Imposter",
     "roundVote": " · voted",
     "roundTagWrong": " · wrong accusation",
-    "roundTagCaught": " · caught imposter"
+    "roundTagCaught": " · caught imposter",
+    "historyChecked": "Result",
+    "historyCheckedYes": "Confirmed by the game room",
+    "historyCheckedNo": "Reported by your browser",
+    "historyVerifiedBadge": "Verified"
   },
   "wordPacks": {
     "classic": "Classic mix",

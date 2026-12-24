@@ -1,5 +1,6 @@
 import { Server, type Connection } from 'partyserver'
 import { verifyPartyJoinJwt } from './join-jwt'
+import { signRoundResults, type RoundReceipt, type RoundResult } from './round-receipt'
 import { DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
 import {
@@ -80,6 +81,7 @@ interface RoomSnapshot {
   roundStartPlayers: number
   roundEvents: RoundEvent[]
   nextCustomPair: { word: string; imposterWord: string } | null
+  receipts: [string, RoundReceipt][]
 }
 
 interface GameState {
@@ -115,7 +117,7 @@ const STORAGE_STATS = 'imposter:stats:v1'
 const STORAGE_ROUND = 'imposter:round:v1'
 const STORAGE_SNAPSHOT = 'imposter:snapshot:v1'
 
-/** Same sentinel as `game-rules` / the client `VOTE_SKIP_VALUE`. */
+/** Same sentinel as `game-rules` / the client `VOTE_SKIP`. */
 
 const DEFAULT_WRITE_SECONDS = 20
 const DEFAULT_MAX_CLUE_ROUNDS = 5
@@ -153,12 +155,20 @@ function defaultGameSettings(): GameSettings {
   }
 }
 
+/** Shorter secrets are ignored (the database applies the same rule). */
+function roundResultSecret(env: PartyEnv): string | null {
+  const s = env.ROUND_RESULT_SECRET?.trim() ?? ''
+  return s.length >= 32 ? s : null
+}
+
 export type PartyEnv = {
   /** Durable Object binding. Kebab-case `main` is the PartySocket party name. */
   Main: DurableObjectNamespace<ImposterRoom>
   JOIN_VERIFY?: string
   JOIN_JWT_REQUIRED?: string
   JOIN_JWT_SECRET?: string
+  /** Signs round results for the cloud history; must match Supabase Vault `round_result_secret`. */
+  ROUND_RESULT_SECRET?: string
   JOIN_RATE_LIMIT?: string
   JOIN_RATE_WINDOW_MS?: string
   JOIN_MAX_PER_CONN?: string
@@ -255,6 +265,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private readonly seatKeys = new Map<string, string>()
   private readonly voteCalls = new Map<string, number>()
   private roundStartPlayers = 0
+  /** Signed result per player id for the round on the reveal screen. */
+  private receipts = new Map<string, RoundReceipt>()
   /** Last snapshot body written, to skip writes when nothing changed. */
   private lastSnapshot = ''
   /** Per-round event log; only serialised in the reveal phase. */
@@ -303,6 +315,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       roundStartPlayers: this.roundStartPlayers,
       roundEvents: this.roundEvents,
       nextCustomPair: this.nextCustomPair,
+      receipts: [...this.receipts],
     }
     const json = JSON.stringify(body)
     if (json === this.lastSnapshot) return
@@ -342,6 +355,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.roundStartPlayers = snap.roundStartPlayers ?? 0
     this.roundEvents = snap.roundEvents ?? []
     this.nextCustomPair = snap.nextCustomPair ?? null
+    this.receipts = new Map(snap.receipts ?? [])
 
     // The restart closed every socket: everyone gets the normal grace to return.
     for (const id of Object.keys(this.state.players)) this.scheduleDisconnectGrace(id)
@@ -657,6 +671,10 @@ export class ImposterRoom extends Server<PartyEnv> {
       players: secrets.players,
       // The seat this socket really holds; null for refused or not-yet-joined sockets.
       viewerId: viewerId ?? null,
+    }
+    if (this.state.phase === 'reveal' && this.state.winner) {
+      // Tells the client to wait for its receipt instead of saving an unverified row.
+      base.signedResults = roundResultSecret(this.env) !== null
     }
     if (this.state.phase === 'voting') {
       // Ballots are secret until reveal: who has voted is public, for whom is not.
@@ -1207,6 +1225,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       existing.name = name
       existing.avatar = avatar
       this.broadcast()
+      this.sendReceipt(sender, userId)
       return
     }
 
@@ -1297,6 +1316,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.clueCycle = 1
     this.state.departedName = null
     this.voteCalls.clear()
+    this.receipts.clear()
     this.roundStartPlayers = ids.length
     this.roundEvents = []
     this.enterClueWrite()
@@ -1363,6 +1383,62 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     void this.persistMeta()
     this.broadcast()
+    void this.issueReceipts()
+  }
+
+  private sendReceipt(conn: Connection, userId: string) {
+    const receipt = this.receipts.get(userId)
+    if (receipt && this.state.phase === 'reveal') {
+      conn.send(JSON.stringify({ type: 'ROUND_RECEIPT', ...receipt }))
+    }
+  }
+
+  /** Sign what really happened and give each player only their own result. */
+  private async issueReceipts() {
+    const secret = roundResultSecret(this.env)
+    const { winner, votes, players, stats, gameSettings } = this.state
+    if (!secret || !winner) return
+    const clip = (s: string | undefined) => s?.trim().slice(0, 80) || null
+    const active = Object.values(players).filter((p) => !p.isSpectator)
+    const imposter = active.find((p) => p.isImposter)
+    const session = this.state.voteSession
+    const results = active.map((p): RoundResult => {
+      const vote = votes[p.id] ?? null
+      const skipped = vote === VOTE_SKIP
+      return {
+        receipt_id: crypto.randomUUID(),
+        issued_at: Math.floor(Date.now() / 1000),
+        user_id: p.id,
+        party_room_id: (this.name ?? '').slice(0, 120),
+        round_index: this.state.round,
+        winner,
+        was_imposter: p.isImposter,
+        voted_for: vote,
+        reveal_reason: this.state.revealReason,
+        was_host: p.id === this.state.hostId,
+        player_count: active.length,
+        word_pack_id: this.state.wordPackId,
+        clue_cycle: this.state.clueCycle,
+        max_clue_rounds: gameSettings.maxClueRounds,
+        write_seconds: gameSettings.writeSeconds,
+        vote_was_skip: skipped,
+        imposter_player_id: imposter?.id ?? null,
+        imposter_display_name: clip(imposter?.name),
+        voted_target_name: vote && !skipped ? clip(players[vote]?.name) : null,
+        room_crew_wins: stats.crewWins,
+        room_imposter_wins: stats.imposterWins,
+        room_rounds_completed: stats.roundsCompleted,
+      }
+    })
+    const receipts = await signRoundResults(results, secret)
+    // The table may have moved on while signing.
+    if (this.state.phase !== 'reveal' || this.state.voteSession !== session) return
+    this.receipts = receipts
+    this.saveSnapshot()
+    for (const conn of this.getConnections()) {
+      const uid = this.connToUser.get(conn.id)
+      if (uid) this.sendReceipt(conn, uid)
+    }
   }
 
   /** Next non-spectator host in stable sorted player-id order (for rotate-host mode). */
@@ -1387,6 +1463,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private resetRound() {
     this.roundEvents = []
     this.voteCalls.clear()
+    this.receipts.clear()
     this.roundStartPlayers = 0
     this.state.departedName = null
     this.clearVoteScheduling()

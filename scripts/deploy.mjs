@@ -230,6 +230,7 @@ function cmdParty(vars) {
   const wordProfanity = vars.WORD_PROFANITY_FILTER ?? 'false'
   const joinJwtRequired = vars.JOIN_JWT_REQUIRED ?? 'false'
   const joinJwtSecret = (vars.JOIN_JWT_SECRET || vars.PARTYKIT_JWT_SECRET || '').trim()
+  const roundResultSecret = (vars.ROUND_RESULT_SECRET || '').trim()
   const allowedWebOrigins = vars.ALLOWED_WEB_ORIGINS ?? ''
   const allowDiscordActivityOrigins = vars.ALLOW_DISCORD_ACTIVITY_ORIGINS ?? 'true'
   const workerName = (vars.PARTY_WORKER_NAME || vars.PARTYKIT_DEPLOY_NAME || '').trim()
@@ -253,10 +254,13 @@ function cmdParty(vars) {
     `[deploy] party worker (JOIN_VERIFY=${joinVerify}, WORD_PROFANITY_FILTER=${wordProfanity}, JOIN_JWT_REQUIRED=${joinJwtRequired}, ALLOWED_WEB_ORIGINS=${allowedWebOrigins ? '[set]' : '[empty]'})`
   )
   let output = runWrangler(args, { cwd: root, capture: true })
-  if (joinJwtSecret) {
+  if (joinJwtSecret || roundResultSecret) {
     // Secret upload redeploys from wrangler.party.toml and can drop `--var` overrides.
     // Put the secret, then deploy once more so the flags from .env.deploy win.
-    wranglerSecretPut('JOIN_JWT_SECRET', joinJwtSecret, partyWorkerConfig)
+    if (joinJwtSecret) wranglerSecretPut('JOIN_JWT_SECRET', joinJwtSecret, partyWorkerConfig)
+    if (roundResultSecret) {
+      wranglerSecretPut('ROUND_RESULT_SECRET', roundResultSecret, partyWorkerConfig)
+    }
     output = runWrangler(args, { cwd: root, capture: true })
   }
   const host = workersDevHost(output)

@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, History } from 'lucide-react'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -150,6 +151,12 @@ export function WebGameHistoryCard() {
               if (reason) push(detail(t('profile.historyReason'), reason))
               push(
                 detail(
+                  t('profile.historyChecked'),
+                  r.verified ? t('profile.historyCheckedYes') : t('profile.historyCheckedNo')
+                )
+              )
+              push(
+                detail(
                   t('profile.historyHost'),
                   r.was_host == null
                     ? null
@@ -216,6 +223,11 @@ export function WebGameHistoryCard() {
                     <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
                       <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                       <span className="text-left font-medium text-foreground">{summary}</span>
+                      {r.verified ? (
+                        <Badge variant="secondary" className="ml-auto shrink-0">
+                          {t('profile.historyVerifiedBadge')}
+                        </Badge>
+                      ) : null}
                     </summary>
                     <dl className="grid gap-x-4 gap-y-2 border-t border-border/60 px-3 py-3 text-xs sm:grid-cols-2">
                       {items.map((row) => (

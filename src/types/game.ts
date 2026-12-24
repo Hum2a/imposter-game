@@ -32,6 +32,8 @@ export interface GameSettings {
 }
 
 /** `imposter_left` and `too_few_players` void the round: no winner, no stats. */
+export type RoundReceipt = { payload: string; signature: string }
+
 export type RevealReason =
   | 'wrong_accusation'
   | 'caught_imposter'
@@ -122,6 +124,8 @@ export interface GameState {
   turnOrder?: string[]
   /** Strict turn order only: whose clue turn it is. */
   currentTurnId?: string | null
+  /** Reveal only: the room signs results, so wait for this player's receipt before saving. */
+  signedResults?: boolean
   /** The seat this socket holds, or null when it was refused or has not joined. */
   viewerId?: string | null
   /** Name of the player whose exit voided the round. */
