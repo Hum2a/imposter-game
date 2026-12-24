@@ -227,6 +227,21 @@ export default function Game({
           <SpotlightCard className="rounded-xl border border-primary/30 bg-primary/10 px-6 py-10">
             <p className="text-center text-4xl font-bold tracking-tight text-primary sm:text-5xl">{word || '—'}</p>
           </SpotlightCard>
+          {me.role ? (
+            <div className="mt-4 rounded-xl border border-border bg-background/70 p-4 text-center">
+              <p className="font-semibold text-foreground">
+                {t('roles.youAre', { role: t(`roles.${me.role}`) })}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{t(`roles.${me.role}Rule`)}</p>
+              {me.role === 'detective' && gameState.innocentId ? (
+                <p className="mt-2 font-medium text-foreground">
+                  {t('roles.detectiveTip', {
+                    name: gameState.players[gameState.innocentId]?.name ?? '',
+                  })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

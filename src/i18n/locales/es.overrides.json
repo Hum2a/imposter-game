@@ -172,7 +172,9 @@
     "twistNoneSkipped": "Todos teníais la misma palabra y mantuvisteis la calma.",
     "twistAllDesc": "Nadie tenía la palabra del grupo. Os estabais engañando unos a otros.",
     "twistNoScore": "Las rondas de caos no cuentan para el marcador.",
-    "timelineRevealTwist": "Final: ronda de caos, nadie gana"
+    "timelineRevealTwist": "Final: ronda de caos, nadie gana",
+    "rolesTitle": "Roles especiales",
+    "jesterWon": "Habéis expulsado al bufón. ¡Gana el bufón!"
   },
   "lobby": {
     "badge": "Lobby",
@@ -231,7 +233,16 @@
     "categoryPlaceholder": "p. ej. cosas de cocina",
     "chaosRoundsLabel": "Rondas de caos",
     "chaosRoundsHelp": "De vez en cuando nadie es el impostor, o lo son todos. No lo sabréis hasta el final. Nunca en las tres primeras rondas, y no cuentan para el marcador.",
-    "chaosRoundsGuestHint": "Rondas de caos activadas: a veces nadie es el impostor, o lo son todos."
+    "chaosRoundsGuestHint": "Rondas de caos activadas: a veces nadie es el impostor, o lo son todos.",
+    "roleDetectiveLabel": "Rol: Detective",
+    "roleDetectiveHelp": "A alguien del grupo se le dice un jugador que no es impostor.",
+    "roleDetectiveGuestHint": "Hay un detective: sabe de alguien que no es impostor.",
+    "roleJesterLabel": "Rol: Bufón",
+    "roleJesterHelp": "Alguien sabe la palabra del grupo, pero solo gana si lo expulsan.",
+    "roleJesterGuestHint": "Hay un bufón: si lo expulsáis, gana.",
+    "roleDecoyLabel": "Rol: Señuelo",
+    "roleDecoyHelp": "Alguien sabe la palabra del grupo, pero gana en secreto con el impostor.",
+    "roleDecoyGuestHint": "Hay un señuelo: sabe la palabra, pero está con el impostor."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -382,5 +393,15 @@
     "nature": "Naturaleza",
     "games": "Juegos y deportes",
     "things": "Cosas"
+  },
+  "roles": {
+    "detective": "Detective",
+    "detectiveRule": "Eres del grupo y sabes de alguien que no es impostor.",
+    "jester": "Bufón",
+    "jesterRule": "Sabes la palabra del grupo, pero solo ganas si la mesa te expulsa.",
+    "decoy": "Señuelo",
+    "decoyRule": "Sabes la palabra del grupo, pero estás con el impostor y ganas con él.",
+    "youAre": "Rol especial: {{role}}",
+    "detectiveTip": "{{name}} no es impostor."
   }
 }

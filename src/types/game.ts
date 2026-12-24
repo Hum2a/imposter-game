@@ -39,7 +39,13 @@ export interface GameSettings {
   categoryOnly: boolean
   /** Now and then nobody, or everybody, is the imposter. Default off. */
   chaosRounds: boolean
+  roleDetective: boolean
+  roleJester: boolean
+  roleDecoy: boolean
 }
+
+/** Special crew seats (rules in docs/GAME_MODES.md). */
+export type Role = 'detective' | 'jester' | 'decoy'
 
 /** A pack category id (`categories.*`), or words the host typed. */
 export type Category = { id: string } | { text: string }
@@ -52,6 +58,7 @@ export type RevealReason =
   | 'caught_imposter'
   | 'imposter_stole'
   | 'twist'
+  | 'jester_won'
   | 'imposter_left'
   | 'too_few_players'
   | null
@@ -65,6 +72,8 @@ export interface Player {
   /** Target player id, `VOTE_SKIP_VALUE` when skipping, or null. */
   votedFor: string | null
   eliminated: boolean
+  /** Special role. Before reveal you only ever see your own. */
+  role?: Role | null
   /** Mid-round join: watches play; next lobby or round includes them as a full player. */
   isSpectator?: boolean
 }
@@ -81,8 +90,8 @@ export interface RoundEvent {
   winner?: 'crew' | 'imposter'
   /** `reveal` only: the round was abandoned, nobody won. */
   voided?: boolean
-  /** `reveal` only: a chaos round, nobody won. */
-  twist?: boolean
+  /** `reveal` only: neither side won. */
+  special?: 'twist' | 'jester_won'
 }
 
 export interface GameState {
@@ -151,6 +160,8 @@ export interface GameState {
   imposterCount?: number
   /** Reveal only: this was a chaos round. */
   twist?: 'no_imposter' | 'all_imposters' | null
+  /** Detective only until reveal: someone who is not an imposter. */
+  innocentId?: string | null
   /** The caught imposter who is guessing (final_guess on). */
   accusedId?: string | null
   guessEndsAt?: number | null
@@ -201,6 +212,9 @@ export type ClientMessage =
       finalGuess?: boolean
       categoryOnly?: boolean
       chaosRounds?: boolean
+      roleDetective?: boolean
+      roleJester?: boolean
+      roleDecoy?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

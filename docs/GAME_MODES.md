@@ -8,6 +8,7 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Final guess | `finalGuess` | An imposter is caught | On |
 | Category only | `categoryOnly` | Nothing | Off |
 | Chaos rounds | `chaosRounds` | 3+ players, 3 normal rounds first | Off |
+| Special roles | `roleDetective`, `roleJester`, `roleDecoy` | 4+ players | Off |
 
 ## Two imposters
 
@@ -42,3 +43,13 @@ Rules as the server plays them. The server decides everything here; the lobby on
 - **Everybody:** all players get the decoy word, or the category. Accusing anyone ends the round. A majority skip goes back to clues as usual. There is no final guess.
 - There is no winner. The room record, match history and signed results are untouched.
 - There are no ranked games. If they are ever added, chaos rounds must be off in them.
+
+## Special roles
+
+Each role has its own switch and goes to one random crew member. Only its owner is told before the reveal.
+
+- **Detective:** crew. Told one player who is not an imposter. That player is never the decoy.
+- **Jester:** has the crew word but wins only by being voted out. That round has no crew or imposter win and does not touch the record. In any other result the jester loses.
+- **Decoy:** has the crew word but wins and loses with the imposters. Voting out the decoy is a wrong accusation. Match history counts them on the imposter side.
+- At least two ordinary crew members always remain, so four players get at most one role with one imposter. If more roles are on than fit, they are picked at random.
+- Chaos rounds are dealt without roles. A new word pair each clue round deals roles again.

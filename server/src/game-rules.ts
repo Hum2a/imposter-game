@@ -15,6 +15,23 @@ export function imposterCountFor(playerCount: number, twoImposters: boolean): nu
   return twoImposters && playerCount >= TWO_IMPOSTER_MIN_PLAYERS ? 2 : 1
 }
 
+/** Special crew seats. Detective: told one non-imposter. Jester: wins if voted out. Decoy: wins with the imposters. */
+export type Role = 'detective' | 'jester' | 'decoy'
+
+/** Ordinary crew that must remain, so roles never take over a small table. */
+const MIN_PLAIN_CREW = 2
+
+export function dealSpecialRoles(
+  crewIds: string[],
+  enabled: Role[],
+  random: () => number = Math.random
+): Map<string, Role> {
+  const count = Math.min(enabled.length, Math.max(0, crewIds.length - MIN_PLAIN_CREW))
+  const roles = [...pickImposters(enabled, count, random)] as Role[]
+  const seats = [...pickImposters(crewIds, count, random)]
+  return new Map(seats.map((id, i) => [id, roles[i]!]))
+}
+
 /** Secret until reveal: nobody is the imposter, or everybody is. */
 export type Twist = 'no_imposter' | 'all_imposters'
 
@@ -147,7 +164,12 @@ export function normalizeWordPair(rawWord: string, rawImposter: string): NextRou
   return { word, imposterWord }
 }
 
-export type SecretPlayer = { id: string; isImposter: boolean; isSpectator?: boolean }
+export type SecretPlayer = {
+  id: string
+  isImposter: boolean
+  isSpectator?: boolean
+  role?: Role | null
+}
 
 /**
  * Each socket gets only that player's role and word.
@@ -173,7 +195,10 @@ export function redactSecretsForViewer<P extends SecretPlayer>(
   const viewer = viewerId ? cloned[viewerId] : undefined
   const viewerIsImposter = Boolean(viewer && !viewer.isSpectator && viewer.isImposter)
   for (const player of Object.values(cloned)) {
-    if (player.id !== viewerId) player.isImposter = false
+    if (player.id !== viewerId) {
+      player.isImposter = false
+      if (player.role) player.role = null
+    }
   }
   if (!viewer || viewer.isSpectator) {
     if (viewer) viewer.isImposter = false

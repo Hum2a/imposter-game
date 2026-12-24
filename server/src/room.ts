@@ -13,6 +13,7 @@ import {
   WORD_MAX_LEN,
   pickImposters,
   pickTwist,
+  dealSpecialRoles,
   RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
   resolveVoteOutcome,
@@ -20,6 +21,7 @@ import {
   VOTE_SKIP,
   type Category,
   type Twist,
+  type Role,
   type NextRoundWords,
 } from './game-rules'
 
@@ -52,6 +54,9 @@ interface GameSettings {
   categoryOnly: boolean
   /** Now and then nobody, or everybody, is the imposter. Default off. */
   chaosRounds: boolean
+  roleDetective: boolean
+  roleJester: boolean
+  roleDecoy: boolean
 }
 
 type RevealReason =
@@ -59,6 +64,7 @@ type RevealReason =
   | 'caught_imposter'
   | 'imposter_stole'
   | 'twist'
+  | 'jester_won'
   /** Void rounds: no winner and no stats. */
   | 'imposter_left'
   | 'too_few_players'
@@ -80,8 +86,8 @@ export interface RoundEvent {
   winner?: 'crew' | 'imposter'
   /** `reveal` only: the round was abandoned, nobody won. */
   voided?: boolean
-  /** `reveal` only: a chaos round, nobody won. */
-  twist?: boolean
+  /** `reveal` only: neither side won. */
+  special?: 'twist' | 'jester_won'
 }
 
 interface Player {
@@ -92,6 +98,8 @@ interface Player {
   hasVoted: boolean
   votedFor: string | null
   eliminated: boolean
+  /** Special role this round. Only its owner is told before reveal. */
+  role: Role | null
   isSpectator: boolean
 }
 
@@ -142,6 +150,8 @@ interface GameState {
   imposterCount: number
   /** Chaos round in play. Secret until reveal, so imposterCount stays the normal number. */
   twist: Twist | null
+  /** Someone the detective knows is not an imposter. Sent only to the detective before reveal. */
+  innocentId: string | null
   /** Who was voted out and is guessing. Public from final_guess on. */
   accusedId: string | null
   guessEndsAt: number | null
@@ -192,6 +202,9 @@ function defaultGameSettings(): GameSettings {
     finalGuess: true,
     categoryOnly: false,
     chaosRounds: false,
+    roleDetective: false,
+    roleJester: false,
+    roleDecoy: false,
   }
 }
 
@@ -475,6 +488,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       departedName: null,
       imposterCount: 1,
       twist: null,
+      innocentId: null,
       accusedId: null,
       guessEndsAt: null,
       finalGuess: null,
@@ -724,6 +738,11 @@ export class ImposterRoom extends Server<PartyEnv> {
       word: secrets.word,
       imposterWord: secrets.imposterWord,
       twist: this.state.phase === 'reveal' ? this.state.twist : null,
+      innocentId:
+        this.state.phase === 'reveal' ||
+        (viewerId && secrets.players[viewerId]?.role === 'detective')
+          ? this.state.innocentId
+          : null,
       category:
         this.state.phase === 'reveal' || (viewerId && secrets.players[viewerId]?.isImposter)
           ? this.state.category
@@ -951,6 +970,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           finalGuess?: boolean
           categoryOnly?: boolean
           chaosRounds?: boolean
+          roleDetective?: boolean
+          roleJester?: boolean
+          roleDecoy?: boolean
         }
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           if (typeof settings.writeSeconds === 'number' && Number.isFinite(settings.writeSeconds)) {
@@ -994,6 +1016,10 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           if (typeof settings.chaosRounds === 'boolean') {
             this.state.gameSettings.chaosRounds = settings.chaosRounds
+          }
+          for (const key of ['roleDetective', 'roleJester', 'roleDecoy'] as const) {
+            const on = settings[key]
+            if (typeof on === 'boolean') this.state.gameSettings[key] = on
           }
           this.broadcast()
         }
@@ -1302,6 +1328,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           hasVoted: false,
           votedFor: null,
           eliminated: false,
+      role: null,
           isSpectator: false,
         }
         if (!this.state.players[this.state.hostId]) this.state.hostId = userId
@@ -1333,6 +1360,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       hasVoted: false,
       votedFor: null,
       eliminated: false,
+      role: null,
       isSpectator: true,
     }
     this.broadcast()
@@ -1365,6 +1393,23 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.state.players[id]!.isImposter =
         this.state.twist === null ? imposters.has(id) : this.state.twist === 'all_imposters'
     }
+
+    const { roleDetective, roleJester, roleDecoy } = this.state.gameSettings
+    const enabled: Role[] = []
+    // Chaos rounds are dealt without roles: a role would give the twist away or make no sense.
+    if (!this.state.twist) {
+      if (roleDetective) enabled.push('detective')
+      if (roleJester) enabled.push('jester')
+      if (roleDecoy) enabled.push('decoy')
+    }
+    const crew = ids.filter((id) => !this.state.players[id]!.isImposter)
+    const roles = dealSpecialRoles(crew, enabled)
+    for (const id of ids) this.state.players[id]!.role = roles.get(id) ?? null
+    // Never point the detective at the decoy, who is not on their side.
+    const innocent = crew.filter((id) => !['detective', 'decoy'].includes(roles.get(id) ?? ''))
+    this.state.innocentId = [...roles.values()].includes('detective')
+      ? ([...pickImposters(innocent, 1)][0] ?? null)
+      : null
   }
 
   /** In category-only rounds the decoy is dropped, so it cannot leak. */
@@ -1481,7 +1526,11 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     const accusedId = outcome.kind === 'accused' ? outcome.targetId : null
     if (this.state.twist === 'no_imposter' || (this.state.twist && accusedId)) {
-      this.finishTwist(accusedId)
+      this.finishOffRecord('twist', accusedId)
+      return
+    }
+    if (accusedId && this.state.players[accusedId]?.role === 'jester') {
+      this.finishOffRecord('jester_won', accusedId)
       return
     }
 
@@ -1496,13 +1545,13 @@ export class ImposterRoom extends Server<PartyEnv> {
     else this.finishRound('crew', 'caught_imposter')
   }
 
-  /** Chaos rounds have no fair winner, so they never touch the record. */
-  private finishTwist(accusedId: string | null) {
+  /** Neither side won (chaos round, or the jester did), so the crew/imposter record stays put. */
+  private finishOffRecord(reason: 'twist' | 'jester_won', accusedId: string | null) {
     this.state.accusedId = accusedId
     this.state.winner = null
-    this.state.revealReason = 'twist'
+    this.state.revealReason = reason
     this.state.phase = 'reveal'
-    this.logEvent({ kind: 'reveal', twist: true })
+    this.logEvent({ kind: 'reveal', special: reason })
     this.broadcast()
   }
 
@@ -1594,7 +1643,8 @@ export class ImposterRoom extends Server<PartyEnv> {
         party_room_id: (this.name ?? '').slice(0, 120),
         round_index: this.state.round,
         winner,
-        was_imposter: p.isImposter,
+        // The side they played for: the decoy wins and loses with the imposters.
+        was_imposter: p.isImposter || p.role === 'decoy',
         voted_for: vote,
         reveal_reason: this.state.revealReason,
         was_host: p.id === this.state.hostId,
@@ -1655,6 +1705,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.privateClues = {}
     for (const p of Object.values(this.state.players)) {
       p.isImposter = false
+      p.role = null
       p.hasVoted = false
       p.votedFor = null
       p.isSpectator = false
@@ -1663,6 +1714,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.imposterWord = ''
     this.state.category = null
     this.state.twist = null
+    this.state.innocentId = null
     this.state.votes = {}
     this.state.winner = null
     this.state.clueEndsAt = null

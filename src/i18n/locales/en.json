@@ -219,7 +219,9 @@
     "twistNoneSkipped": "You all had the same word, and you kept your cool.",
     "twistAllDesc": "Nobody had the crew word. You were all bluffing each other.",
     "twistNoScore": "Chaos rounds don’t count toward the record.",
-    "timelineRevealTwist": "Reveal: chaos round, nobody wins"
+    "timelineRevealTwist": "Reveal: chaos round, nobody wins",
+    "rolesTitle": "Special roles",
+    "jesterWon": "You voted out the Jester. Jester wins!"
   },
   "lobby": {
     "badge": "Lobby",
@@ -349,7 +351,16 @@
     "categoryPlaceholder": "e.g. things in a kitchen",
     "chaosRoundsLabel": "Chaos rounds",
     "chaosRoundsHelp": "Once in a while nobody is the imposter, or everybody is. You won’t be told until the reveal. Never in the first three rounds, and they don’t count toward the record.",
-    "chaosRoundsGuestHint": "Chaos rounds are on. Now and then nobody is the imposter, or everybody is."
+    "chaosRoundsGuestHint": "Chaos rounds are on. Now and then nobody is the imposter, or everybody is.",
+    "roleDetectiveLabel": "Role: Detective",
+    "roleDetectiveHelp": "One crew member is told a player who isn’t an imposter.",
+    "roleDetectiveGuestHint": "Detective is in play. They know one player who isn’t an imposter.",
+    "roleJesterLabel": "Role: Jester",
+    "roleJesterHelp": "One player knows the crew word but only wins by getting voted out.",
+    "roleJesterGuestHint": "Jester is in play. Vote them out and they win.",
+    "roleDecoyLabel": "Role: Decoy",
+    "roleDecoyHelp": "One player knows the crew word but secretly wins with the imposter.",
+    "roleDecoyGuestHint": "Decoy is in play. They know the crew word but side with the imposter."
   },
   "profile": {
     "title": "Profile",
@@ -601,5 +612,15 @@
     "nature": "Nature",
     "games": "Games & sports",
     "things": "Things"
+  },
+  "roles": {
+    "detective": "Detective",
+    "detectiveRule": "You’re crew, and you know one player who isn’t an imposter.",
+    "jester": "Jester",
+    "jesterRule": "You know the crew word, but you only win if the table votes you out.",
+    "decoy": "Decoy",
+    "decoyRule": "You know the crew word, but you’re on the imposter’s side and win when they do.",
+    "youAre": "Special role: {{role}}",
+    "detectiveTip": "{{name}} is not an imposter."
   }
 }
