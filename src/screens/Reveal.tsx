@@ -6,6 +6,7 @@ import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
 import { Avatar } from '../components/Avatar'
 import { Standings } from '../components/Standings'
+import { PairRating } from '../components/PairRating'
 import { RuleWheel } from '../components/RuleWheel'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Badge } from '@/components/ui/badge'
@@ -334,6 +335,15 @@ export default function Reveal({
                 '—'}
             </span>
           </div>
+          {gameState.pairPackId ? (
+            <PairRating
+              ratings={gameState.pairRatings ?? {}}
+              userId={me.id}
+              onRate={
+                me.isSpectator ? undefined : (rating) => send({ type: 'RATE_PAIR', rating })
+              }
+            />
+          ) : null}
         </CardContent>
       </Card>
 

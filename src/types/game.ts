@@ -11,7 +11,7 @@ export type Phase =
   | 'final_guess'
   | 'reveal'
 
-/** Must match `WHEEL_IDS`, `PHRASES_ABOUT` and `PHRASES` in server/src/game-rules.ts. */
+/** Must match `WHEEL_IDS`, `PAIR_RATINGS`, `PHRASES_ABOUT` and `PHRASES` in server/src/game-rules.ts. */
 export const WHEEL_IDS = [
   'twists',
   'quick',
@@ -22,6 +22,9 @@ export const WHEEL_IDS = [
   'double',
 ] as const
 export type WheelId = (typeof WHEEL_IDS)[number]
+
+export const PAIR_RATINGS = ['easy', 'good', 'hard'] as const
+export type PairRating = (typeof PAIR_RATINGS)[number]
 
 export const PHRASES_ABOUT = ['suspect', 'trust', 'explain'] as const
 export const PHRASES_PLAIN = ['notMe', 'unsure', 'letsVote'] as const
@@ -76,6 +79,7 @@ export interface GameSettings {
   seriesRounds: number
   /** Talk before each vote, in seconds; 0 is off. */
   discussionSeconds: number
+  wordLevel: WordLevel
   /** The accused may defend themself before votes lock. */
   defence: boolean
   /** Spin for a surprise rule between rounds. */
@@ -97,6 +101,8 @@ export type Role = 'detective' | 'jester' | 'decoy'
 export type Category = { id: string } | { text: string }
 
 /** `imposter_left` and `too_few_players` void the round: no winner, no stats. */
+export type WordLevel = 'any' | 'easy' | 'hard'
+
 export type RoundReceipt = { payload: string; signature: string }
 
 export type RevealReason =
@@ -221,6 +227,10 @@ export interface GameState {
   defendantId?: string | null
   /** Null until the defendant has spoken; empty when they said nothing. */
   defenceText?: string | null
+  /** Lobby only: pack pairs this room has not played yet. */
+  pairsLeft?: number
+  pairPackId?: string | null
+  pairRatings?: Record<string, PairRating>
   wheelNext?: { id: WheelId; respun: boolean } | null
   wheelNow?: WheelId | null
   /** The accusation was a tie, settled at random. */
@@ -294,6 +304,7 @@ export type ClientMessage =
       matchTarget?: number
       seriesRounds?: number
       discussionSeconds?: number
+      wordLevel?: WordLevel
       defence?: boolean
       wheel?: boolean
     }
@@ -301,6 +312,8 @@ export type ClientMessage =
   | { type: 'SAY'; phrase: Phrase; targetId?: string }
   /** Host only, once per spin: turn the wheel's result down. */
   | { type: 'RESPIN_WHEEL' }
+  /** At reveal, pack pairs only. Can be changed until the next round. */
+  | { type: 'RATE_PAIR'; rating: PairRating }
   /** Defendant only: one statement; empty says nothing. */
   | { type: 'DEFEND'; text: string }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */

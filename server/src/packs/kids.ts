@@ -14,7 +14,7 @@ Rabbit/Mouse 21
 Bee/Butterfly 21
 Spider/Snail 11
 Penguin/Polar bear 21
-Dinosaur/Crocodile 21
+Dinosaur/Crocodile=jaws swamp snapping river 🐊 21
 Tiger/Zebra 21
 Snake/Worm 21
 Owl/Hedgehog 11

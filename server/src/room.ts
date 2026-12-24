@@ -1,8 +1,23 @@
 import { Server, type Connection } from 'partyserver'
 import { BOT_ID_PREFIX, BOT_NAMES, MAX_BOTS, botClue, botGuess, botVote, type BotView } from './bots'
 import { verifyPartyJoinJwt } from './join-jwt'
-import { signRoundResults, type RoundReceipt, type RoundResult } from './round-receipt'
-import { categoryFor, DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
+import {
+  signPairFeedback,
+  signRoundResults,
+  type RoundReceipt,
+  type RoundResult,
+} from './round-receipt'
+import {
+  categoryFor,
+  DEFAULT_WORD_PACK_ID,
+  drawPair,
+  getWordPack,
+  isValidPackId,
+  pairKey,
+  pairsAtLevel,
+  WORD_LEVELS,
+  type WordLevel,
+} from './word-packs'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
 import {
   clueTurnOrder,
@@ -42,6 +57,8 @@ import {
   type RoundPoints,
   type Role,
   type NextRoundWords,
+  PAIR_RATINGS,
+  type PairRating,
 } from './game-rules'
 
 type Phase =
@@ -100,6 +117,8 @@ interface GameSettings {
   seriesRounds: number
   /** Talk before each vote; 0 is off. */
   discussionSeconds: number
+  /** Which pack pairs to draw, by their ratings. */
+  wordLevel: WordLevel
   /** The leader in the votes may defend themself before votes lock. Default off. */
   defence: boolean
   /** Spin for a surprise rule between rounds. Default off. */
@@ -163,6 +182,7 @@ interface RoomSnapshot {
   roundEvents: RoundEvent[]
   nextCustomPair: NextRoundWords | null
   receipts: [string, RoundReceipt][]
+  usedPairs: string[]
 }
 
 interface GameState {
@@ -217,6 +237,10 @@ interface GameState {
   defendantId: string | null
   /** Null until the defendant has spoken; empty when they said nothing. */
   defenceText: string | null
+  /** The pack this round's pair came from; null for the host's own words. */
+  pairPackId: string | null
+  /** At reveal: what each player thought of the pair. Never affects scores. */
+  pairRatings: Record<string, PairRating>
   /** What the wheel chose for the next round. The host may respin it once. */
   wheelNext: { id: WheelId; respun: boolean } | null
   /** What the wheel changed in this round. */
@@ -311,6 +335,7 @@ function defaultGameSettings(): GameSettings {
     matchTarget: 0,
     seriesRounds: 0,
     discussionSeconds: 0,
+    wordLevel: 'any',
     defence: false,
     wheel: false,
   }
@@ -434,6 +459,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private readonly botClues = new Map<string, string[]>()
   /** Signed result per player id for the round on the reveal screen. */
   private receipts = new Map<string, RoundReceipt>()
+  /** Pack pairs this room has played, oldest first. Holds the current words: never send it. */
+  private usedPairs: string[] = []
   /** Last snapshot body written, to skip writes when nothing changed. */
   private lastSnapshot = ''
   /** Per-round event log; only serialised in the reveal phase. */
@@ -486,6 +513,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       roundEvents: this.roundEvents,
       nextCustomPair: this.nextCustomPair,
       receipts: [...this.receipts],
+      usedPairs: this.usedPairs,
     }
     const json = JSON.stringify(body)
     if (json === this.lastSnapshot) return
@@ -529,6 +557,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.roundEvents = snap.roundEvents ?? []
     this.nextCustomPair = snap.nextCustomPair ?? null
     this.receipts = new Map(snap.receipts ?? [])
+    this.usedPairs = snap.usedPairs ?? []
 
     // The restart closed every socket: everyone gets the normal grace to return.
     for (const p of Object.values(this.state.players)) {
@@ -618,6 +647,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       defendantId: null,
       defenceText: null,
       voteTied: false,
+      pairPackId: null,
+      pairRatings: {},
       wheelNext: null,
       wheelNow: null,
       ownSettings: null,
@@ -1077,6 +1108,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       // The seat this socket really holds; null for refused or not-yet-joined sockets.
       viewerId: viewerId ?? null,
     }
+    if (this.state.phase === 'lobby') base.pairsLeft = this.pairsLeft()
     if (this.state.phase === 'reveal' && this.state.winner) {
       // Tells the client to wait for its receipt instead of saving an unverified row.
       base.signedResults = roundResultSecret(this.env) !== null && !this.isPractice()
@@ -1156,6 +1188,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       targetId?: string
       wager?: unknown
       phrase?: unknown
+      rating?: unknown
       skip?: boolean
       accessToken?: string
       partyJwt?: string
@@ -1218,6 +1251,11 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (typeof msg.text !== 'string') break
         const code = this.handleDefence(this.userForConn(sender), msg.text)
         if (code) sender.send(JSON.stringify({ type: 'ERROR', code }))
+        break
+      }
+      case 'RATE_PAIR': {
+        const raterId = this.userForConn(sender)
+        if (raterId) this.ratePair(raterId, msg.rating)
         break
       }
       case 'RESPIN_WHEEL':
@@ -1298,12 +1336,13 @@ export class ImposterRoom extends Server<PartyEnv> {
       case 'ROLL_PACK_PAIR':
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           const pack = getWordPack(this.state.wordPackId)
-          const pairs = pack.pairs
-          if (pairs.length === 0) {
+          const drawn = drawPair(this.pairsInPlay(), this.usedPairs)
+          if (!drawn) {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'EMPTY_WORD_PACK' }))
           } else {
-            const pick = pairs[Math.floor(Math.random() * pairs.length)]!
+            const pick = drawn.pair
             this.nextCustomPair = {
+              packId: pack.id,
               word: pick[0],
               imposterWord: pick[1],
               category: { id: categoryFor(pack, pick[0]) },
@@ -1351,6 +1390,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           if (SERIES_ROUNDS.includes(settings.seriesRounds as number)) {
             this.state.gameSettings.seriesRounds = settings.seriesRounds as number
             if (this.state.gameSettings.seriesRounds > 0) this.state.gameSettings.matchTarget = 0
+          }
+          if (WORD_LEVELS.includes(settings.wordLevel as WordLevel)) {
+            this.state.gameSettings.wordLevel = settings.wordLevel as WordLevel
           }
           if (DISCUSSION_SECONDS.includes(settings.discussionSeconds as number)) {
             this.state.gameSettings.discussionSeconds = settings.discussionSeconds as number
@@ -1727,13 +1769,72 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (ids.length === 0) return
 
     const pack = getWordPack(this.state.wordPackId)
-    const pairs = pack.pairs
-    if (pairs.length === 0) return
+    const drawn = drawPair(this.pairsInPlay(), this.usedPairs)
+    if (!drawn) return
 
-    const pick = pairs[Math.floor(Math.random() * pairs.length)]!
-    const [word, imposterWord] = pick
+    const [word, imposterWord] = drawn.pair
+    this.markPlayed(pack.id, drawn.pair)
     this.dealRoles(ids)
     this.dealWords(word, imposterWord, { id: categoryFor(pack, word) })
+  }
+
+  private pairsInPlay() {
+    return pairsAtLevel(getWordPack(this.state.wordPackId), this.state.gameSettings.wordLevel)
+  }
+
+  private pairsLeft() {
+    return this.pairsInPlay().filter((p) => !this.usedPairs.includes(pairKey(p))).length
+  }
+
+  /** Note which pair is on the table. The host's own words (no pack) stay out of the deck. */
+  private markPlayed(packId: string | null, pair: [string, string]) {
+    this.state.pairPackId = packId
+    this.state.pairRatings = {}
+    if (packId === null) return
+    // Every pair in play was used: start the deck again, other packs keep their place.
+    if (this.pairsLeft() === 0) {
+      const again = new Set(this.pairsInPlay().map(pairKey))
+      this.usedPairs = this.usedPairs.filter((key) => !again.has(key))
+    }
+    const key = pairKey(pair)
+    this.usedPairs = [...this.usedPairs.filter((k) => k !== key), key]
+  }
+
+  private ratePair(userId: string, rating: unknown) {
+    const player = this.state.players[userId]
+    if (this.state.phase !== 'reveal' || !this.state.pairPackId) return
+    if (!player || player.isSpectator || !PAIR_RATINGS.includes(rating as PairRating)) return
+    this.state.pairRatings[userId] = rating as PairRating
+    this.broadcast()
+  }
+
+  /** Leaving the reveal: hand the host's browser signed counts to pass on to the database. */
+  private async sendPairFeedback() {
+    const secret = roundResultSecret(this.env)
+    const { pairPackId, pairRatings, word, imposterWord, hostId, phase } = this.state
+    const ratings = Object.values(pairRatings)
+    if (phase !== 'reveal' || !secret || !pairPackId || ratings.length === 0) return
+    this.state.pairRatings = {}
+    const count = (rating: PairRating) => ratings.filter((r) => r === rating).length
+    const receipt = await signPairFeedback(
+      {
+        kind: 'pair_feedback',
+        receipt_id: crypto.randomUUID(),
+        issued_at: Math.floor(Date.now() / 1000),
+        pack_id: pairPackId,
+        word,
+        partner: imposterWord,
+        easy: count('easy'),
+        good: count('good'),
+        hard: count('hard'),
+      },
+      secret
+    )
+    for (const conn of this.getConnections()) {
+      if (this.connToUser.get(conn.id) !== hostId) continue
+      conn.send(JSON.stringify({ type: 'PAIR_FEEDBACK', ...receipt }))
+      break
+    }
   }
 
   private dealRoles(ids: string[]) {
@@ -1801,14 +1902,15 @@ export class ImposterRoom extends Server<PartyEnv> {
       word = this.nextCustomPair.word
       imposterWord = this.nextCustomPair.imposterWord
       category = this.nextCustomPair.category ?? null
+      this.markPlayed(this.nextCustomPair.packId ?? null, [word, imposterWord])
       this.nextCustomPair = null
       this.state.hasCustomNextRound = false
     } else {
       const pack = getWordPack(this.state.wordPackId)
-      const pairs = pack.pairs
-      if (pairs.length === 0) return
-      const pair = pairs[Math.floor(Math.random() * pairs.length)]!
-      ;[word, imposterWord] = pair
+      const drawn = drawPair(this.pairsInPlay(), this.usedPairs)
+      if (!drawn) return
+      ;[word, imposterWord] = drawn.pair
+      this.markPlayed(pack.id, drawn.pair)
       category = { id: categoryFor(pack, word) }
     }
 
@@ -2137,6 +2239,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   async nextRound() {
+    void this.sendPairFeedback()
     this.state.round += 1
     if (this.state.gameSettings.rotateHostEachRound) {
       this.rotateHostAmongEligible()
@@ -2147,6 +2250,9 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   /** Back to a clean lobby: clear the round and the match, and stop the timers. */
   private resetRound() {
+    void this.sendPairFeedback()
+    this.state.pairRatings = {}
+    this.state.pairPackId = null
     const table = this.standings()
     if (table.some((s) => s.points > 0)) this.state.lastMatch = table
     this.clearTalk()

@@ -30,7 +30,7 @@ import type { GameSettings, ClientMessage, GameState } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
 import { Standings } from '../components/Standings'
-import { DISCUSSION_SECONDS, MATCH_TARGETS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
+import { DISCUSSION_SECONDS, MATCH_TARGETS, WORD_LEVELS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
 import { loadHostRules, saveHostRules } from '../lib/host-rules'
 
 /** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
@@ -621,6 +621,32 @@ export default function Lobby({
                 >
                   {t('lobby.randomFromPack')}
                 </Button>
+              </div>
+              <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="word-level">{t('lobby.wordLevel')}</Label>
+                  <select
+                    id="word-level"
+                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground sm:w-auto"
+                    value={gameState.gameSettings.wordLevel}
+                    onChange={(e) =>
+                      changeRules({ wordLevel: e.target.value as GameSettings['wordLevel'] })
+                    }
+                  >
+                    {WORD_LEVELS.map((level) => (
+                      <option key={level} value={level}>
+                        {t(`lobby.wordLevel_${level}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {typeof gameState.pairsLeft === 'number' ? (
+                  <p className="pb-3 text-sm text-muted-foreground">
+                    {gameState.pairsLeft === 0
+                      ? t('lobby.pairsNone')
+                      : t('lobby.pairsLeft', { count: gameState.pairsLeft })}
+                  </p>
+                ) : null}
               </div>
               {WORD_PACK_OPTIONS.find((o) => o.id === gameState.wordPackId)?.family ? (
                 <p className="text-xs text-muted-foreground">{t('lobby.familyFilter')}</p>

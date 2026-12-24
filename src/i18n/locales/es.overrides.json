@@ -262,7 +262,14 @@
     "wheelGuestHint": "La ruleta elige una regla sorpresa para cada ronda nueva.",
     "seasonTitle": "Es temporada de palabras de {{pack}}",
     "seasonUse": "Usar este paquete",
-    "familyFilter": "Paquete familiar: se bloquean las palabrotas en pistas y palabras propias."
+    "familyFilter": "Paquete familiar: se bloquean las palabrotas en pistas y palabras propias.",
+    "wordLevel": "Dificultad de las palabras",
+    "wordLevel_any": "Variada",
+    "wordLevel_easy": "Fácil",
+    "wordLevel_hard": "Difícil",
+    "pairsLeft_one": "Queda {{count}} pareja antes de repetir",
+    "pairsLeft_other": "Quedan {{count}} parejas antes de repetir",
+    "pairsNone": "Ya habéis jugado todas. Toca repetir."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -618,5 +625,12 @@
     "stakesDesc": "Apuesta puntos a tu voto.",
     "double": "Doble problema",
     "doubleDesc": "Dos impostores en la mesa."
+  },
+  "pairRating": {
+    "title": "¿Qué tal esta pareja?",
+    "easy": "Muy fácil",
+    "good": "Perfecta",
+    "hard": "Imposible",
+    "note": "No cambia la puntuación. Nos ayuda a elegir mejores palabras."
   }
 }

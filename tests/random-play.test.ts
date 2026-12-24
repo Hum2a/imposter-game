@@ -22,7 +22,7 @@ function clueFor(mutator: ClueMutator | null): string {
  * every one. A failure prints its seed; rerun it with RANDOM_PLAY_SEED=<seed>.
  */
 const ONLY = process.env.RANDOM_PLAY_SEED
-const SEEDS = ONLY ? [Number(ONLY)] : Array.from({ length: 300 }, (_, i) => i + 1)
+const SEEDS = ONLY ? [Number(ONLY)] : Array.from({ length: 400 }, (_, i) => i + 1)
 const STEPS = 150
 const IDS = ['ada', 'bob', 'cat', 'dan', 'eve', 'fay', 'gus', 'hal']
 const CREW = 'crewsecret'
@@ -108,7 +108,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       type: 'SET_GAME_SETTINGS',
       strictTurnOrder: random() < 0.5,
       rotateHostEachRound: random() < 0.5,
-      twoImposters: random() < 0.8,
+      twoImposters: random() < 0.5,
       finalGuess: random() < 0.7,
       categoryOnly: random() < 0.4,
       chaosRounds: random() < 0.6,
@@ -120,8 +120,9 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       matchTarget: pick([0, 5, 10]),
       seriesRounds: pick([0, 0, 3]),
       discussionSeconds: pick([0, 0, 30]),
+      wordLevel: pick(['any', 'easy', 'hard']),
       defence: random() < 0.4,
-      wheel: random() < 0.5,
+      wheel: random() < 0.85,
       maxClueRounds: pick([1, 2, 5]),
     })
     const conns = new Map<string, FakeConnection>()
@@ -181,7 +182,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
                 { type: 'SUBMIT_GUESS', text: 'nope' },
                 { type: 'SUBMIT_GUESS', text: room.state.word.toUpperCase() },
               ],
-              reveal: [{ type: 'NEXT_ROUND' }, { type: 'NEXT_ROUND' }, { type: 'RESPIN_WHEEL' }],
+              reveal: [{ type: 'NEXT_ROUND' }, { type: 'NEXT_ROUND' }, { type: 'RESPIN_WHEEL' }, { type: 'RATE_PAIR', rating: pick(['easy', 'good', 'hard', 'nope']) }],
             }[room.state.phase as string]!
           )
         } else {
