@@ -32,13 +32,31 @@ type VotingProps = AuthUserProps & {
 
 type Selection = 'skip' | string
 
+/** Marks the vote the server holds, in words as well as colour. */
+function VoteMark() {
+  const { t } = useTranslation()
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
+      <Check className="size-3" aria-hidden />
+      {t('voting.yourVoteMark')}
+    </span>
+  )
+}
+
 export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const { t } = useTranslation()
   const { play } = useSfx()
   const [now, setNow] = useState(() => Date.now())
-  const [selected, setSelected] = useState<Selection | null>(null)
+  const myVote: Selection | null = !me.hasVoted
+    ? null
+    : me.votedFor === VOTE_SKIP_VALUE
+      ? 'skip'
+      : me.votedFor
+  const [picked, setSelected] = useState<Selection | null>(null)
+  const selected = picked ?? myVote
   const [endGameModalOpen, setEndGameModalOpen] = useState(false)
-  const [wager, setWager] = useState(0)
+  const myWager = gameState.wagers?.[me.id] ?? 0
+  const [wager, setWager] = useState(myWager)
   const players = Object.values(gameState.players)
   const balance = gameState.scores?.[me.id] ?? 0
   const maxWager = gameState.gameSettings.wagers ? Math.min(3, balance) : 0
@@ -50,12 +68,16 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const isSpectator = me.isSpectator === true
   const votingPlayers = players.filter((p) => !p.isSpectator)
   const votedCount = votingPlayers.filter((p) => p.hasVoted).length
+  // Nothing new to send: the vote on the server is the one on screen.
+  const upToDate =
+    myVote !== null && selected === myVote && (selected === 'skip' || Math.min(wager, maxWager) === myWager)
+  const nameOf = (choice: Selection) => gameState.players[choice]?.name ?? ''
   const voteEnds = gameState.voteEndsAt
   const voteRemaining =
     voteEnds != null ? Math.max(0, Math.ceil((voteEnds - now) / 1000)) : null
 
   const confirm = () => {
-    if (!selected || me.hasVoted || isSpectator) return
+    if (!selected || upToDate || isSpectator) return
     trackEvent('VoteSubmit')
     play('vote')
     lightVoteHaptic()
@@ -134,7 +156,6 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
           </CardTitle>
           <CardDescription>
             {t('voting.instructionsV2')}
-            {me.hasVoted ? t('voting.voteLocked') : ''}
             {voteRemaining === 0 && !me.hasVoted ? ` ${t('voting.timeExpired')}` : ''}
           </CardDescription>
         </CardHeader>
@@ -142,14 +163,14 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
           <Button
             type="button"
             variant={selected === 'skip' ? 'default' : 'outline'}
-            disabled={me.hasVoted}
             role="radio"
-            aria-checked={!me.hasVoted ? selected === 'skip' : undefined}
+            aria-checked={selected === 'skip'}
             aria-label={t('voting.skipAria')}
             className="min-h-11 w-full justify-center text-base font-medium"
             onClick={() => setSelected('skip')}
           >
             {t('voting.skipVote')}
+            {myVote === 'skip' ? <VoteMark /> : null}
           </Button>
           <div
             className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3"
@@ -167,9 +188,9 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                   key={p.id}
                   type="button"
                   variant={isSelected ? 'default' : 'outline'}
-                  disabled={me.hasVoted || isSelf}
+                  disabled={isSelf}
                   role="radio"
-                  aria-checked={!isSelf && !me.hasVoted ? isSelected : isSelf ? false : undefined}
+                  aria-checked={isSelected}
                   aria-label={label}
                   className="min-h-11 h-auto flex-col gap-2 py-4 font-normal transition-colors duration-150 motion-reduce:transition-none"
                   onClick={() => setSelected(p.id)}
@@ -184,6 +205,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                   {isSelf ? (
                     <span className="text-xs text-muted-foreground">{t('voting.you')}</span>
                   ) : null}
+                  {myVote === p.id ? <VoteMark /> : null}
                 </Button>
               )
             })}
@@ -191,7 +213,14 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
         </CardContent>
         <Separator />
         <CardFooter className="flex-col gap-4 pt-6">
-          {gameState.gameSettings.wagers && !me.hasVoted ? (
+          <p role="status" className="w-full text-center text-sm font-medium text-foreground sm:text-left">
+            {myVote === null
+              ? t('voting.notVoted')
+              : myVote === 'skip'
+                ? t('voting.yourVoteSkip')
+                : t('voting.yourVote', { name: nameOf(myVote) })}
+          </p>
+          {gameState.gameSettings.wagers ? (
             <div className="flex w-full flex-col gap-3 text-center sm:text-left">
               <p id="wager-label" className="text-sm font-semibold text-foreground">
                 {t('wager.title', { balance })}
@@ -226,9 +255,9 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             type="button"
             size="lg"
             className="min-h-11 w-full sm:max-w-xs sm:self-center"
-            disabled={!selected || me.hasVoted}
+            disabled={!selected || upToDate}
             aria-label={
-              me.hasVoted
+              upToDate
                 ? t('voting.confirmAriaVoted')
                 : selected === 'skip'
                   ? t('voting.confirmAriaSkip')
@@ -240,15 +269,28 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             }
             onClick={confirm}
           >
-            {me.hasVoted ? (
+            {upToDate ? (
               <>
                 <Check className="size-4" />
                 {t('voting.voteSubmitted')}
               </>
             ) : (
-              t('voting.confirmVote')
+              t(myVote === null ? 'voting.confirmVote' : 'voting.changeVote')
             )}
           </Button>
+          {myVote !== null ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full sm:max-w-xs sm:self-center"
+              onClick={() => {
+                setSelected(null)
+                send({ type: 'CLEAR_VOTE' })
+              }}
+            >
+              {t('voting.undoVote')}
+            </Button>
+          ) : null}
           <ul className="flex w-full flex-col gap-1.5 text-center text-xs text-muted-foreground sm:text-left">
             {votingPlayers.map((p) => (
               <li key={p.id} className="flex items-center justify-center gap-2 sm:justify-start">

@@ -5,6 +5,7 @@ import FuzzyText from '@/components/FuzzyText'
 import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
 import { Avatar } from '../components/Avatar'
+import { SeerTable } from '../components/SpectatorPick'
 import { Standings } from '../components/Standings'
 import { PairRating } from '../components/PairRating'
 import { RuleWheel } from '../components/RuleWheel'
@@ -241,6 +242,7 @@ export default function Reveal({
         roundPoints={gameState.roundPoints}
         winners={gameState.matchWinners}
       />
+      <SeerTable gameState={gameState} myId={me.id} />
 
       {imposters.length > 0 ? (
         <Card className="border-destructive/40 bg-destructive/5 transition-shadow duration-200 motion-reduce:transition-none">

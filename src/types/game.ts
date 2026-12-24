@@ -169,6 +169,14 @@ export interface GameState {
   phase: Phase
   /** Newest last. */
   modLog?: ModEntry[]
+  /** Spectators' record of spotting the imposter, by player id. */
+  seers?: Record<string, { name: string; right: number; total: number }>
+  /** At reveal: who each spectator suspected. */
+  predictions?: Record<string, string>
+  /** Before reveal: this spectator's own suspect. */
+  myPrediction?: string
+  /** clue_write only: clues already read out this round. */
+  earlierClues?: string[]
   players: Record<string, Player>
   hostId: string
   word: string
@@ -288,6 +296,10 @@ export type ClientMessage =
       /** Takes over the seat that made this code. */
       seatCode?: string
     }
+  /** Spectators only, before anyone is caught. Can be changed. */
+  | { type: 'PREDICT'; targetId: string }
+  /** Take your vote back while voting is open. */
+  | { type: 'CLEAR_VOTE' }
   /** Lobby only. */
   | { type: 'SET_READY'; ready: boolean }
   /** Keeps a ready player from counting as away. */

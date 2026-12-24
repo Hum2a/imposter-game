@@ -20,12 +20,14 @@ import { Label } from '@/components/ui/label'
 import { categoryLabel } from '@/lib/category-label'
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { WheelRule } from '../components/WheelRule'
+import { clueWarning, draftSlot, readClueDraft, saveClueDraft } from '@/lib/clue-draft'
 import { sanitizeClueDraft } from '@/lib/clue-input'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
 
 type GameProps = AuthUserProps & {
   me: Player
+  partyRoomId: string
   isHost: boolean
   send: (msg: ClientMessage) => void
   partyErrorCode?: string | null
@@ -35,6 +37,7 @@ type GameProps = AuthUserProps & {
 export default function Game({
   gameState,
   me,
+  partyRoomId,
   isHost,
   send,
   partyErrorCode,
@@ -42,7 +45,11 @@ export default function Game({
 }: GameProps) {
   const { t } = useTranslation()
   const [now, setNow] = useState(() => Date.now())
-  const [draft, setDraft] = useState('')
+  const slot = draftSlot(partyRoomId, gameState)
+  const [draft, setDraft] = useState(() => readClueDraft(slot))
+  /** Why the last keystroke did not all make it in. */
+  const [dropped, setDropped] = useState<'space' | 'letters' | null>(null)
+  const [editing, setEditing] = useState(false)
   const [tabHidden, setTabHidden] = useState(
     () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
   )
@@ -89,16 +96,26 @@ export default function Game({
   const nextTurnName = nextTurnId
     ? (gameState.players[nextTurnId]?.name ?? nextTurnId)
     : null
+  // In turn order the next player is already writing, so a sent clue stays sent.
+  const locked = submitted && (strictTurnOrder || !editing)
   const emojiOnly = gameState.mutator?.kind === 'emoji'
   const strictClue = gameState.clueStrictWord === true && !emojiOnly
   const setClueDraft = (raw: string) => {
-    setDraft(sanitizeClueDraft(raw, strictClue, emojiOnly))
+    const text = sanitizeClueDraft(raw, strictClue, emojiOnly)
+    const unspaced = raw.replace(/\s/g, '')
+    setDropped(
+      strictClue && text !== unspaced.slice(0, 40) ? 'letters' : raw !== unspaced ? 'space' : null
+    )
+    setDraft(text)
+    saveClueDraft(slot, text)
   }
+  const warning = clueWarning(draft, blind ? '' : word, gameState.earlierClues ?? [])
 
   const submitClue = () => {
-    if (submitted || draft.trim().length < 1) return
+    if (locked || draft.trim().length < 1) return
     onDismissPartyError?.()
     send({ type: 'SUBMIT_CLUE', text: draft })
+    setEditing(false)
   }
 
   const partyErr = (() => {
@@ -276,10 +293,25 @@ export default function Game({
         <CardContent className="flex flex-col gap-4">
           <WheelRule id={gameState.wheelNow} />
           <ClueMutatorRule mutator={gameState.mutator} />
-          {submitted ? (
-            <p className="text-sm font-medium text-primary">
-              {t('game.clueSubmitted', { word: gameState.myClue ?? '…' })}
-            </p>
+          {locked ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm font-medium text-primary" role="status">
+                {t('game.clueSubmitted', { word: gameState.myClue ?? '…' })}
+              </p>
+              {strictTurnOrder ? null : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => {
+                    setClueDraft(gameState.myClue ?? '')
+                    setEditing(true)
+                  }}
+                >
+                  {t('game.changeClue')}
+                </Button>
+              )}
+            </div>
           ) : (
             <>
               <div className="space-y-1.5">
@@ -291,8 +323,9 @@ export default function Game({
                   maxLength={40}
                   placeholder={emojiOnly ? '🍕' : t('game.cluePlaceholder')}
                   autoComplete="off"
-                  disabled={submitted || !myTurn}
+                  disabled={!myTurn}
                   aria-label={t('game.clueLabel')}
+                  aria-describedby="clue-feedback"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault()
@@ -300,11 +333,18 @@ export default function Game({
                     }
                   }}
                 />
+                <p id="clue-feedback" role="status" className="min-h-5 text-sm text-foreground">
+                  {warning
+                    ? t(warning === 'word' ? 'game.warnWord' : 'game.warnRepeat')
+                    : dropped
+                      ? t(dropped === 'letters' ? 'game.droppedLetters' : 'game.droppedSpace')
+                      : null}
+                </p>
               </div>
               <Button
                 type="button"
                 className="min-h-11 w-full sm:self-center sm:max-w-xs"
-                disabled={submitted || !myTurn || draft.trim().length < 1}
+                disabled={!myTurn || draft.trim().length < 1}
                 onClick={submitClue}
               >
                 {t('game.submitClue')}
