@@ -28,7 +28,6 @@ Bee=honey hive buzzing stripes 🍯/Wasp=sting annoying picnic nest 😠 21
 Rabbit=burrow ears carrot hop 🥕/Hamster=wheel cheeks cage tiny 🎡 11
 Elephant=trunk tusks huge memory 🐘/Rhino=horn charging grey armoured 🦏 21
 Penguin=waddle ice tuxedo eggs 🧊/Seal=flippers barking blubber beach 🐟 11
-Crocodile=jaws swamp snapping river 🐊/Alligator=florida swamp jaws snout 🦖 33
 Cow=milk moo grass herd 🥛/Sheep=wool flock bleating lamb 🧶 11
 Butterfly=wings caterpillar colourful flutter 🌸/Moth=lamp wardrobe dusty night 💡 21
 Owl=wise hoot night feathers 🌙/Bat=cave upside vampire wings 🦇 11
@@ -42,7 +41,6 @@ Whale=blubber spout enormous song 🐳/Octopus=tentacles ink suckers eight 🐙 
 # places
 Beach=sand waves towel seagull 🌊/Pool=chlorine lane dive tiles 🤿 11
 Desert=sand cactus camel hot 🌵/Savannah=grassland lions safari dry 🦁 22
-Island=palm shipwreck surrounded tropical 🏝️/Peninsula=coastline jutting land headland 🗺️ 23
 Mountain=peak climb snowy summit 🧗/Hill=slope rolling gentle picnic ⛰️ 31
 Library=books quiet shelves borrow 📚/Bookshop=paperbacks browse till shelves 🛍️ 31
 Cinema=screen popcorn trailers dark 🍿/Theatre=stage curtain actors interval 🎭 21

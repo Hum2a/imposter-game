@@ -206,7 +206,16 @@ export type ClueValidation =
 /** A pack category id, or words the host typed. */
 export type Category = { id: string } | { text: string }
 
-export type NextRoundWords = { word: string; imposterWord: string; category?: Category | null }
+export type NextRoundWords = {
+  word: string
+  imposterWord: string
+  category?: Category | null
+  /** The pack it was rolled from; missing for the host's own words. */
+  packId?: string
+}
+
+export const PAIR_RATINGS = ['easy', 'good', 'hard'] as const
+export type PairRating = (typeof PAIR_RATINGS)[number]
 
 export type VotePlayer = { id: string; isImposter: boolean }
 

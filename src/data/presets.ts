@@ -20,6 +20,7 @@ const classic: GameSettings = {
   matchTarget: 0,
   seriesRounds: 0,
   discussionSeconds: 0,
+  wordLevel: 'any',
   defence: false,
   wheel: false,
 }
@@ -28,6 +29,8 @@ const classic: GameSettings = {
 export const MATCH_TARGETS = [0, 5, 10, 15, 20]
 /** Must match `SERIES_ROUNDS` in server/src/game-rules.ts. */
 export const SERIES_ROUNDS = [0, 3, 5, 7, 10]
+/** Must match `WORD_LEVELS` in server/src/word-packs.ts. */
+export const WORD_LEVELS = ['any', 'easy', 'hard'] as const
 /** Must match `DISCUSSION_SECONDS` in server/src/game-rules.ts. */
 export const DISCUSSION_SECONDS = [0, 30, 60, 90, 120]
 
@@ -53,6 +56,7 @@ export const PRESETS = {
     maxClueRounds: 3,
     voteSeconds: 120,
     rotateHostEachRound: true,
+    wordLevel: 'easy',
   },
   hardcore: {
     ...classic,
@@ -65,6 +69,7 @@ export const PRESETS = {
     finalGuess: false,
     wagers: true,
     matchTarget: 15,
+    wordLevel: 'hard',
   },
 } satisfies Record<string, GameSettings>
 

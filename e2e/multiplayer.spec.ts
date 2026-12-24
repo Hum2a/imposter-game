@@ -232,6 +232,12 @@ test('a discussion, last words that turn the vote, then the wheel', async ({ bro
     await expect(page.getByText(`${accused.name} said “ask about their clue”`)).toBeVisible()
   })
 
+  // Everyone sees the vote on the pair, and can take part.
+  await host.getByRole('button', { name: 'Just right' }).click()
+  await everyone(seats, async (page) => {
+    await expect(page.getByRole('button', { name: 'Just right · 1' })).toBeVisible()
+  })
+
   // The wheel has picked next round's surprise. The host turns it down once.
   const respin = host.getByRole('button', { name: 'Nope, spin again' })
   await respin.click()

@@ -95,6 +95,37 @@ export function getWordPack(packId: string): WordPack {
   return (isValidPackId(packId) && WORD_PACKS[packId]) || WORD_PACKS[DEFAULT_WORD_PACK_ID]!
 }
 
+/** `easy` pairs use well-known words that are not too alike; `hard` is the rest. */
+export const WORD_LEVELS = ['any', 'easy', 'hard'] as const
+export type WordLevel = (typeof WORD_LEVELS)[number]
+/** A pack with fewer pairs than this at a level plays all of them instead. */
+const MIN_AT_LEVEL = 5
+
+export const pairKey = (pair: readonly [string, string]) => pair.join(' / ')
+
+export function pairsAtLevel(pack: WordPack, level: WordLevel): [string, string][] {
+  if (level === 'any') return pack.pairs
+  const chosen = pack.pairs.filter((_, i) => {
+    const { similarity, difficulty } = pack.levels[i]!
+    return (similarity < 3 && difficulty === 1) === (level === 'easy')
+  })
+  return chosen.length >= MIN_AT_LEVEL ? chosen : pack.pairs
+}
+
+/** A pair this room has not played. Once all are used the deck starts again, never with the last one. */
+export function drawPair(
+  pairs: readonly [string, string][],
+  used: readonly string[],
+  random: () => number = Math.random
+): { pair: [string, string]; reshuffled: boolean } | null {
+  const fresh = pairs.filter((p) => !used.includes(pairKey(p)))
+  const reshuffled = fresh.length === 0
+  const again = pairs.filter((p) => pairKey(p) !== used.at(-1))
+  const from = !reshuffled ? fresh : again.length > 0 ? again : pairs
+  const pair = from[Math.floor(random() * from.length)]
+  return pair ? { pair, reshuffled } : null
+}
+
 export function categoryFor(pack: WordPack, crewWord: string): string {
   return pack.categoryByWord[crewWord] ?? 'things'
 }

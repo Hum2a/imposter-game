@@ -380,7 +380,14 @@
     "wheelGuestHint": "The wheel picks a surprise rule for each new round.",
     "seasonTitle": "’Tis the season for {{pack}} words",
     "seasonUse": "Use this pack",
-    "familyFilter": "Family pack: rude words are blocked in clues and custom words."
+    "familyFilter": "Family pack: rude words are blocked in clues and custom words.",
+    "wordLevel": "Word difficulty",
+    "wordLevel_any": "Mixed",
+    "wordLevel_easy": "Easy",
+    "wordLevel_hard": "Tricky",
+    "pairsLeft_one": "{{count}} pair left before repeats",
+    "pairsLeft_other": "{{count}} pairs left before repeats",
+    "pairsNone": "You’ve played them all. Time for repeats."
   },
   "profile": {
     "title": "Profile",
@@ -837,5 +844,12 @@
     "stakesDesc": "Bet points on your vote.",
     "double": "Double trouble",
     "doubleDesc": "Two imposters at the table."
+  },
+  "pairRating": {
+    "title": "How was this pair?",
+    "easy": "Too easy",
+    "good": "Just right",
+    "hard": "Impossible",
+    "note": "Doesn’t change the score. It helps us pick better words."
   }
 }

@@ -3,6 +3,7 @@ import PartySocket from 'partysocket'
 import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
+import { savePairFeedback } from '../lib/pair-feedback'
 import type { Category, ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats } from '../types/game'
 
 const defaultStats = (): RoomStats => ({
@@ -31,6 +32,7 @@ const defaultGameSettings = (): GameSettings => ({
   matchTarget: 0,
   seriesRounds: 0,
   discussionSeconds: 0,
+  wordLevel: 'any',
   defence: false,
   wheel: false,
 })
@@ -73,6 +75,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
     seriesRounds: typeof g.seriesRounds === 'number' ? g.seriesRounds : d.seriesRounds,
     discussionSeconds:
       typeof g.discussionSeconds === 'number' ? g.discussionSeconds : d.discussionSeconds,
+    wordLevel: g.wordLevel === 'easy' || g.wordLevel === 'hard' ? g.wordLevel : d.wordLevel,
     defence: g.defence === true,
     wheel: g.wheel === true,
   }
@@ -142,6 +145,12 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         if (raw.type === 'ROUND_RECEIPT') {
           if (typeof raw.payload === 'string' && typeof raw.signature === 'string') {
             setRoundReceipt({ payload: raw.payload, signature: raw.signature })
+          }
+          return
+        }
+        if (raw.type === 'PAIR_FEEDBACK') {
+          if (typeof raw.payload === 'string' && typeof raw.signature === 'string') {
+            void savePairFeedback({ payload: raw.payload, signature: raw.signature })
           }
           return
         }
