@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import App from './App.tsx'
 import { isDiscordActivity } from './lib/discord-context'
@@ -8,6 +10,10 @@ import { AboutPage } from './screens/site/AboutPage'
 import { HowToPlayPage } from './screens/site/HowToPlayPage'
 import { LandingPage } from './screens/site/LandingPage'
 import { NotFoundPage } from './screens/site/NotFoundPage'
+
+const DailyPage = lazy(() =>
+  import('./screens/site/DailyPage').then((m) => ({ default: m.DailyPage }))
+)
 
 export function Root() {
   const route =
@@ -31,6 +37,13 @@ export function Root() {
       break
     case 'how-to-play':
       page = <HowToPlayPage />
+      break
+    case 'daily':
+      page = (
+        <Suspense fallback={null}>
+          <DailyPage />
+        </Suspense>
+      )
       break
     case 'terms':
       page = <TermsPage />

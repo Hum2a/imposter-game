@@ -12,6 +12,7 @@ test('web home is a landing page unless a room code is in the URL', () => {
   assert.equal(resolveSiteRoute('/play', '', web), 'play')
   assert.equal(resolveSiteRoute('/about/', '', web), 'about')
   assert.equal(resolveSiteRoute('/how-to-play', '', web), 'how-to-play')
+  assert.equal(resolveSiteRoute('/daily', '', web), 'daily')
   assert.equal(resolveSiteRoute('/terms', '', web), 'terms')
   assert.equal(resolveSiteRoute('/privacy', '', web), 'privacy')
   assert.equal(resolveSiteRoute('/nope', '', web), 'not-found')

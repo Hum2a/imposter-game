@@ -463,5 +463,26 @@
     "help": "¿Faltan amigos? Los bots dan pistas, votan y se tiran faroles. Las rondas con bots no cuentan para tus estadísticas.",
     "remove": "Quitar",
     "removeAria": "Quitar a {{name}}"
+  },
+  "daily": {
+    "title": "Impostor diario",
+    "lead": "Tres mesas al día, iguales para todos. Cuatro jugadores comparten palabra. A uno le tocó otra y está disimulando. Encuéntralo.",
+    "streak_one": "Racha de {{count}} día",
+    "streak_other": "Racha de {{count}} días",
+    "table": "Mesa {{current}} de {{total}}",
+    "tableHelp": "¿Qué pista no encaja? Solo tienes un intento.",
+    "right": "¡Lo tienes! {{name}} tenía «{{other}}». Los demás, «{{word}}».",
+    "wrong": "Era {{name}}. Tenía «{{other}}». Los demás, «{{word}}».",
+    "nextTable": "Siguiente mesa",
+    "seeResult": "Ver tu resultado",
+    "result": "Has pillado a {{score}} de {{total}}",
+    "nextIn": "Próximo reto en {{hours}} h {{minutes}} min",
+    "answer": "{{name}} tenía «{{other}}»; los demás, «{{word}}».",
+    "share": "Copiar resultado",
+    "copied": "Copiado. ¡A presumir!",
+    "copyPrompt": "Copia tu resultado",
+    "playFriends": "Jugar con amigos",
+    "newPuzzle": "El reto de hoy ya está listo",
+    "resets": "Un reto nuevo cada día a las 00:00 UTC. Las pistas están en inglés."
   }
 }

@@ -43,6 +43,7 @@ export function LandingPage() {
           </a>
           <nav aria-label={t('site.navLabel')} className="flex flex-wrap items-center gap-3 text-sm">
             <a className="underline-offset-4 hover:underline" href="/play">{t('site.navPlay')}</a>
+            <a className="underline-offset-4 hover:underline" href="/daily">{t('daily.title')}</a>
             <a className="underline-offset-4 hover:underline" href="/how-to-play">{t('site.navHow')}</a>
             <a className="underline-offset-4 hover:underline" href="/about">{t('site.navAbout')}</a>
           </nav>

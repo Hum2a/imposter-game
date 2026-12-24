@@ -682,5 +682,26 @@
     "help": "Short on friends? Bots write clues, vote and bluff. Rounds with bots don’t count toward your stats.",
     "remove": "Remove",
     "removeAria": "Remove {{name}}"
+  },
+  "daily": {
+    "title": "Daily Imposter",
+    "lead": "Three tables a day, the same for everyone. Four players share a word. One got a different word and is bluffing. Find them.",
+    "streak_one": "{{count}} day streak",
+    "streak_other": "{{count}} day streak",
+    "table": "Table {{current}} of {{total}}",
+    "tableHelp": "Whose clue doesn’t fit? You get one pick.",
+    "right": "Got them! {{name}} had “{{other}}”. Everyone else had “{{word}}”.",
+    "wrong": "It was {{name}}. They had “{{other}}”. Everyone else had “{{word}}”.",
+    "nextTable": "Next table",
+    "seeResult": "See your result",
+    "result": "You caught {{score}} of {{total}}",
+    "nextIn": "Next puzzle in {{hours}}h {{minutes}}m",
+    "answer": "{{name}} had “{{other}}”, the rest had “{{word}}”.",
+    "share": "Copy result",
+    "copied": "Copied. Go show off.",
+    "copyPrompt": "Copy your result",
+    "playFriends": "Play with friends",
+    "newPuzzle": "Today’s puzzle is ready",
+    "resets": "A new puzzle every day at 00:00 UTC. The clues are in English."
   }
 }

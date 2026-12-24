@@ -55,7 +55,7 @@ for (const theme of ['light', 'dark'] as const) {
   test.describe(`accessibility (${theme})`, () => {
     test('site pages have no serious/critical violations', async ({ page }) => {
       await openWithTheme(page, theme)
-      for (const path of ['/about', '/how-to-play', '/terms', '/privacy', '/does-not-exist']) {
+      for (const path of ['/about', '/how-to-play', '/daily', '/terms', '/privacy', '/does-not-exist']) {
         await page.goto(path)
         await expect(page.locator('h1').first()).toBeVisible({ timeout: 30_000 })
         await expectNoSeriousViolations(page, `${path} (${theme})`)
