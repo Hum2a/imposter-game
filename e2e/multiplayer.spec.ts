@@ -8,7 +8,7 @@ const NAMES = ['Ada', 'Grace', 'Linus', 'Margaret'] as const
 const expect = baseExpect.configure({ timeout: 20_000 })
 
 // Each test opens three or four browsers, so they take turns instead of running side by side.
-test.describe.configure({ mode: 'default' })
+test.describe.configure({ mode: 'default', timeout: 240_000 })
 
 type Seat = { name: string; page: Page }
 
@@ -28,6 +28,13 @@ async function sit(browser: Browser, roomId: string, name: string): Promise<Seat
 }
 
 const start = (page: Page) => page.getByRole('button', { name: /^Start game/i })
+/** Guests say they are ready, so Start does not stop to ask. */
+const readyUp = async (seats: Seat[]) => {
+  await Promise.all(
+    seats.slice(1).map((s) => s.page.getByRole('button', { name: 'I’m ready' }).click())
+  )
+  await expect(seats[0]!.page.getByText('Everyone’s ready!')).toBeVisible()
+}
 const everyone = (seats: Seat[], check: (page: Page) => Promise<void>) =>
   Promise.all(seats.map((s) => check(s.page)))
 
@@ -60,6 +67,7 @@ test('four browsers play lobby to reveal, rematch and end the game', async ({ br
   const writeSeconds = host.getByLabel(/Seconds to write a clue/i)
   await writeSeconds.fill('120')
   await writeSeconds.blur()
+  await readyUp(seats)
   await start(host).click()
 
   // Exactly one imposter; the crew share a word the imposter does not have.
@@ -142,6 +150,7 @@ test('points, a stake and a match winner on the podium', async ({ browser }) => 
   await host.getByRole('switch', { name: 'Stakes' }).click()
   await host.getByRole('switch', { name: 'Final guess' }).click()
   await expect(seats[1]!.page.getByText('First to 5 points wins the match.')).toBeVisible()
+  await readyUp(seats)
   await start(host).click()
 
   /** The crew catch the imposter; anyone who can stake two points does. */
@@ -201,6 +210,7 @@ test('a discussion, last words that turn the vote, then the wheel', async ({ bro
   await host.getByRole('switch', { name: 'Wheel of rules' }).click()
   await host.getByRole('switch', { name: 'Final guess' }).click()
   await expect(seats[1]!.page.getByText('120 seconds to talk before each vote.')).toBeVisible()
+  await readyUp(seats)
   await start(host).click()
   const secrets = await Promise.all(seats.map((s) => secretOf(s.page)))
   const imposter = seats[secrets.findIndex((s) => s.imposter)]!

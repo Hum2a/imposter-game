@@ -128,7 +128,16 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.getByText('Guest').first()).toBeVisible({ timeout: 30_000 })
         await expectNoSeriousViolations(page, `lobby (${theme})`)
 
+        await page.getByRole('button', { name: 'Table', exact: true }).click()
+        await expect(page.getByRole('button', { name: 'Make host' })).toBeVisible()
+        await expectNoSeriousViolations(page, `table menu (${theme})`)
+        await page.getByRole('button', { name: 'Table', exact: true }).click()
+
+        // The guest never says they are ready, so the host is asked first.
         await page.getByRole('button', { name: /Start game/i }).click()
+        await expect(page.getByRole('alertdialog')).toBeVisible()
+        await expectNoSeriousViolations(page, `start warning (${theme})`)
+        await page.getByRole('button', { name: 'Start anyway' }).click()
         await expect(page.getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
         await expectNoSeriousViolations(page, `clue_write (${theme})`)
 

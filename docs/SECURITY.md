@@ -31,6 +31,15 @@ The room keeps the full assignment in memory. `serializeForViewer` sends each co
 
 This stops a modified client from reading other players' roles off the socket. It does not stop a player from saying their word out loud.
 
+## Host tools and moving a seat
+
+- **Host tools** (`TRANSFER_HOST`, `KICK_PLAYER`, `BAN_PLAYER`, `MUTE_PLAYER`) are checked on the server: only the seated host, only on another person. Each one is added to `modLog`, which the whole table can read.
+- **A ban** holds for a day and survives a restart. It matches the player id and the browser's seat key, so a new guest name in the same browser is still refused. Someone who clears their browser data or uses another device comes back as a new guest: without accounts, a ban cannot do more than that.
+- **Hiding a player** blanks their clues, quick phrases and last words for everyone, including the timeline. Their name, votes and final guess still show.
+- **Moving a seat**: `GET_SEAT_CODE` sends a 16-character code only to the seat's own socket. It works once, for five minutes, and a newer code replaces it. It sits after the `#` in the link, so browsers never send it to a server. Whoever opens the link gets the seat, word included, so treat it like a password.
+- The old device is taken off the table before the new one is seated. Codes are never saved, logged or put in room state.
+- Player ids come from the browser, so `moveSeat` renames only the fields that hold ids.
+
 ## JOIN rate limiting
 
 `ImposterRoom` applies a **sliding-window limit** on `JOIN` messages per WebSocket connection and per claimed `userId`. This slows scripted floods and naive “repeater” spam; it is **not** a substitute for join verification.

@@ -4,7 +4,7 @@ import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
 import { savePairFeedback } from '../lib/pair-feedback'
-import type { Category, ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats } from '../types/game'
+import type { Category, ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats, SeatCode } from '../types/game'
 
 const defaultStats = (): RoomStats => ({
   roundsCompleted: 0,
@@ -81,6 +81,11 @@ function mergeGameSettings(raw: unknown): GameSettings {
   }
 }
 
+/** The server has taken this socket off the table for good. */
+const REMOVED = ['KICKED', 'BANNED', 'SEAT_MOVED']
+
+export type SeatClaim = { ok: true; name: string; avatar: string } | { ok: false }
+
 export type PartyConnectionState = 'idle' | 'connecting' | 'open' | 'closed'
 
 export function useParty(roomId: string | undefined, userId: string | undefined) {
@@ -90,6 +95,8 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
   const [socketOpenNonce, setSocketOpenNonce] = useState(0)
   const [partyErrorCode, setPartyErrorCode] = useState<string | null>(null)
   const [roundReceipt, setRoundReceipt] = useState<RoundReceipt | null>(null)
+  const [seatCode, setSeatCode] = useState<SeatCode | null>(null)
+  const [seatClaim, setSeatClaim] = useState<SeatClaim | null>(null)
 
   const connection: PartyConnectionState =
     roomId && userId ? socketPhase : 'idle'
@@ -140,6 +147,22 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
           const code = typeof raw.code === 'string' ? raw.code : 'UNKNOWN'
           setPartyErrorCode(code)
           console.warn('[party]', raw)
+          // Stay out until the player chooses to come back.
+          if (REMOVED.includes(code)) ws.close()
+          return
+        }
+        if (raw.type === 'SEAT_CODE') {
+          if (typeof raw.code === 'string' && typeof raw.expiresAt === 'number') {
+            setSeatCode({ code: raw.code, expiresAt: raw.expiresAt })
+          }
+          return
+        }
+        if (raw.type === 'SEAT_CLAIMED') {
+          setSeatClaim({ ok: true, name: String(raw.name ?? ''), avatar: String(raw.avatar ?? '') })
+          return
+        }
+        if (raw.type === 'SEAT_CODE_INVALID') {
+          setSeatClaim({ ok: false })
           return
         }
         if (raw.type === 'ROUND_RECEIPT') {
@@ -159,7 +182,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         if (g.phase !== 'reveal') setRoundReceipt(null)
         // Refused sockets still receive table broadcasts; stay refused until seated.
         setPartyErrorCode((prev) =>
-          prev === 'SEAT_TAKEN' && g.viewerId !== userId ? prev : null
+          prev === 'SEAT_TAKEN' && g.viewerId !== userId ? prev : REMOVED.includes(prev ?? '') ? prev : null
         )
 
         const rr = g.revealReason
@@ -252,5 +275,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
     partyErrorCode,
     clearPartyError,
     roundReceipt,
+    seatCode,
+    seatClaim,
   }
 }

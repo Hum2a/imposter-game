@@ -71,6 +71,8 @@ test('two clients join a local party worker and receive opposite roles', { timeo
   const worker: Unstable_DevWorker = await unstable_dev('server/src/index.ts', {
     config: 'wrangler.party.toml',
     ip: '127.0.0.1',
+    // Its own storage: a running `npm run dev:party` uses the same folder on disk.
+    persist: false,
     experimental: { disableExperimentalWarning: true },
     vars: {
       JOIN_VERIFY: 'false',

@@ -109,7 +109,7 @@ export default function ClueReveal({
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-foreground">{p.name}</p>
                       <p className="text-lg font-semibold text-primary">
-                        {clue.length > 0 ? clue : t('clueReveal.noClue')}
+                        {clue || t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
                       </p>
                     </div>
                   </div>

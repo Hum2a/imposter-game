@@ -76,12 +76,15 @@ export async function send(
   await room.onMessage(conn, JSON.stringify(message))
 }
 
+/** Long enough for the server to accept, even for one-letter test ids. */
+export const seatKeyFor = (userId: string) => `seat-key-for-${userId}`.padEnd(24, '-')
+
 export async function join(
   room: Room,
   userId: string,
   name = userId,
   /** The browser's seat secret; the same user keeps the same one. */
-  seatKey: string | undefined = `seat-key-for-${userId}`
+  seatKey: string | undefined = seatKeyFor(userId)
 ): Promise<FakeConnection> {
   const conn = connect(room)
   await send(room, conn, { type: 'JOIN', userId, name, avatar: '', seatKey })
