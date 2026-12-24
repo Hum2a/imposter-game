@@ -1,7 +1,20 @@
 /** Server stores this in `votes` and `Player.votedFor` when the player votes to skip. */
 export const VOTE_SKIP_VALUE = '__SKIP__' as const
 
-export type Phase = 'lobby' | 'clue_write' | 'clue_reveal' | 'voting' | 'final_guess' | 'reveal'
+export type Phase =
+  | 'lobby'
+  | 'clue_write'
+  | 'clue_reveal'
+  | 'discussion'
+  | 'voting'
+  | 'defence'
+  | 'final_guess'
+  | 'reveal'
+
+/** Must match `PHRASES_ABOUT` and `PHRASES` in server/src/game-rules.ts. */
+export const PHRASES_ABOUT = ['suspect', 'trust', 'explain'] as const
+export const PHRASES_PLAIN = ['notMe', 'unsure', 'letsVote'] as const
+export type Phrase = (typeof PHRASES_ABOUT)[number] | (typeof PHRASES_PLAIN)[number]
 
 export interface RoomStats {
   roundsCompleted: number
@@ -50,6 +63,10 @@ export interface GameSettings {
   matchTarget: number
   /** Scored rounds in a series; 0 is no series. */
   seriesRounds: number
+  /** Talk before each vote, in seconds; 0 is off. */
+  discussionSeconds: number
+  /** The accused may defend themself before votes lock. */
+  defence: boolean
 }
 
 export type RoundPoints = { win?: number; vote?: number; guess?: number; wager?: number }
@@ -98,7 +115,7 @@ export interface Player {
 /** One entry in the reveal-only round timeline (server event log). */
 export interface RoundEvent {
   seq: number
-  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'final_guess' | 'reveal'
+  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'defence' | 'final_guess' | 'reveal'
   phase?: Phase
   playerId?: string
   targetId?: string
@@ -184,6 +201,15 @@ export interface GameState {
   /** Your own stake while voting; everyone's at reveal. */
   wagers?: Record<string, number>
   /** Set when the match is over. */
+  /** Deadline of the discussion or the defence. */
+  talkEndsAt?: number | null
+  speakingOrder?: string[]
+  phrases?: { playerId: string; phrase: Phrase; targetId?: string }[]
+  defendantId?: string | null
+  /** Null until the defendant has spoken; empty when they said nothing. */
+  defenceText?: string | null
+  /** The accusation was a tie, settled at random. */
+  voteTied?: boolean
   matchWinners?: Standing[]
   roundsScored?: number
   tally?: Record<string, { wins: number; votes: number }>
@@ -252,7 +278,13 @@ export type ClientMessage =
       wagers?: boolean
       matchTarget?: number
       seriesRounds?: number
+      discussionSeconds?: number
+      defence?: boolean
     }
+  /** Discussion: a ready-made line, some about another player. */
+  | { type: 'SAY'; phrase: Phrase; targetId?: string }
+  /** Defendant only: one statement; empty says nothing. */
+  | { type: 'DEFEND'; text: string }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }
   /** Non-spectator, clue_reveal — increment suspicion on someone else’s clue. */

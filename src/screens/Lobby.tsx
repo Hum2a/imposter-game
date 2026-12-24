@@ -30,7 +30,7 @@ import type { GameSettings, ClientMessage, GameState } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
 import { Standings } from '../components/Standings'
-import { MATCH_TARGETS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
+import { DISCUSSION_SECONDS, MATCH_TARGETS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
 import { loadHostRules, saveHostRules } from '../lib/host-rules'
 
 /** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
@@ -39,6 +39,7 @@ const MAX_BOTS = 5
 
 const RULE_SWITCHES = [
   'finalGuess',
+  'defence',
   'categoryOnly',
   'clueMutators',
   'twoImposters',
@@ -536,6 +537,13 @@ export default function Lobby({
                   {t('match.seriesOf', { rounds: gameState.gameSettings.seriesRounds })}
                 </p>
               ) : null}
+              {gameState.gameSettings.discussionSeconds > 0 ? (
+                <p className="text-xs">
+                  {t('discussion.guestHint', {
+                    seconds: gameState.gameSettings.discussionSeconds,
+                  })}
+                </p>
+              ) : null}
               {RULE_SWITCHES.filter((key) => gameState.gameSettings[key]).map((key) => (
                 <p key={key} className="text-xs">
                   {t(`lobby.${key}GuestHint`)}
@@ -801,10 +809,25 @@ export default function Lobby({
                   />
                 </div>
                 <div className="space-y-1.5">
+                  <Label htmlFor="discussion-seconds">{t('discussion.settingLabel')}</Label>
+                  <select
+                    id="discussion-seconds"
+                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground sm:w-auto"
+                    value={gameState.gameSettings.discussionSeconds}
+                    onChange={(e) => changeRules({ discussionSeconds: Number(e.target.value) })}
+                  >
+                    {DISCUSSION_SECONDS.map((n) => (
+                      <option key={n} value={n}>
+                        {n === 0 ? t('discussion.off') : t('discussion.seconds', { seconds: n })}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
                   <Label htmlFor="match-target">{t('match.targetLabel')}</Label>
                   <select
                     id="match-target"
-                    className="min-h-11 w-full shrink-0 sm:w-auto"
+                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground sm:w-auto"
                     value={
                       gameState.gameSettings.seriesRounds > 0
                         ? `series-${gameState.gameSettings.seriesRounds}`

@@ -19,12 +19,16 @@ const classic: GameSettings = {
   wagers: false,
   matchTarget: 0,
   seriesRounds: 0,
+  discussionSeconds: 0,
+  defence: false,
 }
 
 /** Must match `MATCH_TARGETS` in server/src/game-rules.ts. */
 export const MATCH_TARGETS = [0, 5, 10, 15, 20]
 /** Must match `SERIES_ROUNDS` in server/src/game-rules.ts. */
 export const SERIES_ROUNDS = [0, 3, 5, 7, 10]
+/** Must match `DISCUSSION_SECONDS` in server/src/game-rules.ts. */
+export const DISCUSSION_SECONDS = [0, 30, 60, 90, 120]
 
 /** One-tap rule sets. Names and blurbs are `presets.<id>` and `presets.<id>Desc`. */
 export const PRESETS = {

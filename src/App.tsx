@@ -24,7 +24,9 @@ import { GameAtmosphere } from './components/fun/GameAtmosphere'
 import Lobby from './screens/Lobby'
 import Game from './screens/Game'
 import ClueReveal from './screens/ClueReveal'
+import Discussion from './screens/Discussion'
 import Voting from './screens/Voting'
+import Defence from './screens/Defence'
 import FinalGuess from './screens/FinalGuess'
 import Reveal from './screens/Reveal'
 import type { Phase } from './types/game'
@@ -425,6 +427,17 @@ export default function App() {
         )
       case 'voting':
         return <Voting key={gameState.voteSession} {...props} />
+      case 'discussion':
+        return <Discussion {...props} />
+      case 'defence':
+        return (
+          <Defence
+            key={gameState.voteSession}
+            {...props}
+            partyErrorCode={partyErrorCode}
+            onDismissPartyError={clearPartyError}
+          />
+        )
       case 'final_guess':
         return <FinalGuess {...props} />
       case 'reveal':

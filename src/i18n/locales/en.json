@@ -221,7 +221,12 @@
     "twistNoScore": "Chaos rounds don’t count toward the record.",
     "timelineRevealTwist": "Reveal: chaos round, nobody wins",
     "rolesTitle": "Special roles",
-    "jesterWon": "You voted out the Jester. Jester wins!"
+    "jesterWon": "You voted out the Jester. Jester wins!",
+    "timelinePhaseDiscussion": "Discussion opened",
+    "timelinePhaseDefence": "The accused got their say",
+    "timelineDefence": "{{name}} said “{{text}}”",
+    "timelineNoDefence": "{{name}} said nothing",
+    "voteTied": "The vote was tied, so chance picked who stood accused."
   },
   "lobby": {
     "badge": "Lobby",
@@ -366,7 +371,10 @@
     "clueMutatorsGuestHint": "Clue twists are on. Every clue round has an extra rule.",
     "wagersLabel": "Stakes",
     "wagersHelp": "Players can stake up to three of their points on their vote.",
-    "wagersGuestHint": "Stakes are on. You can bet points on your vote."
+    "wagersGuestHint": "Stakes are on. You can bet points on your vote.",
+    "defenceLabel": "Accused’s last words",
+    "defenceHelp": "Whoever leads the votes gets 15 seconds to plead their case. Then everyone has a moment to change their vote.",
+    "defenceGuestHint": "The accused gets a say before votes lock."
   },
   "profile": {
     "title": "Profile",
@@ -716,5 +724,44 @@
     "playFriends": "Play with friends",
     "newPuzzle": "Today’s puzzle is ready",
     "resets": "A new puzzle every day at 00:00 UTC. The clues are in English."
+  },
+  "discussion": {
+    "settingLabel": "Talk before voting",
+    "off": "Off",
+    "seconds": "{{seconds}} seconds",
+    "guestHint": "{{seconds}} seconds to talk before each vote.",
+    "badge": "Discussion",
+    "yourTurn": "Your turn to talk",
+    "turn": "{{name}} has the floor",
+    "desc": "Everyone gets an equal turn. Nobody is muted, just be nice.",
+    "order": "Speaking order",
+    "phrasesTitle": "No mic? No problem",
+    "phrasesDesc": "Tap a line and everyone sees it.",
+    "about": "Who about?",
+    "outOfPhrases": "That’s all your lines for this one.",
+    "voteNow": "Vote now",
+    "say_suspect": "I suspect {{name}}",
+    "say_trust": "I trust {{name}}",
+    "say_explain": "{{name}}, explain your clue",
+    "say_notMe": "It’s not me!",
+    "say_unsure": "I’m not sure",
+    "say_letsVote": "Let’s vote",
+    "timeLeft": "Time left"
+  },
+  "defence": {
+    "badge": "Last words",
+    "titleYou": "Everyone’s looking at you",
+    "titleOther": "{{name}} stands accused",
+    "descYou": "One line to save yourself. Don’t say your word.",
+    "descOther": "Hear them out. You can still change your vote.",
+    "label": "Your defence",
+    "submit": "Say it",
+    "pass": "Say nothing",
+    "waiting": "Thinking of an excuse…",
+    "silent": "Nothing to say. Interesting.",
+    "rethinkTitle": "Your vote",
+    "rethinkDesc": "Tap someone else to change it, up to three times. A stake moves with your vote.",
+    "error_DEFENCE_WORD": "That gives your word away. Try another line.",
+    "error_DEFENCE_PROFANITY": "Keep it clean. Try another line."
   }
 }

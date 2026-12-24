@@ -6,6 +6,9 @@ const NAMES = ['Ada', 'Grace', 'Linus', 'Margaret'] as const
 // Several full browsers share one machine here, so allow for slow frames.
 const expect = baseExpect.configure({ timeout: 20_000 })
 
+// Each test opens three or four browsers, so they take turns instead of running side by side.
+test.describe.configure({ mode: 'default' })
+
 type Seat = { name: string; page: Page }
 
 async function sit(browser: Browser, roomId: string, name: string): Promise<Seat> {
@@ -175,6 +178,57 @@ test('points, a stake and a match winner on the podium', async ({ browser }) => 
   await host.getByRole('button', { name: 'Return everyone to the lobby' }).click()
   await everyone(seats, async (page) => {
     await expect(page.getByText('Last match')).toBeVisible()
+  })
+  await Promise.all(seats.map((s) => s.page.context().close()))
+})
+
+test('a discussion with phrases, then last words that turn the vote', async ({ browser }) => {
+  const roomId = `e2e-talk-${crypto.randomUUID()}`
+  const seats: Seat[] = [await sit(browser, roomId, NAMES[0])]
+  const host = seats[0]!.page
+  await expect(start(host)).toBeVisible({ timeout: 120_000 })
+  seats.push(...(await Promise.all(NAMES.slice(1, 3).map((n) => sit(browser, roomId, n)))))
+  await expect(host.getByText('Players (3)')).toBeVisible()
+  const writeSeconds = host.getByLabel(/Seconds to write a clue/i)
+  await writeSeconds.fill('120')
+  await writeSeconds.blur()
+  await host.getByLabel('Talk before voting').selectOption('120 seconds')
+  await host.getByRole('switch', { name: 'Accused’s last words' }).click()
+  await host.getByRole('switch', { name: 'Final guess' }).click()
+  await expect(seats[1]!.page.getByText('120 seconds to talk before each vote.')).toBeVisible()
+  await start(host).click()
+  const secrets = await Promise.all(seats.map((s) => secretOf(s.page)))
+  const imposter = seats[secrets.findIndex((s) => s.imposter)]!
+  const [accused, voter] = seats.filter((s) => s !== imposter) as [Seat, Seat]
+  await everyone(seats, writeClue)
+  await host.getByRole('button', { name: 'Call vote', exact: true }).click()
+
+  await everyone(seats, async (page) => {
+    await expect(page.getByRole('list', { name: 'Speaking order' }).getByRole('listitem')).toHaveCount(3)
+  })
+  await voter.page.getByLabel('Who about?').selectOption(imposter.name)
+  await voter.page.getByRole('button', { name: `I suspect ${imposter.name}` }).click()
+  await everyone(seats, async (page) => {
+    await expect(page.getByText(`${voter.name}: I suspect ${imposter.name}`)).toBeVisible()
+  })
+  await accused.page.getByRole('button', { name: 'Vote now' }).click()
+
+  for (const [seat, target] of [
+    [imposter, accused],
+    [voter, accused],
+    [accused, imposter],
+  ] as const) {
+    await seat.page.getByRole('radio', { name: `Select ${target.name} to vote for` }).click()
+    await seat.page.getByRole('button', { name: /^Confirm vote/ }).click()
+  }
+  await accused.page.getByLabel('Your defence').fill('ask about their clue')
+  await accused.page.getByRole('button', { name: 'Say it' }).click()
+  await expect(voter.page.getByText('“ask about their clue”')).toBeVisible()
+  await voter.page.getByRole('radio', { name: imposter.name }).click()
+  await expect(voter.page.getByRole('radio', { name: imposter.name })).toBeChecked()
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('Reveal — crew wins')).toBeVisible()
+    await expect(page.getByText(`${accused.name} said “ask about their clue”`)).toBeVisible()
   })
   await Promise.all(seats.map((s) => s.page.context().close()))
 })
