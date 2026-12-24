@@ -242,7 +242,10 @@
     "roleJesterGuestHint": "Hay un bufón: si lo expulsáis, gana.",
     "roleDecoyLabel": "Rol: Señuelo",
     "roleDecoyHelp": "Alguien sabe la palabra del grupo, pero gana en secreto con el impostor.",
-    "roleDecoyGuestHint": "Hay un señuelo: sabe la palabra, pero está con el impostor."
+    "roleDecoyGuestHint": "Hay un señuelo: sabe la palabra, pero está con el impostor.",
+    "clueMutatorsLabel": "Pistas con truco",
+    "clueMutatorsHelp": "Cada ronda de pistas tiene una regla extra al azar: letra prohibida, primera letra, rima o solo emojis.",
+    "clueMutatorsGuestHint": "Pistas con truco activadas: cada ronda tiene una regla extra."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -414,10 +417,17 @@
     "classic": "Clásico",
     "classicDesc": "El juego normal: hasta cinco rondas de pistas y luego votación.",
     "chaos": "Caos",
-    "chaosDesc": "Rondas sorpresa, dos impostores en mesas grandes, un bufón y un señuelo. No te fíes de nadie.",
+    "chaosDesc": "Rondas sorpresa, pistas con truco, dos impostores en mesas grandes, un bufón y un señuelo. No te fíes de nadie.",
     "family": "Familiar",
     "familyDesc": "Más tiempo y un anfitrión nuevo en cada ronda.",
     "hardcore": "Extremo",
     "hardcoreDesc": "Turnos rápidos, impostor sin palabra y sin última oportunidad."
+  },
+  "mutator": {
+    "banned_letter": "Sin la letra {{value}} en tu pista",
+    "starts_with": "Tu pista debe empezar por {{value}}",
+    "rhyme": "Tu pista debe rimar con «{{value}}»",
+    "emoji": "Solo emojis. ¡Nada de palabras!",
+    "rejected": "Esa pista incumple la regla extra de esta ronda. Prueba con otra."
   }
 }

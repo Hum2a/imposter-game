@@ -83,7 +83,9 @@ export function isCorrectGuess(guess: string, word: string): boolean {
 
 const STRICT_CLUE_LETTERS_ONLY = /^[\p{L}]+$/u
 
-export type ClueValidation = { ok: string } | { err: 'INVALID_CLUE' | 'CLUE_STRICT_REJECTED' }
+export type ClueValidation =
+  | { ok: string }
+  | { err: 'INVALID_CLUE' | 'CLUE_STRICT_REJECTED' | 'CLUE_MUTATOR_REJECTED' }
 
 /** A pack category id, or words the host typed. */
 export type Category = { id: string } | { text: string }
@@ -210,12 +212,57 @@ export function redactSecretsForViewer<P extends SecretPlayer>(
   return { word, imposterWord: '', players: cloned }
 }
 
-export function validateClueText(raw: string, strictLettersOnly: boolean): ClueValidation {
+/** An extra rule for one clue round, shown to everyone before they write. */
+export type ClueMutator =
+  | { kind: 'banned_letter'; value: string }
+  | { kind: 'starts_with'; value: string }
+  | { kind: 'rhyme'; value: string }
+  | { kind: 'emoji' }
+
+const MUTATOR_KINDS = ['banned_letter', 'starts_with', 'rhyme', 'emoji'] as const
+/** Common letters, so a ban bites and a first letter is still easy. */
+const BANNED_LETTERS = 'aeiostrn'
+const FIRST_LETTERS = 'abcdfglmprst'
+const RHYMES = ['light', 'cake', 'ball', 'day', 'tree', 'snow', 'ring', 'boat']
+
+/** Never the same kind twice in a row. */
+export function pickClueMutator(
+  previous: ClueMutator | null,
+  random: () => number = Math.random
+): ClueMutator {
+  const from = <T>(items: ArrayLike<T>) => items[Math.floor(random() * items.length)]!
+  const kind = from(MUTATOR_KINDS.filter((k) => k !== previous?.kind))
+  if (kind === 'emoji') return { kind }
+  const values = { banned_letter: BANNED_LETTERS, starts_with: FIRST_LETTERS, rhyme: RHYMES }
+  return { kind, value: from<string>(values[kind]) }
+}
+
+const EMOJI_ONLY =
+  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\uFE0F|\u200D)+$/u
+const HAS_EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
+
+/** Rhymes cannot be checked reliably, so the table judges those. */
+function followsMutator(clue: string, mutator: ClueMutator): boolean {
+  // Accents do not dodge a rule: é counts as e.
+  const plain = clue.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  if (mutator.kind === 'banned_letter') return !plain.includes(mutator.value)
+  if (mutator.kind === 'starts_with') return plain.startsWith(mutator.value)
+  if (mutator.kind === 'emoji') return EMOJI_ONLY.test(clue) && HAS_EMOJI.test(clue)
+  return true
+}
+
+export function validateClueText(
+  raw: string,
+  strictLettersOnly: boolean,
+  mutator: ClueMutator | null = null
+): ClueValidation {
   const t = raw.trim().slice(0, WORD_MAX_LEN)
   if (t.length < WORD_MIN_LEN || /\s/.test(t)) return { err: 'INVALID_CLUE' }
-  if (strictLettersOnly && !STRICT_CLUE_LETTERS_ONLY.test(t)) {
+  // Emoji rounds skip the letters-only rule on purpose; both could never pass.
+  if (strictLettersOnly && mutator?.kind !== 'emoji' && !STRICT_CLUE_LETTERS_ONLY.test(t)) {
     return { err: 'CLUE_STRICT_REJECTED' }
   }
+  if (mutator && !followsMutator(t, mutator)) return { err: 'CLUE_MUTATOR_REJECTED' }
   return { ok: t }
 }
 

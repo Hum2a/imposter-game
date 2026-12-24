@@ -360,7 +360,10 @@
     "roleJesterGuestHint": "Jester is in play. Vote them out and they win.",
     "roleDecoyLabel": "Role: Decoy",
     "roleDecoyHelp": "One player knows the crew word but secretly wins with the imposter.",
-    "roleDecoyGuestHint": "Decoy is in play. They know the crew word but side with the imposter."
+    "roleDecoyGuestHint": "Decoy is in play. They know the crew word but side with the imposter.",
+    "clueMutatorsLabel": "Clue twists",
+    "clueMutatorsHelp": "Every clue round gets a random extra rule: a banned letter, a first letter, a rhyme or emoji only.",
+    "clueMutatorsGuestHint": "Clue twists are on. Every clue round has an extra rule."
   },
   "profile": {
     "title": "Profile",
@@ -633,10 +636,17 @@
     "classic": "Classic",
     "classicDesc": "The normal game. Up to five clue rounds, then vote.",
     "chaos": "Chaos",
-    "chaosDesc": "Twist rounds, two imposters at big tables, a Jester and a Decoy. Trust nobody.",
+    "chaosDesc": "Twist rounds, clue twists, two imposters at big tables, a Jester and a Decoy. Trust nobody.",
     "family": "Family",
     "familyDesc": "Longer timers and a new host every round.",
     "hardcore": "Hardcore",
     "hardcoreDesc": "Fast turns, no decoy word for the imposter and no last guess."
+  },
+  "mutator": {
+    "banned_letter": "No letter {{value}} in your clue",
+    "starts_with": "Your clue must start with {{value}}",
+    "rhyme": "Your clue must rhyme with “{{value}}”",
+    "emoji": "Emoji only. No words!",
+    "rejected": "That clue breaks this round’s extra rule. Try another."
   }
 }

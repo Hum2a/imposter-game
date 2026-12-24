@@ -1,3 +1,4 @@
+import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, ThumbsDown } from 'lucide-react'
@@ -93,6 +94,7 @@ export default function ClueReveal({
           ) : null}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          <ClueMutatorRule mutator={gameState.mutator} />
           <ul className="flex flex-col gap-3">
             {players.map((p) => {
               const clue = gameState.revealedClues[p.id] ?? ''

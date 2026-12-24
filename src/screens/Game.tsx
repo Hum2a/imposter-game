@@ -18,6 +18,7 @@ import SpotlightCard from '@/components/SpotlightCard'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { categoryLabel } from '@/lib/category-label'
+import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { sanitizeClueDraft } from '@/lib/clue-input'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
@@ -87,9 +88,10 @@ export default function Game({
   const nextTurnName = nextTurnId
     ? (gameState.players[nextTurnId]?.name ?? nextTurnId)
     : null
-  const strictClue = gameState.clueStrictWord === true
+  const emojiOnly = gameState.mutator?.kind === 'emoji'
+  const strictClue = gameState.clueStrictWord === true && !emojiOnly
   const setClueDraft = (raw: string) => {
-    setDraft(sanitizeClueDraft(raw, strictClue))
+    setDraft(sanitizeClueDraft(raw, strictClue, emojiOnly))
   }
 
   const submitClue = () => {
@@ -106,6 +108,8 @@ export default function Game({
         return t('game.invalidClue')
       case 'CLUE_STRICT_REJECTED':
         return t('game.invalidClueStrict')
+      case 'CLUE_MUTATOR_REJECTED':
+        return t('mutator.rejected')
       case 'NOT_YOUR_TURN':
         return t('game.notYourTurn')
       case 'CALL_VOTE_NEEDS_CLUE':
@@ -124,6 +128,7 @@ export default function Game({
           <Badge variant="secondary">{t('game.clueWrite')}</Badge>
           <Badge variant="outline">{t('game.spectator')}</Badge>
         </div>
+        <ClueMutatorRule mutator={gameState.mutator} />
         <Card>
           <CardHeader>
             <CardTitle className="text-xl sm:text-2xl">{t('game.watchingTitle')}</CardTitle>
@@ -267,6 +272,7 @@ export default function Game({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          <ClueMutatorRule mutator={gameState.mutator} />
           {submitted ? (
             <p className="text-sm font-medium text-primary">
               {t('game.clueSubmitted', { word: gameState.myClue ?? '…' })}
@@ -280,7 +286,7 @@ export default function Game({
                   value={draft}
                   onChange={(e) => setClueDraft(e.target.value)}
                   maxLength={40}
-                  placeholder={t('game.cluePlaceholder')}
+                  placeholder={emojiOnly ? '🍕' : t('game.cluePlaceholder')}
                   autoComplete="off"
                   disabled={submitted || !myTurn}
                   aria-label={t('game.clueLabel')}
