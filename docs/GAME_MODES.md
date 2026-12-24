@@ -7,6 +7,7 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Two imposters | `twoImposters` | 7+ players when the round starts | Off |
 | Final guess | `finalGuess` | An imposter is caught | On |
 | Category only | `categoryOnly` | Nothing | Off |
+| Chaos rounds | `chaosRounds` | 3+ players, 3 normal rounds first | Off |
 
 ## Two imposters
 
@@ -32,3 +33,12 @@ Rules as the server plays them. The server decides everything here; the lobby on
 - The crew know the mode is on but do not see the category until the reveal.
 - Pack pairs have a category in `server/src/word-packs.ts`. For their own words the host can type one; without it the imposter is told there is none. A category equal to the crew word is refused.
 - Clues, votes, final guess and winning are unchanged. Works with two imposters, who get the same category.
+
+## Chaos rounds
+
+- Now and then a round is dealt with no imposter, or with everybody as the imposter. Nobody is told until the reveal, and the announced imposter count does not change.
+- **How often:** a one in four chance, only after three normal rounds and at least one finished round in the room. After a twist, three more normal rounds must pass.
+- **No imposter:** everyone has the crew word. Accusing anyone, or a majority skip, ends the round.
+- **Everybody:** all players get the decoy word, or the category. Accusing anyone ends the round. A majority skip goes back to clues as usual. There is no final guess.
+- There is no winner. The room record, match history and signed results are untouched.
+- There are no ranked games. If they are ever added, chaos rounds must be off in them.

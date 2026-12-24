@@ -212,7 +212,14 @@
     "finalGuessMade": "{{name}} guessed “{{guess}}”",
     "finalGuessTimeout": "{{name}} ran out of time to guess",
     "timelinePhaseFinalGuess": "Final guess",
-    "imposterCategory": "Imposter’s category"
+    "imposterCategory": "Imposter’s category",
+    "twistNone": "Twist! There was no imposter",
+    "twistAll": "Twist! You were all imposters",
+    "twistNoneAccused": "{{name}} was innocent. So was everybody else.",
+    "twistNoneSkipped": "You all had the same word, and you kept your cool.",
+    "twistAllDesc": "Nobody had the crew word. You were all bluffing each other.",
+    "twistNoScore": "Chaos rounds don’t count toward the record.",
+    "timelineRevealTwist": "Reveal: chaos round, nobody wins"
   },
   "lobby": {
     "badge": "Lobby",
@@ -339,7 +346,10 @@
     "categoryOnlyHelp": "The imposter gets a category instead of a decoy word. Harder to blend in, harder to catch.",
     "categoryOnlyGuestHint": "Category only is on. The imposter has no word, just a category.",
     "category": "Category for the imposter (optional)",
-    "categoryPlaceholder": "e.g. things in a kitchen"
+    "categoryPlaceholder": "e.g. things in a kitchen",
+    "chaosRoundsLabel": "Chaos rounds",
+    "chaosRoundsHelp": "Once in a while nobody is the imposter, or everybody is. You won’t be told until the reveal. Never in the first three rounds, and they don’t count toward the record.",
+    "chaosRoundsGuestHint": "Chaos rounds are on. Now and then nobody is the imposter, or everybody is."
   },
   "profile": {
     "title": "Profile",
@@ -526,7 +536,7 @@
     "notFoundBody": "No game lives at this address. Head home or jump straight into a lobby.",
     "notFoundHome": "Back home",
     "howToPlayShort": "How to play",
-    "howRule7": "Hosts can mix it up in the lobby. Category only: the imposter gets a category instead of a word. Two imposters: for seven or more players, catch either one to win."
+    "howRule7": "Hosts can mix it up in the lobby. Category only: the imposter gets a category instead of a word. Two imposters: for seven or more players, catch either one to win. Chaos rounds: now and then nobody is the imposter, or everybody is."
   },
   "friends": {
     "title": "Friends",

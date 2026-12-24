@@ -51,6 +51,10 @@ test('four browsers play lobby to reveal, rematch and end the game', async ({ br
   await everyone(seats, async (page) => {
     await expect(page.getByText('Players (4)')).toBeVisible()
   })
+  // Four browsers can be slow; the default 20s clue timer must not end the phase mid-typing.
+  const writeSeconds = host.getByLabel(/Seconds to write a clue/i)
+  await writeSeconds.fill('120')
+  await writeSeconds.blur()
   await start(host).click()
 
   // Exactly one imposter; the crew share a word the imposter does not have.

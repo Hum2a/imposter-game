@@ -12,12 +12,14 @@ import {
   isCorrectGuess,
   WORD_MAX_LEN,
   pickImposters,
+  pickTwist,
   RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
   resolveVoteOutcome,
   validateClueText,
   VOTE_SKIP,
   type Category,
+  type Twist,
   type NextRoundWords,
 } from './game-rules'
 
@@ -48,12 +50,15 @@ interface GameSettings {
   finalGuess: boolean
   /** Imposters are told a category instead of a decoy word. Default off. */
   categoryOnly: boolean
+  /** Now and then nobody, or everybody, is the imposter. Default off. */
+  chaosRounds: boolean
 }
 
 type RevealReason =
   | 'wrong_accusation'
   | 'caught_imposter'
   | 'imposter_stole'
+  | 'twist'
   /** Void rounds: no winner and no stats. */
   | 'imposter_left'
   | 'too_few_players'
@@ -75,6 +80,8 @@ export interface RoundEvent {
   winner?: 'crew' | 'imposter'
   /** `reveal` only: the round was abandoned, nobody won. */
   voided?: boolean
+  /** `reveal` only: a chaos round, nobody won. */
+  twist?: boolean
 }
 
 interface Player {
@@ -96,6 +103,7 @@ interface RoomSnapshot {
   seatKeys: [string, string][]
   voteCalls: [string, number][]
   roundStartPlayers: number
+  normalRounds: number
   roundEvents: RoundEvent[]
   nextCustomPair: NextRoundWords | null
   receipts: [string, RoundReceipt][]
@@ -132,6 +140,8 @@ interface GameState {
   departedName: string | null
   /** Imposters dealt this round. Public: the table knows how many to look for. */
   imposterCount: number
+  /** Chaos round in play. Secret until reveal, so imposterCount stays the normal number. */
+  twist: Twist | null
   /** Who was voted out and is guessing. Public from final_guess on. */
   accusedId: string | null
   guessEndsAt: number | null
@@ -181,6 +191,7 @@ function defaultGameSettings(): GameSettings {
     twoImposters: false,
     finalGuess: true,
     categoryOnly: false,
+    chaosRounds: false,
   }
 }
 
@@ -295,6 +306,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private readonly seatKeys = new Map<string, string>()
   private readonly voteCalls = new Map<string, number>()
   private roundStartPlayers = 0
+  /** Rounds dealt since the last twist. */
+  private normalRounds = 0
   /** Signed result per player id for the round on the reveal screen. */
   private receipts = new Map<string, RoundReceipt>()
   /** Last snapshot body written, to skip writes when nothing changed. */
@@ -343,6 +356,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       seatKeys: [...this.seatKeys],
       voteCalls: [...this.voteCalls],
       roundStartPlayers: this.roundStartPlayers,
+      normalRounds: this.normalRounds,
       roundEvents: this.roundEvents,
       nextCustomPair: this.nextCustomPair,
       receipts: [...this.receipts],
@@ -384,6 +398,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     for (const [id, key] of snap.seatKeys ?? []) this.seatKeys.set(id, key)
     for (const [id, calls] of snap.voteCalls ?? []) this.voteCalls.set(id, calls)
     this.roundStartPlayers = snap.roundStartPlayers ?? 0
+    this.normalRounds = snap.normalRounds ?? 0
     this.roundEvents = snap.roundEvents ?? []
     this.nextCustomPair = snap.nextCustomPair ?? null
     this.receipts = new Map(snap.receipts ?? [])
@@ -459,6 +474,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       currentTurnId: null,
       departedName: null,
       imposterCount: 1,
+      twist: null,
       accusedId: null,
       guessEndsAt: null,
       finalGuess: null,
@@ -707,6 +723,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       ...this.state,
       word: secrets.word,
       imposterWord: secrets.imposterWord,
+      twist: this.state.phase === 'reveal' ? this.state.twist : null,
       category:
         this.state.phase === 'reveal' || (viewerId && secrets.players[viewerId]?.isImposter)
           ? this.state.category
@@ -933,6 +950,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           twoImposters?: boolean
           finalGuess?: boolean
           categoryOnly?: boolean
+          chaosRounds?: boolean
         }
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           if (typeof settings.writeSeconds === 'number' && Number.isFinite(settings.writeSeconds)) {
@@ -973,6 +991,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           if (typeof settings.categoryOnly === 'boolean') {
             this.state.gameSettings.categoryOnly = settings.categoryOnly
+          }
+          if (typeof settings.chaosRounds === 'boolean') {
+            this.state.gameSettings.chaosRounds = settings.chaosRounds
           }
           this.broadcast()
         }
@@ -1157,7 +1178,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.finishRound('crew', 'caught_imposter')
       return true
     }
-    if (!active.some((p) => p.isImposter)) {
+    if (this.state.twist !== 'no_imposter' && !active.some((p) => p.isImposter)) {
       this.voidRound('imposter_left', leaving.name)
       return true
     }
@@ -1333,15 +1354,17 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     const pick = pairs[Math.floor(Math.random() * pairs.length)]!
     const [word, imposterWord] = pick
+    this.dealRoles(ids)
+    this.dealWords(word, imposterWord, { id: categoryFor(pack, word) })
+  }
+
+  private dealRoles(ids: string[]) {
     this.state.imposterCount = imposterCountFor(ids.length, this.state.gameSettings.twoImposters)
     const imposters = pickImposters(ids, this.state.imposterCount)
-
-    for (const id of Object.keys(this.state.players)) {
-      const p = this.state.players[id]
-      if (!p || p.isSpectator) continue
-      p.isImposter = imposters.has(id)
+    for (const id of ids) {
+      this.state.players[id]!.isImposter =
+        this.state.twist === null ? imposters.has(id) : this.state.twist === 'all_imposters'
     }
-    this.dealWords(word, imposterWord, { id: categoryFor(pack, word) })
   }
 
   /** In category-only rounds the decoy is dropped, so it cannot leak. */
@@ -1364,8 +1387,6 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.clearClueScheduling()
     this.clearGuess()
 
-    this.state.imposterCount = imposterCountFor(ids.length, this.state.gameSettings.twoImposters)
-    const imposters = pickImposters(ids, this.state.imposterCount)
     let word: string
     let imposterWord: string
     let category: Category | null
@@ -1387,10 +1408,17 @@ export class ImposterRoom extends Server<PartyEnv> {
     for (const id of ids) {
       const p = this.state.players[id]
       if (!p) continue
-      p.isImposter = imposters.has(id)
       p.hasVoted = false
       p.votedFor = null
     }
+    this.state.twist = pickTwist({
+      enabled: this.state.gameSettings.chaosRounds,
+      players: ids.length,
+      normalRounds: this.normalRounds,
+      roundsCompleted: this.state.stats.roundsCompleted,
+    })
+    this.normalRounds = this.state.twist ? 0 : this.normalRounds + 1
+    this.dealRoles(ids)
 
     this.dealWords(word, imposterWord, category)
     this.state.votes = {}
@@ -1451,6 +1479,12 @@ export class ImposterRoom extends Server<PartyEnv> {
       return
     }
 
+    const accusedId = outcome.kind === 'accused' ? outcome.targetId : null
+    if (this.state.twist === 'no_imposter' || (this.state.twist && accusedId)) {
+      this.finishTwist(accusedId)
+      return
+    }
+
     if (outcome.kind === 'skip_majority' || outcome.kind === 'no_accusation') {
       this.enterClueWriteAfterSkip()
       this.broadcast()
@@ -1460,6 +1494,16 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (!outcome.wasImposter) this.finishRound('imposter', 'wrong_accusation')
     else if (this.state.gameSettings.finalGuess) this.enterFinalGuess(outcome.targetId)
     else this.finishRound('crew', 'caught_imposter')
+  }
+
+  /** Chaos rounds have no fair winner, so they never touch the record. */
+  private finishTwist(accusedId: string | null) {
+    this.state.accusedId = accusedId
+    this.state.winner = null
+    this.state.revealReason = 'twist'
+    this.state.phase = 'reveal'
+    this.logEvent({ kind: 'reveal', twist: true })
+    this.broadcast()
   }
 
   private enterFinalGuess(accusedId: string) {
@@ -1618,6 +1662,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.word = ''
     this.state.imposterWord = ''
     this.state.category = null
+    this.state.twist = null
     this.state.votes = {}
     this.state.winner = null
     this.state.clueEndsAt = null

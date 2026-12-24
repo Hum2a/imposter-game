@@ -39,7 +39,9 @@ function checkRoom(room: Room) {
   if (s.phase !== 'lobby') assert.ok(active.length > 0, 'a round has players')
   if (['clue_write', 'clue_reveal', 'voting', 'final_guess'].includes(s.phase)) {
     const imposters = active.filter((p) => p.isImposter).length
-    assert.ok(imposters >= 1 && imposters <= s.imposterCount, 'imposters match the deal')
+    if (s.twist === 'no_imposter') assert.equal(imposters, 0)
+    else if (s.twist === 'all_imposters') assert.equal(imposters, active.length)
+    else assert.ok(imposters >= 1 && imposters <= s.imposterCount, 'imposters match the deal')
   }
   assert.equal(s.clueEndsAt !== null, s.phase === 'clue_write', 'clue deadline matches phase')
   assert.equal(s.voteEndsAt !== null, s.phase === 'voting', 'vote deadline matches phase')
@@ -55,6 +57,7 @@ function checkView(room: Room, conn: FakeConnection, from: number) {
     if (!v.phase || v.phase === 'reveal') continue
     // The host may preview the pair they typed, in the lobby only.
     if (v.phase === 'lobby') continue
+    assert.equal(v.twist, null, 'the twist leaked')
     const me = v.viewerId ? v.players[v.viewerId] : undefined
     const role = !me || me.isSpectator ? 'none' : me.isImposter ? 'imposter' : 'crew'
     if (role !== 'imposter') assert.equal(v.category, null, `${role} saw the category`)
@@ -75,6 +78,16 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
     t.mock.method(Math, 'random', random)
     const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!
     const room = makeRoom()
+    const randomSettings = () => ({
+      type: 'SET_GAME_SETTINGS',
+      strictTurnOrder: random() < 0.5,
+      rotateHostEachRound: random() < 0.5,
+      twoImposters: random() < 0.8,
+      finalGuess: random() < 0.7,
+      categoryOnly: random() < 0.4,
+      chaosRounds: random() < 0.8,
+      maxClueRounds: pick([1, 2, 5]),
+    })
     const conns = new Map<string, FakeConnection>()
     const seen = new Map<FakeConnection, number>()
     const log: string[] = []
@@ -82,17 +95,25 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       for (const id of IDS.slice(0, 3)) conns.set(id, await join(room, id))
       // Half the tables start full, big enough for two imposters.
       if (seed % 2) for (const id of IDS.slice(3)) conns.set(id, await join(room, id))
+      // Half the tables have history, so chaos rounds are allowed.
+      if (seed % 4 < 2) {
+        room.normalRounds = 3
+        Object.assign(room.state.stats, { roundsCompleted: 1, crewWins: 1 })
+      }
       for (let step = 0; step < STEPS; step++) {
-        const id = pick(IDS)
-        const conn = conns.get(id)
         const roll = random()
+        // Joins need an empty seat; everything else mostly comes from someone seated.
+        const joining = roll > 0.93 && roll <= 0.95
+        const id = joining || conns.size === 0 || random() < 0.1 ? pick(IDS) : pick([...conns.keys()])
+        const conn = conns.get(id)
         // Bias towards the host so games start and move on.
-        const actor = random() < 0.3 ? (conns.get(room.state.hostId) ?? conn) : conn
+        const lead = room.state.phase === 'final_guess' ? room.state.accusedId : room.state.hostId
+        const actor = random() < 0.3 ? (conns.get(lead) ?? conn) : conn
         let move: Record<string, unknown> | string
-        if (roll > 0.97) move = 'leave'
-        else if (roll > 0.93) move = 'wait'
-        else if (roll > 0.88) move = 'join'
-        else if (roll > 0.3) {
+        if (roll > 0.985) move = 'leave'
+        else if (roll > 0.95) move = 'wait'
+        else if (joining) move = 'join'
+        else if (roll > 0.2) {
           // Mostly moves that fit the phase, so games really finish.
           const vote = { type: 'CAST_VOTE', targetId: pick(IDS) }
           move = pick<Record<string, unknown>>(
@@ -123,15 +144,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
             { type: 'BUMP_SUSPICION', targetId: pick(IDS) },
             { type: 'SUBMIT_GUESS', text: 'nope' },
             ...(random() < 0.15 ? [{ type: 'END_GAME' }, { type: 'BACK_TO_LOBBY' }] : []),
-            {
-              type: 'SET_GAME_SETTINGS',
-              strictTurnOrder: random() < 0.5,
-              rotateHostEachRound: random() < 0.5,
-              twoImposters: random() < 0.8,
-              finalGuess: random() < 0.7,
-              categoryOnly: random() < 0.4,
-              maxClueRounds: pick([1, 2, 5]),
-            },
+            randomSettings(),
           ])
         }
         log.push(`${id} ${JSON.stringify(move)}`)
@@ -143,6 +156,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         } else if (move === 'wait') t.mock.timers.tick(pick([5_000, 25_000, 46_000, 100_000]))
         else if (actor) {
           if (move.type === 'START_GAME') {
+            await send(room, actor, randomSettings())
             // Known words, so a leak is a plain text match.
             await send(room, actor, { type: 'SET_NEXT_WORDS', word: CREW, imposterWord: IMPOSTER })
           }
@@ -154,6 +168,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           seen.set(c, c.sent.length)
         }
         reached.add(room.state.phase)
+        if (room.state.phase === 'reveal' && room.state.twist) reached.add(room.state.twist)
         if (room.state.phase !== 'lobby') reached.add(`imposters:${room.state.imposterCount}`)
         if (room.state.phase === 'reveal') reached.add(`reveal:${room.state.revealReason}`)
       }
@@ -180,6 +195,8 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'reveal:too_few_players',
       'imposters:1',
       'imposters:2',
+      'no_imposter',
+      'all_imposters',
     ]) {
       assert.ok(reached.has(state), `random play never reached ${state}`)
     }

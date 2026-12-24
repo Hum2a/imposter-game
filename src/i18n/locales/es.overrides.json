@@ -165,7 +165,14 @@
     "finalGuessMade": "{{name}} dijo «{{guess}}»",
     "finalGuessTimeout": "A {{name}} se le acabó el tiempo",
     "timelinePhaseFinalGuess": "Última oportunidad",
-    "imposterCategory": "Categoría del impostor"
+    "imposterCategory": "Categoría del impostor",
+    "twistNone": "¡Sorpresa! No había impostor",
+    "twistAll": "¡Sorpresa! Todos erais impostores",
+    "twistNoneAccused": "{{name}} era inocente. Como todos los demás.",
+    "twistNoneSkipped": "Todos teníais la misma palabra y mantuvisteis la calma.",
+    "twistAllDesc": "Nadie tenía la palabra del grupo. Os estabais engañando unos a otros.",
+    "twistNoScore": "Las rondas de caos no cuentan para el marcador.",
+    "timelineRevealTwist": "Final: ronda de caos, nadie gana"
   },
   "lobby": {
     "badge": "Lobby",
@@ -221,7 +228,10 @@
     "categoryOnlyHelp": "El impostor recibe una categoría en vez de una palabra falsa. Cuesta más disimular y también pillarlo.",
     "categoryOnlyGuestHint": "Solo categoría activado: el impostor no tiene palabra, solo una categoría.",
     "category": "Categoría para el impostor (opcional)",
-    "categoryPlaceholder": "p. ej. cosas de cocina"
+    "categoryPlaceholder": "p. ej. cosas de cocina",
+    "chaosRoundsLabel": "Rondas de caos",
+    "chaosRoundsHelp": "De vez en cuando nadie es el impostor, o lo son todos. No lo sabréis hasta el final. Nunca en las tres primeras rondas, y no cuentan para el marcador.",
+    "chaosRoundsGuestHint": "Rondas de caos activadas: a veces nadie es el impostor, o lo son todos."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -357,7 +367,7 @@
   },
   "site": {
     "howRule5": "Si el voto cae en la persona equivocada, gana el impostor. Si lo pilla, tiene un intento con tiempo para adivinar la palabra del grupo: si acierta, roba la victoria; si falla, gana el grupo.",
-    "howRule7": "El anfitrión puede cambiar las reglas en la sala. Solo categoría: el impostor recibe una categoría en vez de una palabra. Dos impostores: con siete jugadores o más, basta con pillar a uno."
+    "howRule7": "El anfitrión puede cambiar las reglas en la sala. Solo categoría: el impostor recibe una categoría en vez de una palabra. Dos impostores: con siete jugadores o más, basta con pillar a uno. Rondas de caos: a veces nadie es el impostor, o lo son todos."
   },
   "categories": {
     "food": "Comida",

@@ -22,6 +22,7 @@ const defaultGameSettings = (): GameSettings => ({
   twoImposters: false,
   finalGuess: true,
   categoryOnly: false,
+  chaosRounds: false,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -37,6 +38,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
   const ti = g.twoImposters
   const fg = g.finalGuess
   const co = g.categoryOnly
+  const cr = g.chaosRounds
   return {
     writeSeconds:
       typeof ws === 'number' && Number.isFinite(ws) ? Math.min(120, Math.max(10, Math.round(ws))) : d.writeSeconds,
@@ -51,6 +53,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
     twoImposters: typeof ti === 'boolean' ? ti : d.twoImposters,
     finalGuess: typeof fg === 'boolean' ? fg : d.finalGuess,
     categoryOnly: typeof co === 'boolean' ? co : d.categoryOnly,
+    chaosRounds: typeof cr === 'boolean' ? cr : d.chaosRounds,
   }
 }
 
@@ -134,6 +137,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
           rr === 'wrong_accusation' ||
           rr === 'caught_imposter' ||
           rr === 'imposter_stole' ||
+          rr === 'twist' ||
           rr === 'imposter_left' ||
           rr === 'too_few_players'
             ? rr

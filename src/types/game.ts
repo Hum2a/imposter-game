@@ -37,6 +37,8 @@ export interface GameSettings {
   finalGuess: boolean
   /** Imposters are told a category instead of a decoy word. Default off. */
   categoryOnly: boolean
+  /** Now and then nobody, or everybody, is the imposter. Default off. */
+  chaosRounds: boolean
 }
 
 /** A pack category id (`categories.*`), or words the host typed. */
@@ -49,6 +51,7 @@ export type RevealReason =
   | 'wrong_accusation'
   | 'caught_imposter'
   | 'imposter_stole'
+  | 'twist'
   | 'imposter_left'
   | 'too_few_players'
   | null
@@ -78,6 +81,8 @@ export interface RoundEvent {
   winner?: 'crew' | 'imposter'
   /** `reveal` only: the round was abandoned, nobody won. */
   voided?: boolean
+  /** `reveal` only: a chaos round, nobody won. */
+  twist?: boolean
 }
 
 export interface GameState {
@@ -144,6 +149,8 @@ export interface GameState {
   viewerId?: string | null
   /** Imposters dealt this round (1 or 2). Who they are stays secret until reveal. */
   imposterCount?: number
+  /** Reveal only: this was a chaos round. */
+  twist?: 'no_imposter' | 'all_imposters' | null
   /** The caught imposter who is guessing (final_guess on). */
   accusedId?: string | null
   guessEndsAt?: number | null
@@ -193,6 +200,7 @@ export type ClientMessage =
       twoImposters?: boolean
       finalGuess?: boolean
       categoryOnly?: boolean
+      chaosRounds?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

@@ -35,6 +35,7 @@ const RULE_SWITCHES = [
   'finalGuess',
   'categoryOnly',
   'twoImposters',
+  'chaosRounds',
   'strictTurnOrder',
   'newWordPairEachClueCycle',
   'rotateHostEachRound',
