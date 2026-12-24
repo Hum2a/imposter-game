@@ -107,7 +107,9 @@
     "nextUp": "Next up: {{name}}",
     "notYourTurn": "Not your turn yet — clues are written one player at a time.",
     "callVoteNeedsClue": "Write your own clue before you call a vote.",
-    "callVoteLimit": "You have called two votes this round. Let someone else point the finger."
+    "callVoteLimit": "You have called two votes this round. Let someone else point the finger.",
+    "twoImpostersCrew": "There are two imposters. Catching either one wins it.",
+    "twoImpostersImposter": "There’s another imposter out there with your word. Good luck spotting them."
   },
   "clueReveal": {
     "badge": "Clues revealed",
@@ -153,7 +155,8 @@
     "confirmAriaSelect": "Confirm vote — select a player first",
     "confirmAriaFor": "Confirm vote for {{name}}",
     "timeLeft": "Time left to vote",
-    "timeExpired": "Time’s up — anyone who didn’t vote is counted as skip"
+    "timeExpired": "Time’s up — anyone who didn’t vote is counted as skip",
+    "whoImposterTwo": "Who is one of the imposters?"
   },
   "reveal": {
     "spectatorNote": "You joined as a spectator this round — you’ll play normally after the next lobby or round start.",
@@ -199,7 +202,8 @@
     "timelineRevealImposter": "Reveal — imposter wins",
     "imposterLeft": "{{name}} was the imposter and fled the table. Nobody wins",
     "tooFewPlayers": "{{name}} left and the table is too small. Nobody wins",
-    "timelineRevealVoid": "Round abandoned, nobody wins"
+    "timelineRevealVoid": "Round abandoned, nobody wins",
+    "imposterCardTitleMany": "The imposters"
   },
   "lobby": {
     "badge": "Lobby",
@@ -313,7 +317,11 @@
     "savedListsDeleteErr": "Could not delete the list.",
     "strictTurnOrderLabel": "Turn order",
     "strictTurnOrderHelp": "One player at a time writes a clue, in a fixed order, with the clue timer per turn. Timeouts record a skipped clue. Off means everyone writes at once.",
-    "strictTurnOrderGuestHint": "The host turned on turn order — clues are written one player at a time."
+    "strictTurnOrderGuestHint": "The host turned on turn order — clues are written one player at a time.",
+    "twoImpostersLabel": "Two imposters",
+    "twoImpostersHelp": "With seven or more players, two imposters share a decoy word but don’t know about each other. Catch either one to win.",
+    "twoImpostersTooSmall": "You have {{count}} now, so you’d play with one.",
+    "twoImpostersGuestHint": "Two imposters are on for tables of seven or more. Catch either one to win."
   },
   "profile": {
     "title": "Profile",

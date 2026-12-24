@@ -27,6 +27,7 @@ import { FriendsPanel } from '@/components/FriendsPanel'
 import { parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { cn } from '@/lib/utils'
 import type { ClientMessage, GameState } from '../types/game'
+import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 
 type LobbyProps = {
   gameState: GameState
@@ -451,6 +452,9 @@ export default function Lobby({
               {gameState.gameSettings.strictTurnOrder ? (
                 <p className="text-xs">{t('lobby.strictTurnOrderGuestHint')}</p>
               ) : null}
+              {gameState.gameSettings.twoImposters ? (
+                <p className="text-xs">{t('lobby.twoImpostersGuestHint')}</p>
+              ) : null}
             </div>
           ) : null}
           {isHost ? (
@@ -769,6 +773,40 @@ export default function Lobby({
                     send({ type: 'SET_GAME_SETTINGS', strictTurnOrder: next })
                   }}
                   aria-describedby="lobby-setting-turn-order-desc"
+                  className="mt-0.5"
+                />
+              </div>
+              <div
+                className={cn(
+                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
+                  'hover:border-primary/25 hover:bg-muted/20'
+                )}
+              >
+                <div className="min-w-0 flex-1 space-y-1 pr-1">
+                  <Label
+                    htmlFor="lobby-setting-two-imposters"
+                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
+                  >
+                    {t('lobby.twoImpostersLabel')}
+                  </Label>
+                  <p
+                    id="lobby-setting-two-imposters-desc"
+                    className="text-xs leading-relaxed text-muted-foreground"
+                  >
+                    {t('lobby.twoImpostersHelp')}
+                    {players.length < TWO_IMPOSTER_MIN_PLAYERS
+                      ? ` ${t('lobby.twoImpostersTooSmall', { count: players.length })}`
+                      : ''}
+                  </p>
+                </div>
+                <Switch
+                  id="lobby-setting-two-imposters"
+                  checked={gameState.gameSettings.twoImposters}
+                  onCheckedChange={(next) => {
+                    onDismissPartyError?.()
+                    send({ type: 'SET_GAME_SETTINGS', twoImposters: next })
+                  }}
+                  aria-describedby="lobby-setting-two-imposters-desc"
                   className="mt-0.5"
                 />
               </div>

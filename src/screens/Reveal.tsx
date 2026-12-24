@@ -77,7 +77,7 @@ export default function Reveal({
   const { t } = useTranslation()
   const me = gameState.players[auth.user.id]
   const isSpectator = me?.isSpectator === true
-  const imposter = Object.values(gameState.players).find((p) => p.isImposter)
+  const imposters = Object.values(gameState.players).filter((p) => p.isImposter)
 
   useEffect(() => {
     // Abandoned rounds have no winner and do not count.
@@ -85,7 +85,7 @@ export default function Reveal({
     if (gameState.signedResults && !roundReceipt) return
     const activePlayers = Object.values(gameState.players).filter((p) => !p.isSpectator)
     const playerCount = activePlayers.length
-    const imposterPlayer = activePlayers.find((p) => p.isImposter)
+    const imposterPlayers = activePlayers.filter((p) => p.isImposter)
     const voteWasSkip = me.votedFor === VOTE_SKIP_VALUE
     const votedTargetName =
       me.votedFor && me.votedFor !== VOTE_SKIP_VALUE
@@ -106,8 +106,13 @@ export default function Reveal({
       maxClueRounds: gameState.gameSettings.maxClueRounds,
       writeSeconds: gameState.gameSettings.writeSeconds,
       voteWasSkip,
-      imposterPlayerId: imposterPlayer?.id ?? null,
-      imposterDisplayName: imposterPlayer?.name?.trim().slice(0, 80) ?? null,
+      imposterPlayerId: imposterPlayers[0]?.id ?? null,
+      imposterDisplayName: 
+        imposterPlayers
+          .map((p) => p.name)
+          .join(' & ')
+          .trim()
+          .slice(0, 80) || null,
       votedTargetName,
       roomCrewWins: gameState.stats.crewWins,
       roomImposterWins: gameState.stats.imposterWins,
@@ -167,23 +172,27 @@ export default function Reveal({
         </CardHeader>
       </Card>
 
-      {imposter ? (
+      {imposters.length > 0 ? (
         <Card className="border-destructive/40 bg-destructive/5 transition-shadow duration-200 motion-reduce:transition-none">
           <CardHeader>
-            <CardTitle className="text-lg text-destructive">{t('reveal.imposterCardTitle')}</CardTitle>
+            <CardTitle className="text-lg text-destructive">
+              {t(imposters.length > 1 ? 'reveal.imposterCardTitleMany' : 'reveal.imposterCardTitle')}
+            </CardTitle>
             <CardDescription>{t('reveal.imposterCardDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-3 pb-8">
-            <Avatar
-              user={{
-                id: imposter.id,
-                name: imposter.name,
-                avatar: imposter.avatar,
-              }}
-              size={80}
-              className="border-2 border-destructive/40"
-            />
-            <p className="text-2xl font-semibold text-foreground">{imposter.name}</p>
+            <ul className="flex flex-wrap justify-center gap-8">
+              {imposters.map((p) => (
+                <li key={p.id} className="flex flex-col items-center gap-3">
+                  <Avatar
+                    user={{ id: p.id, name: p.name, avatar: p.avatar }}
+                    size={80}
+                    className="border-2 border-destructive/40"
+                  />
+                  <p className="text-2xl font-semibold text-foreground">{p.name}</p>
+                </li>
+              ))}
+            </ul>
             <PlaygroundFrame id="suspect-card-reveal" />
           </CardContent>
         </Card>
