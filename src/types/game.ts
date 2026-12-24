@@ -42,7 +42,14 @@ export interface GameSettings {
   roleDetective: boolean
   roleJester: boolean
   roleDecoy: boolean
+  /** A random extra rule for every clue round. Default off. */
+  clueMutators: boolean
 }
+
+/** An extra rule for one clue round. */
+export type ClueMutator =
+  | { kind: 'banned_letter' | 'starts_with' | 'rhyme'; value: string }
+  | { kind: 'emoji' }
 
 /** Special crew seats (rules in docs/GAME_MODES.md). */
 export type Role = 'detective' | 'jester' | 'decoy'
@@ -160,6 +167,8 @@ export interface GameState {
   imposterCount?: number
   /** Reveal only: this was a chaos round. */
   twist?: 'no_imposter' | 'all_imposters' | null
+  /** Extra rule for this clue round. */
+  mutator?: ClueMutator | null
   /** Detective only until reveal: someone who is not an imposter. */
   innocentId?: string | null
   /** The caught imposter who is guessing (final_guess on). */
@@ -215,6 +224,7 @@ export type ClientMessage =
       roleDetective?: boolean
       roleJester?: boolean
       roleDecoy?: boolean
+      clueMutators?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

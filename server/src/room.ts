@@ -13,6 +13,7 @@ import {
   WORD_MAX_LEN,
   pickImposters,
   pickTwist,
+  pickClueMutator,
   dealSpecialRoles,
   RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
@@ -21,6 +22,7 @@ import {
   VOTE_SKIP,
   type Category,
   type Twist,
+  type ClueMutator,
   type Role,
   type NextRoundWords,
 } from './game-rules'
@@ -57,6 +59,8 @@ interface GameSettings {
   roleDetective: boolean
   roleJester: boolean
   roleDecoy: boolean
+  /** A random extra rule for every clue round. Default off. */
+  clueMutators: boolean
 }
 
 type RevealReason =
@@ -150,6 +154,8 @@ interface GameState {
   imposterCount: number
   /** Chaos round in play. Secret until reveal, so imposterCount stays the normal number. */
   twist: Twist | null
+  /** Extra rule for this clue round. Public. */
+  mutator: ClueMutator | null
   /** Someone the detective knows is not an imposter. Sent only to the detective before reveal. */
   innocentId: string | null
   /** Who was voted out and is guessing. Public from final_guess on. */
@@ -201,6 +207,7 @@ const BOOLEAN_SETTINGS = [
   'roleDetective',
   'roleJester',
   'roleDecoy',
+  'clueMutators',
 ] as const satisfies readonly (keyof GameSettings)[]
 
 function defaultGameSettings(): GameSettings {
@@ -218,6 +225,7 @@ function defaultGameSettings(): GameSettings {
     roleDetective: false,
     roleJester: false,
     roleDecoy: false,
+    clueMutators: false,
   }
 }
 
@@ -501,6 +509,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       departedName: null,
       imposterCount: 1,
       twist: null,
+      mutator: null,
       innocentId: null,
       accusedId: null,
       guessEndsAt: null,
@@ -536,6 +545,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.privateClues = {}
     this.state.revealedClues = {}
     this.state.phase = 'clue_write'
+    this.state.mutator = this.state.gameSettings.clueMutators
+      ? pickClueMutator(this.state.mutator ?? null)
+      : null
     if (this.state.gameSettings.strictTurnOrder) {
       this.state.turnOrder = clueTurnOrder(this.state.players)
       this.state.currentTurnId = nextClueTurnId(
@@ -1009,7 +1021,11 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (this.state.phase !== 'clue_write') break
         const player = this.state.players[uid]
         if (!player || player.isSpectator) break
-        const validated = validateClueText(msg.text, strictClueWordEnabled(this.env))
+        const validated = validateClueText(
+          msg.text,
+          strictClueWordEnabled(this.env),
+          this.state.mutator
+        )
         if ('err' in validated) {
           sender.send(JSON.stringify({ type: 'ERROR', code: validated.err }))
           break
@@ -1692,6 +1708,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.imposterWord = ''
     this.state.category = null
     this.state.twist = null
+    this.state.mutator = null
     this.state.innocentId = null
     this.state.votes = {}
     this.state.winner = null

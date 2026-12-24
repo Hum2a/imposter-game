@@ -36,6 +36,7 @@ import { loadHostRules, saveHostRules } from '../lib/host-rules'
 const RULE_SWITCHES = [
   'finalGuess',
   'categoryOnly',
+  'clueMutators',
   'twoImposters',
   'chaosRounds',
   'roleDetective',

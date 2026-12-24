@@ -8,6 +8,14 @@ import {
   type FakeConnection,
   type Room,
 } from './helpers/room-harness.ts'
+import { validateClueText, type ClueMutator } from '../server/src/game-rules.ts'
+
+/** A clue that follows this round's extra rule. */
+function clueFor(mutator: ClueMutator | null): string {
+  if (mutator?.kind === 'emoji') return '🍕'
+  if (mutator?.kind === 'starts_with') return `${mutator.value}y`
+  return mutator?.kind === 'banned_letter' ? 'my' : 'thing'
+}
 
 /**
  * Plays many games with random, often illegal, moves and checks the rules after
@@ -92,6 +100,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       roleDetective: random() < 0.5,
       roleJester: random() < 0.5,
       roleDecoy: random() < 0.5,
+      clueMutators: random() < 0.5,
       maxClueRounds: pick([1, 2, 5]),
     })
     const conns = new Map<string, FakeConnection>()
@@ -121,11 +130,14 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         else if (joining) move = 'join'
         else if (roll > 0.2) {
           // Mostly moves that fit the phase, so games really finish.
-          const vote = { type: 'CAST_VOTE', targetId: pick(IDS) }
+          // Tables pile on: most votes follow one already cast, so accusations actually happen.
+          const cast = (Object.values(room.state.votes) as string[]).filter((v) => IDS.includes(v))
+          const targetId = cast.length && random() < 0.7 ? pick(cast) : pick([...conns.keys()])
+          const vote = { type: 'CAST_VOTE', targetId }
           move = pick<Record<string, unknown>>(
             {
               lobby: [{ type: 'START_GAME' }],
-              clue_write: [{ type: 'SUBMIT_CLUE', text: 'thing' }],
+              clue_write: [{ type: 'SUBMIT_CLUE', text: clueFor(room.state.mutator) }],
               clue_reveal: [{ type: 'CALL_VOTE' }, { type: 'CONTINUE_CLUE_REVEAL' }],
               voting: [vote, vote, vote, { type: 'CAST_VOTE', skip: true }],
               final_guess: [
@@ -138,8 +150,8 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         } else {
           move = pick<Record<string, unknown>>([
             { type: 'SUBMIT_CLUE', text: pick(['thing', 'two words', '', 'x']) },
-            { type: 'SUBMIT_CLUE', text: 'thing' },
-            { type: 'SUBMIT_CLUE', text: 'thing' },
+            { type: 'SUBMIT_CLUE', text: clueFor(room.state.mutator) },
+            { type: 'SUBMIT_CLUE', text: clueFor(room.state.mutator) },
             { type: 'CAST_VOTE', targetId: pick(IDS) },
             { type: 'CAST_VOTE', targetId: pick(IDS) },
             { type: 'CAST_VOTE', skip: true },
@@ -175,6 +187,12 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         }
         reached.add(room.state.phase)
         if (room.state.phase === 'reveal' && room.state.twist) reached.add(room.state.twist)
+        if (room.state.phase === 'clue_reveal' && room.state.mutator) {
+          reached.add(`mutator:${room.state.mutator.kind}`)
+          for (const clue of Object.values(room.state.revealedClues) as string[]) {
+            if (clue) assert.ok('ok' in validateClueText(clue, false, room.state.mutator), clue)
+          }
+        }
         if (room.state.phase !== 'lobby') reached.add(`imposters:${room.state.imposterCount}`)
         if (room.state.phase === 'reveal') reached.add(`reveal:${room.state.revealReason}`)
       }
@@ -204,6 +222,10 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'no_imposter',
       'all_imposters',
       'reveal:jester_won',
+      'mutator:banned_letter',
+      'mutator:starts_with',
+      'mutator:rhyme',
+      'mutator:emoji',
     ]) {
       assert.ok(reached.has(state), `random play never reached ${state}`)
     }

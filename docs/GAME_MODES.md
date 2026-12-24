@@ -9,6 +9,7 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Category only | `categoryOnly` | Nothing | Off |
 | Chaos rounds | `chaosRounds` | 3+ players, 3 normal rounds first | Off |
 | Special roles | `roleDetective`, `roleJester`, `roleDecoy` | 4+ players | Off |
+| Clue twists | `clueMutators` | Nothing | Off |
 
 ## Two imposters
 
@@ -59,3 +60,11 @@ Each role has its own switch and goes to one random crew member. Only its owner 
 Quick, Classic, Chaos, Family and Hardcore live in `src/data/presets.ts`. Each one sets every rule in a single message. The lobby works out the active preset by comparing the room's rules to that table, so any change shows as Custom for the host and guests. A new setting must be given a value there or the build fails.
 
 The host's browser remembers the last rules it used and applies them when it opens a new, empty room.
+
+## Clue twists
+
+- Every clue round gets one random extra rule, shown above the clue box before anyone writes, and again next to the clues. The same kind never comes up twice in a row.
+- **Banned letter** and **first letter** are checked by the server. Accents do not get around them: é counts as e.
+- **Emoji only** is checked by the server and skips the letters-only setting (`CLUE_STRICT_WORD`) on purpose.
+- **Rhyme** cannot be checked reliably, so the table judges it. The rhyme words are English, like the word packs.
+- Running out of time still counts as no clue, as in any round.

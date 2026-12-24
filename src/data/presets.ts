@@ -15,6 +15,7 @@ const classic: GameSettings = {
   roleDetective: false,
   roleJester: false,
   roleDecoy: false,
+  clueMutators: false,
 }
 
 /** One-tap rule sets. Names and blurbs are `presets.<id>` and `presets.<id>Desc`. */
@@ -29,6 +30,7 @@ export const PRESETS = {
     chaosRounds: true,
     roleJester: true,
     roleDecoy: true,
+    clueMutators: true,
   },
   family: {
     ...classic,
