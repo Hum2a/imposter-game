@@ -106,11 +106,19 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         }
         const g = raw as Partial<GameState>
         if (typeof g.phase !== 'string') return
-        setPartyErrorCode(null)
+        // Refused sockets still receive table broadcasts; stay refused until seated.
+        setPartyErrorCode((prev) =>
+          prev === 'SEAT_TAKEN' && g.viewerId !== userId ? prev : null
+        )
 
         const rr = g.revealReason
         const revealReason =
-          rr === 'wrong_accusation' || rr === 'caught_imposter' ? rr : null
+          rr === 'wrong_accusation' ||
+          rr === 'caught_imposter' ||
+          rr === 'imposter_left' ||
+          rr === 'too_few_players'
+            ? rr
+            : null
 
         const clueEndsAt =
           g.clueEndsAt === null || typeof g.clueEndsAt === 'number' ? g.clueEndsAt : null

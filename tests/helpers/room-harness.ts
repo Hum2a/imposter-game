@@ -77,11 +77,19 @@ export async function send(
 export async function join(
   room: Room,
   userId: string,
-  name = userId
+  name = userId,
+  /** The browser's seat secret; the same user keeps the same one. */
+  seatKey: string | undefined = `seat-key-for-${userId}`
 ): Promise<FakeConnection> {
   const conn = connect(room)
-  await send(room, conn, { type: 'JOIN', userId, name, avatar: '' })
+  await send(room, conn, { type: 'JOIN', userId, name, avatar: '', seatKey })
   return conn
+}
+
+/** Drop a connection the way the runtime does (starts the 45s grace). */
+export function disconnect(room: Room, conn: FakeConnection): void {
+  room._conns = room._conns.filter((c: FakeConnection) => c !== conn)
+  room.onClose(conn)
 }
 
 /** Join the given players (first becomes host) and return their connections. */

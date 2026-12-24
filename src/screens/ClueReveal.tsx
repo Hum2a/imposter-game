@@ -49,6 +49,8 @@ export default function ClueReveal({
         return t('game.invalidClue')
       case 'CLUE_STRICT_REJECTED':
         return t('game.invalidClueStrict')
+      case 'CALL_VOTE_LIMIT':
+        return t('game.callVoteLimit')
       default:
         return null
     }

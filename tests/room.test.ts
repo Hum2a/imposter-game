@@ -471,7 +471,12 @@ test('strict turn order: spectators are skipped and cannot take a turn', async (
 })
 
 test('strict turn order: disconnect mid-turn past grace advances the turn', async (t) => {
-  const { timers, room, conns } = await strictRoom(t)
+  // Four seats: losing one of three would void the round instead.
+  const { timers, room, conns } = await strictRoom(t, ['ada', 'grace', 'linus', 'margaret'])
+  // Keep the imposter out of the leaving seat, which would also void it.
+  for (const p of Object.values(room.state.players) as { id: string; isImposter: boolean }[]) {
+    p.isImposter = p.id === 'linus'
+  }
   assert.equal(room.state.currentTurnId, 'ada')
   const adaConn = conns.get('ada')!
   room._conns = room._conns.filter((c: FakeConnection) => c !== adaConn)
@@ -493,6 +498,7 @@ test('strict turn order: disconnect mid-turn past grace advances the turn', asyn
   timers.tick(45_000)
   assert.equal(room.state.players.grace, undefined)
   await send(room, conns.get('linus')!, { type: 'SUBMIT_CLUE', text: 'tree' })
+  await send(room, conns.get('margaret')!, { type: 'SUBMIT_CLUE', text: 'pip' })
   assert.equal(room.state.phase, 'clue_reveal')
   assert.equal(room.state.revealedClues.ada, 'back')
 })

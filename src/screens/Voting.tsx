@@ -171,6 +171,11 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                 >
                   <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={56} />
                   <span className="max-w-full truncate text-sm font-medium">{p.name}</span>
+                  <span className="max-w-full truncate text-xs opacity-80">
+                    {gameState.revealedClues[p.id]
+                      ? `“${gameState.revealedClues[p.id]}”`
+                      : t('clueReveal.noClue')}
+                  </span>
                   {isSelf ? (
                     <span className="text-xs text-muted-foreground">{t('voting.you')}</span>
                   ) : null}

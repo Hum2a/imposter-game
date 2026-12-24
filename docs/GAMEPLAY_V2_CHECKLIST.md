@@ -5,7 +5,7 @@ Tick boxes as you implement. See `server/src/room.ts`, `src/types/game.ts`, and 
 ## Design rules (fixed)
 
 - [x] **R1** — Crew shares `word`; imposter sees `imposterWord` only (current secret-word model).
-- [x] **R2** — **Any player** can trigger a move to voting (`CALL_VOTE` or equivalent).
+- [x] **R2** — **Any player** can trigger a move to voting (`CALL_VOTE` or equivalent). Guarded since PRJ-2047: during clue writing the caller must have submitted a clue, submitted clues are carried into the vote, and each player has two calls per round.
 - [x] **R3** — **Unlimited** suspicion (add/remove/toggle as you prefer; server is source of truth).
 - [x] **R4** — On the voting screen, if **a majority chooses “skip”** (define: >50% of eligible voters, or strict majority of all players — pick one and document), **skip wins** → leave voting **without** resolving an accusation (back to clue loop).
 - [x] **R5** — **Wrong accusation** (majority/plurality picks one player who is **not** the imposter) **ends the game**, and only when the outcome is **not** “skip wins.”

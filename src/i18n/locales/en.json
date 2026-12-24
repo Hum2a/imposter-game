@@ -27,7 +27,9 @@
     "discordErrorHintP2": "In the browser, a dev user is used automatically. Use <code0>VITE_DISCORD_MOCK=1</code0> for a fixed mock user and room.",
     "partyHostHint": "Start the party server with <code1>npm run dev:party</code1>, then set <code2>VITE_PARTYKIT_HOST=localhost:1999</code2> in <code3>.env</code3>.",
     "partyHostHintProduction": "This build has no game server host baked in. Set <code0>VITE_PARTYKIT_HOST</code0> to the party worker hostname only (no <code1>https://</code1>), in <code3>.env.deploy</code3> and under <code0>[vars]</code0> in wrangler.toml if Pages builds from Git, then redeploy.",
-    "mockModeBanner": "<code0>VITE_DISCORD_MOCK=1</code0> is set — the web profile bar (display name, sign-in, cloud saves) is turned off and you’ll see a fixed “Local dev” player. Remove or unset it in <code1>.env</code1> and restart the dev server to get the normal web experience."
+    "mockModeBanner": "<code0>VITE_DISCORD_MOCK=1</code0> is set — the web profile bar (display name, sign-in, cloud saves) is turned off and you’ll see a fixed “Local dev” player. Remove or unset it in <code1>.env</code1> and restart the dev server to get the normal web experience.",
+    "seatTaken": "That seat is taken",
+    "seatTakenBody": "Someone is already sitting here under your player id. If you just switched browser or cleared your data, hang on: the old seat frees up within a minute and we will keep trying."
   },
   "states": {
     "quickFix": "Quick fix"
@@ -103,7 +105,9 @@
     "yourTurn": "Your turn — write your clue",
     "waitingTurn": "Waiting for {{name}} to write their clue",
     "nextUp": "Next up: {{name}}",
-    "notYourTurn": "Not your turn yet — clues are written one player at a time."
+    "notYourTurn": "Not your turn yet — clues are written one player at a time.",
+    "callVoteNeedsClue": "Write your own clue before you call a vote.",
+    "callVoteLimit": "You have called two votes this round. Let someone else point the finger."
   },
   "clueReveal": {
     "badge": "Clues revealed",
@@ -192,7 +196,10 @@
     "timelineTimeoutVote": "Vote timer ran out — missing votes counted as skip",
     "timelineSkipReturn": "No accusation — back to clues",
     "timelineRevealCrew": "Reveal — crew wins",
-    "timelineRevealImposter": "Reveal — imposter wins"
+    "timelineRevealImposter": "Reveal — imposter wins",
+    "imposterLeft": "{{name}} was the imposter and fled the table. Nobody wins",
+    "tooFewPlayers": "{{name}} left and the table is too small. Nobody wins",
+    "timelineRevealVoid": "Round abandoned, nobody wins"
   },
   "lobby": {
     "badge": "Lobby",
@@ -479,7 +486,7 @@
     "howPixelLabel": "One word. Make it count.",
     "howRule1": "The host starts the round. One player is the imposter and sees a different word. Everyone else shares the crew word.",
     "howRule2": "During clue time, each player submits one word. In the default rules it is letters only, no spaces. You can edit it until the timer ends or everyone has submitted.",
-    "howRule3": "On the reveal, read the clues and pile suspicion on anyone who sounds off. Any player can call a vote early.",
+    "howRule3": "On the reveal, read the clues and pile suspicion on anyone who sounds off. Once your own clue is in, you can call a vote early, up to twice a round.",
     "howRule4": "Vote for a player or skip. If more than half the table skips, you go back to another clue round with the same words.",
     "howRule5": "If the vote lands on the imposter, the crew wins. If it lands on anyone else, the imposter wins and the words are revealed.",
     "howRule6": "The host can start the next round or return to the lobby. Spectators who joined mid-round play from the next lobby or round.",

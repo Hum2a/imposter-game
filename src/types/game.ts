@@ -31,7 +31,13 @@ export interface GameSettings {
   strictTurnOrder: boolean
 }
 
-export type RevealReason = 'wrong_accusation' | 'caught_imposter' | null
+/** `imposter_left` and `too_few_players` void the round: no winner, no stats. */
+export type RevealReason =
+  | 'wrong_accusation'
+  | 'caught_imposter'
+  | 'imposter_left'
+  | 'too_few_players'
+  | null
 
 export interface Player {
   id: string
@@ -56,6 +62,8 @@ export interface RoundEvent {
   clue?: string
   cycle?: number
   winner?: 'crew' | 'imposter'
+  /** `reveal` only: the round was abandoned, nobody won. */
+  voided?: boolean
 }
 
 export interface GameState {
@@ -64,6 +72,7 @@ export interface GameState {
   hostId: string
   word: string
   imposterWord: string
+  /** During voting only this viewer's own ballot; everyone's at reveal. */
   votes: Record<string, string>
   round: number
   winner: 'crew' | 'imposter' | null
@@ -113,6 +122,10 @@ export interface GameState {
   turnOrder?: string[]
   /** Strict turn order only: whose clue turn it is. */
   currentTurnId?: string | null
+  /** The seat this socket holds, or null when it was refused or has not joined. */
+  viewerId?: string | null
+  /** Name of the player whose exit voided the round. */
+  departedName?: string | null
 }
 
 export type ClientMessage =
@@ -125,6 +138,8 @@ export type ClientMessage =
       accessToken?: string
       /** Short-lived JWT from Worker when Partykit `JOIN_JWT_REQUIRED` is enabled */
       partyJwt?: string
+      /** This browser's secret for its seat; the id alone is public to the table. */
+      seatKey?: string
     }
   | { type: 'START_GAME' }
   | { type: 'CAST_VOTE'; skip?: boolean; targetId?: string }
@@ -155,7 +170,7 @@ export type ClientMessage =
   | { type: 'BUMP_SUSPICION'; targetId: string }
   /** Host only — after clue_reveal: next clue cycle or go to voting on last cycle. */
   | { type: 'CONTINUE_CLUE_REVEAL' }
-  /** Any player — jump to voting from clue_write or clue_reveal. */
+  /** Any player — open voting. During clue_write the caller must have submitted; twice per round. */
   | { type: 'CALL_VOTE' }
   /** Non-spectator, clue_reveal — remove one suspicion mark from a target (min 0). */
   | { type: 'REDUCE_SUSPICION'; targetId: string }
