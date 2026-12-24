@@ -393,7 +393,9 @@
     "historyCheckedYes": "Confirmado por la sala",
     "historyCheckedNo": "Enviado por tu navegador",
     "historyVerifiedBadge": "Verificada",
-    "historyReasonStoleShort": "Victoria robada"
+    "historyReasonStoleShort": "Victoria robada",
+    "reroll": "Sacar otro nombre",
+    "nameNow": "Juegas como {{name}}"
   },
   "wordPacks": {
     "classic": "Clásico",

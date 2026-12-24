@@ -1,4 +1,5 @@
 import type { User } from '@supabase/supabase-js'
+import i18n from 'i18next'
 import type { DiscordAuthSession } from '../types/discord-auth'
 import {
   generateLobbyCode,
@@ -13,6 +14,7 @@ import {
   readWebAvatarSource,
   webAvatarTokenForStoredPreset,
 } from './web-avatar'
+import { makeGuestName } from './guest-names'
 import { getSupabase } from './supabase-client'
 
 const SESSION_ROOM = 'imposter-dev-party-room'
@@ -56,14 +58,18 @@ function writeLocal(key: string, value: string) {
 export function writeWebDisplayName(name: string) {
   const trimmed = name.trim().slice(0, 40)
   try {
-    localStorage.setItem(LOCAL_DISPLAY_NAME, trimmed || 'Guest')
+    localStorage.setItem(LOCAL_DISPLAY_NAME, trimmed || makeGuestName(i18n.language))
   } catch {
     /* */
   }
 }
 
+/** First-time players get a made-up name, which is then theirs until they change it. */
 export function readWebDisplayName(): string {
-  return readLocal(LOCAL_DISPLAY_NAME)?.trim().slice(0, 40) || 'Guest'
+  const saved = readLocal(LOCAL_DISPLAY_NAME)?.trim().slice(0, 40)
+  if (saved) return saved
+  writeWebDisplayName('')
+  return readLocal(LOCAL_DISPLAY_NAME) || 'Guest'
 }
 
 /** User chose (or migrated to) cloud profile; `'0'` = guest-only mode. */
