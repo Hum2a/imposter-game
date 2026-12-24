@@ -1,0 +1,108 @@
+import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test'
+
+/** A whole game between separate browsers and the real local party worker. */
+
+const NAMES = ['Ada', 'Grace', 'Linus', 'Margaret'] as const
+// Several full browsers share one machine here, so allow for slow frames.
+const expect = baseExpect.configure({ timeout: 20_000 })
+
+type Seat = { name: string; page: Page }
+
+async function sit(browser: Browser, roomId: string, name: string): Promise<Seat> {
+  const context = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await page.addInitScript(
+    ({ room, player }) => {
+      window.localStorage.setItem('i18nextLng', 'en')
+      window.sessionStorage.setItem('imposter-mock-room', room)
+      window.sessionStorage.setItem('imposter-mock-player', player)
+    },
+    { room: roomId, player: name }
+  )
+  await page.goto('/play')
+  return { name, page }
+}
+
+const start = (page: Page) => page.getByRole('button', { name: /^Start game/i })
+const everyone = (seats: Seat[], check: (page: Page) => Promise<void>) =>
+  Promise.all(seats.map((s) => check(s.page)))
+
+/** What this browser shows: its role and its one word. */
+async function secretOf(page: Page) {
+  const title = page.getByText(/^Your word( \(imposter\))?$/)
+  await expect(title).toBeVisible()
+  return {
+    imposter: (await title.textContent())!.includes('imposter'),
+    word: (await page.locator('p.text-4xl').textContent())!.trim(),
+  }
+}
+
+async function writeClue(page: Page) {
+  await page.getByRole('textbox', { name: 'Clue word' }).fill('thing')
+  await page.getByRole('button', { name: 'Submit clue' }).click()
+}
+
+test('four browsers play lobby to reveal, rematch and end the game', async ({ browser }) => {
+  const roomId = `e2e-table-${crypto.randomUUID()}`
+  const seats: Seat[] = [await sit(browser, roomId, NAMES[0])]
+  const host = seats[0]!.page
+  await expect(start(host)).toBeVisible({ timeout: 120_000 })
+  seats.push(...(await Promise.all(NAMES.slice(1).map((n) => sit(browser, roomId, n)))))
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('Players (4)')).toBeVisible()
+  })
+  await start(host).click()
+
+  // Exactly one imposter; the crew share a word the imposter does not have.
+  const secrets = await Promise.all(seats.map((s) => secretOf(s.page)))
+  const imposterAt = secrets.findIndex((s) => s.imposter)
+  expect(secrets.filter((s) => s.imposter)).toHaveLength(1)
+  const crewWords = new Set(secrets.filter((s) => !s.imposter).map((s) => s.word))
+  expect(crewWords.size).toBe(1)
+  const crewWord = [...crewWords][0]!
+  const imposterWord = secrets[imposterAt]!.word
+  expect(imposterWord).not.toBe(crewWord)
+  for (const [i, seat] of seats.entries()) {
+    const other = i === imposterAt ? crewWord : imposterWord
+    await expect(seat.page.getByText(other, { exact: true })).toHaveCount(0)
+  }
+
+  // A refresh mid-round returns to the same seat, role and word.
+  await seats[1]!.page.reload()
+  expect(await secretOf(seats[1]!.page)).toEqual(secrets[1])
+
+  await everyone(seats, writeClue)
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('Everyone’s clues')).toBeVisible()
+  })
+  await host.getByRole('button', { name: 'Call vote', exact: true }).click()
+
+  const imposterName = seats[imposterAt]!.name
+  const scapegoat = seats.find((_, i) => i !== imposterAt)!.name
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('0/4 voted')).toBeVisible()
+  })
+  for (const [i, seat] of seats.entries()) {
+    const target = i === imposterAt ? scapegoat : imposterName
+    await seat.page.getByRole('radio', { name: `Select ${target} to vote for` }).click()
+    await seat.page.getByRole('button', { name: /^Confirm vote/ }).click()
+  }
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('Reveal — crew wins')).toBeVisible()
+    await expect(page.getByText(crewWord, { exact: true }).first()).toBeVisible()
+    await expect(page.getByText(imposterWord, { exact: true }).first()).toBeVisible()
+  })
+
+  // Rematch, then End game puts the whole table back in the lobby without a refresh.
+  await host.getByRole('button', { name: 'Start next round with a new word' }).click()
+  await everyone(seats, async (page) => {
+    await secretOf(page)
+  })
+  await host.getByRole('button', { name: 'End game' }).click()
+  await host.getByRole('alertdialog').getByRole('button', { name: 'End game' }).click()
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('Players (4)')).toBeVisible()
+  })
+  await expect(start(host)).toBeVisible()
+  await Promise.all(seats.map((s) => s.page.context().close()))
+})

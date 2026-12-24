@@ -25,6 +25,9 @@ function usePrefersReducedMotion(): boolean {
   return reduced
 }
 
+/** Longer than the 300ms fade; only used when `transitionend` never arrives. */
+const FADE_FALLBACK_MS = 600
+
 type PhaseScreenTransitionProps = {
   phase: Phase
   children: (phase: Phase) => ReactNode
@@ -61,18 +64,30 @@ export function PhaseScreenTransition({ phase, children }: PhaseScreenTransition
     return () => cancelAnimationFrame(id)
   }, [status, displayed])
 
-  const onOpacityTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion || e.propertyName !== 'opacity') return
-    if (status !== 'hiding') return
+  const showTarget = () => {
     setDisplayed(targetPhase.current)
     setStatus('showing')
+  }
+
+  useEffect(() => {
+    if (status !== 'hiding') return
+    const id = window.setTimeout(showTarget, FADE_FALLBACK_MS)
+    return () => window.clearTimeout(id)
+  }, [status])
+
+  const onOpacityTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
+    // Opacity fades inside the screen bubble up here too.
+    if (e.target !== e.currentTarget || e.propertyName !== 'opacity') return
+    if (prefersReducedMotion || status !== 'hiding') return
+    showTarget()
   }
 
   return (
     <div
       className={cn(
         'flex min-h-0 flex-1 flex-col motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out',
-        status === 'hiding' && 'opacity-0',
+        // The old screen's buttons must not act while it fades out.
+        status === 'hiding' && 'pointer-events-none opacity-0',
         status === 'showing' && 'opacity-0',
         status === 'shown' && 'opacity-100'
       )}
