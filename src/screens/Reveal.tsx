@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/card'
 import { recordPlayerRoundIfNeeded } from '@/lib/record-player-round'
 import { VOTE_SKIP_VALUE } from '../types/game'
+import { categoryLabel } from '../lib/category-label'
 import type { AuthUserProps } from './types'
 import type { ClientMessage, RoundEvent, RoundReceipt } from '../types/game'
 
@@ -82,6 +83,7 @@ export default function Reveal({
   const { t } = useTranslation()
   const me = gameState.players[auth.user.id]
   const isSpectator = me?.isSpectator === true
+  const categoryOnly = gameState.gameSettings.categoryOnly
   const imposters = Object.values(gameState.players).filter((p) => p.isImposter)
 
   useEffect(() => {
@@ -257,10 +259,11 @@ export default function Reveal({
           </div>
           <div className="flex flex-col gap-1 rounded-lg border border-rose-500/25 bg-rose-500/10 px-4 py-3">
             <span className="text-xs font-medium uppercase tracking-wide text-rose-900/80 dark:text-rose-100/80">
-              {t('reveal.imposterWord')}
+              {t(categoryOnly ? 'reveal.imposterCategory' : 'reveal.imposterWord')}
             </span>
             <span className="text-lg font-semibold text-foreground">
-              {gameState.imposterWord || '—'}
+              {(categoryOnly ? categoryLabel(gameState.category, t) : gameState.imposterWord) ||
+                '—'}
             </span>
           </div>
         </CardContent>

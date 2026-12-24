@@ -4,6 +4,10 @@ export type WordPack = {
   id: string
   label: string
   pairs: [string, string][]
+  /** What a category-only imposter is told. Ids are translated by the client (`categories.*`). */
+  category: string
+  /** Closer category for some crew words, for packs that mix subjects. */
+  categoryByWord?: Record<string, string>
 }
 
 export const DEFAULT_WORD_PACK_ID = 'classic'
@@ -22,6 +26,21 @@ const classic: [string, string][] = [
   ['Sword', 'Axe'],
   ['Mars', 'Moon'],
 ]
+
+const classicCategories: Record<string, string> = {
+  Pizza: 'food',
+  Cat: 'animals',
+  Beach: 'places',
+  Coffee: 'drinks',
+  Football: 'sports',
+  Guitar: 'instruments',
+  Shark: 'animals',
+  Skiing: 'sports',
+  Lemon: 'food',
+  Castle: 'buildings',
+  Sword: 'weapons',
+  Mars: 'space',
+}
 
 const food: [string, string][] = [
   ['Sushi', 'Sashimi'],
@@ -55,14 +74,18 @@ const games: [string, string][] = [
 ]
 
 export const WORD_PACKS: Record<string, WordPack> = {
-  classic: { id: 'classic', label: 'Classic mix', pairs: classic },
-  food: { id: 'food', label: 'Food & drinks', pairs: food },
-  nature: { id: 'nature', label: 'Nature', pairs: nature },
-  games: { id: 'games', label: 'Games & sports', pairs: games },
+  classic: { id: 'classic', label: 'Classic mix', pairs: classic, category: 'things', categoryByWord: classicCategories },
+  food: { id: 'food', label: 'Food & drinks', pairs: food, category: 'food' },
+  nature: { id: 'nature', label: 'Nature', pairs: nature, category: 'nature' },
+  games: { id: 'games', label: 'Games & sports', pairs: games, category: 'games' },
 }
 
 export function getWordPack(packId: string): WordPack {
   return WORD_PACKS[packId] ?? WORD_PACKS[DEFAULT_WORD_PACK_ID]!
+}
+
+export function categoryFor(pack: WordPack, crewWord: string): string {
+  return pack.categoryByWord?.[crewWord] ?? pack.category
 }
 
 export function isValidPackId(packId: string): boolean {

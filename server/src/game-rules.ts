@@ -50,7 +50,10 @@ const STRICT_CLUE_LETTERS_ONLY = /^[\p{L}]+$/u
 
 export type ClueValidation = { ok: string } | { err: 'INVALID_CLUE' | 'CLUE_STRICT_REJECTED' }
 
-export type NextRoundWords = { word: string; imposterWord: string }
+/** A pack category id, or words the host typed. */
+export type Category = { id: string } | { text: string }
+
+export type NextRoundWords = { word: string; imposterWord: string; category?: Category | null }
 
 export type VotePlayer = { id: string; isImposter: boolean }
 

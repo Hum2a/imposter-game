@@ -3,7 +3,7 @@ import PartySocket from 'partysocket'
 import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
-import type { ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats } from '../types/game'
+import type { Category, ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats } from '../types/game'
 
 const defaultStats = (): RoomStats => ({
   roundsCompleted: 0,
@@ -21,6 +21,7 @@ const defaultGameSettings = (): GameSettings => ({
   strictTurnOrder: false,
   twoImposters: false,
   finalGuess: true,
+  categoryOnly: false,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -35,6 +36,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
   const st = g.strictTurnOrder
   const ti = g.twoImposters
   const fg = g.finalGuess
+  const co = g.categoryOnly
   return {
     writeSeconds:
       typeof ws === 'number' && Number.isFinite(ws) ? Math.min(120, Math.max(10, Math.round(ws))) : d.writeSeconds,
@@ -48,6 +50,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
     strictTurnOrder: typeof st === 'boolean' ? st : d.strictTurnOrder,
     twoImposters: typeof ti === 'boolean' ? ti : d.twoImposters,
     finalGuess: typeof fg === 'boolean' ? fg : d.finalGuess,
+    categoryOnly: typeof co === 'boolean' ? co : d.categoryOnly,
   }
 }
 
@@ -181,6 +184,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
               return {
                 word: (nw as { word: string }).word,
                 imposterWord: (nw as { imposterWord: string }).imposterWord,
+                category: (nw as { category?: Category | null }).category ?? null,
               }
             }
             return undefined

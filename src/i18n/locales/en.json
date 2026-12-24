@@ -109,7 +109,11 @@
     "callVoteNeedsClue": "Write your own clue before you call a vote.",
     "callVoteLimit": "You have called two votes this round. Let someone else point the finger.",
     "twoImpostersCrew": "There are two imposters. Catching either one wins it.",
-    "twoImpostersImposter": "There’s another imposter out there with your word. Good luck spotting them."
+    "twoImpostersImposter": "There’s another imposter out there with your word. Good luck spotting them.",
+    "yourCategory": "You’re the imposter. Your category",
+    "categoryClueBlurb": "You don’t get a word. Give a clue that sounds like you know the crew’s.",
+    "noCategory": "No category",
+    "twoImpostersBlind": "There’s another imposter out there, just as clueless. Good luck spotting them."
   },
   "clueReveal": {
     "badge": "Clues revealed",
@@ -207,7 +211,8 @@
     "imposterStole": "Caught, then stole the win",
     "finalGuessMade": "{{name}} guessed “{{guess}}”",
     "finalGuessTimeout": "{{name}} ran out of time to guess",
-    "timelinePhaseFinalGuess": "Final guess"
+    "timelinePhaseFinalGuess": "Final guess",
+    "imposterCategory": "Imposter’s category"
   },
   "lobby": {
     "badge": "Lobby",
@@ -329,7 +334,12 @@
     "finalGuessLabel": "Final guess",
     "finalGuessHelp": "A caught imposter gets 20 seconds and one guess at the crew word. Get it right and they steal the win.",
     "finalGuessGuestHint": "Final guess is on. A caught imposter can still steal the win by naming the crew word.",
-    "steals": "Stolen: {{count}}"
+    "steals": "Stolen: {{count}}",
+    "categoryOnlyLabel": "Category only",
+    "categoryOnlyHelp": "The imposter gets a category instead of a decoy word. Harder to blend in, harder to catch.",
+    "categoryOnlyGuestHint": "Category only is on. The imposter has no word, just a category.",
+    "category": "Category for the imposter (optional)",
+    "categoryPlaceholder": "e.g. things in a kitchen"
   },
   "profile": {
     "title": "Profile",
@@ -515,7 +525,8 @@
     "notFoundTitle": "That page wandered off.",
     "notFoundBody": "No game lives at this address. Head home or jump straight into a lobby.",
     "notFoundHome": "Back home",
-    "howToPlayShort": "How to play"
+    "howToPlayShort": "How to play",
+    "howRule7": "Hosts can mix it up in the lobby. Category only: the imposter gets a category instead of a word. Two imposters: for seven or more players, catch either one to win."
   },
   "friends": {
     "title": "Friends",
@@ -566,5 +577,19 @@
     "titleOther": "{{name}} was an imposter!",
     "descOther": "They get one guess at the crew word. No hints, no gasps.",
     "yourWord": "The crew word is {{word}}"
+  },
+  "categories": {
+    "food": "Food",
+    "drinks": "Drinks",
+    "animals": "Animals",
+    "places": "Places",
+    "sports": "Sports",
+    "instruments": "Instruments",
+    "buildings": "Buildings",
+    "weapons": "Weapons",
+    "space": "Space",
+    "nature": "Nature",
+    "games": "Games & sports",
+    "things": "Things"
   }
 }

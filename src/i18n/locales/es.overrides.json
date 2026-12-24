@@ -80,7 +80,11 @@
     "callVoteNeedsClue": "Escribe tu propia pista antes de pedir votación.",
     "callVoteLimit": "Ya has pedido dos votaciones esta ronda. Deja que otro señale.",
     "twoImpostersCrew": "Hay dos impostores. Basta con pillar a uno.",
-    "twoImpostersImposter": "Hay otro impostor con tu misma palabra. Suerte para encontrarlo."
+    "twoImpostersImposter": "Hay otro impostor con tu misma palabra. Suerte para encontrarlo.",
+    "yourCategory": "Eres el impostor. Tu categoría",
+    "categoryClueBlurb": "No tienes palabra. Da una pista como si supieras la del grupo.",
+    "noCategory": "Sin categoría",
+    "twoImpostersBlind": "Hay otro impostor igual de perdido. Suerte para encontrarlo."
   },
   "clueReveal": {
     "badge": "Pistas reveladas",
@@ -160,7 +164,8 @@
     "imposterStole": "Pillado, pero robó la victoria",
     "finalGuessMade": "{{name}} dijo «{{guess}}»",
     "finalGuessTimeout": "A {{name}} se le acabó el tiempo",
-    "timelinePhaseFinalGuess": "Última oportunidad"
+    "timelinePhaseFinalGuess": "Última oportunidad",
+    "imposterCategory": "Categoría del impostor"
   },
   "lobby": {
     "badge": "Lobby",
@@ -211,7 +216,12 @@
     "finalGuessLabel": "Última oportunidad",
     "finalGuessHelp": "El impostor pillado tiene 20 segundos y un intento para adivinar la palabra del grupo. Si acierta, roba la victoria.",
     "finalGuessGuestHint": "Última oportunidad activada: el impostor pillado aún puede robar la victoria si adivina la palabra.",
-    "steals": "Robadas: {{count}}"
+    "steals": "Robadas: {{count}}",
+    "categoryOnlyLabel": "Solo categoría",
+    "categoryOnlyHelp": "El impostor recibe una categoría en vez de una palabra falsa. Cuesta más disimular y también pillarlo.",
+    "categoryOnlyGuestHint": "Solo categoría activado: el impostor no tiene palabra, solo una categoría.",
+    "category": "Categoría para el impostor (opcional)",
+    "categoryPlaceholder": "p. ej. cosas de cocina"
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -346,6 +356,21 @@
     "yourWord": "La palabra del grupo es {{word}}"
   },
   "site": {
-    "howRule5": "Si el voto cae en la persona equivocada, gana el impostor. Si lo pilla, tiene un intento con tiempo para adivinar la palabra del grupo: si acierta, roba la victoria; si falla, gana el grupo."
+    "howRule5": "Si el voto cae en la persona equivocada, gana el impostor. Si lo pilla, tiene un intento con tiempo para adivinar la palabra del grupo: si acierta, roba la victoria; si falla, gana el grupo.",
+    "howRule7": "El anfitrión puede cambiar las reglas en la sala. Solo categoría: el impostor recibe una categoría en vez de una palabra. Dos impostores: con siete jugadores o más, basta con pillar a uno."
+  },
+  "categories": {
+    "food": "Comida",
+    "drinks": "Bebidas",
+    "animals": "Animales",
+    "places": "Lugares",
+    "sports": "Deportes",
+    "instruments": "Instrumentos",
+    "buildings": "Edificios",
+    "weapons": "Armas",
+    "space": "Espacio",
+    "nature": "Naturaleza",
+    "games": "Juegos y deportes",
+    "things": "Cosas"
   }
 }

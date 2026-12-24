@@ -57,6 +57,7 @@ function checkView(room: Room, conn: FakeConnection, from: number) {
     if (v.phase === 'lobby') continue
     const me = v.viewerId ? v.players[v.viewerId] : undefined
     const role = !me || me.isSpectator ? 'none' : me.isImposter ? 'imposter' : 'crew'
+    if (role !== 'imposter') assert.equal(v.category, null, `${role} saw the category`)
     if (role !== 'crew') assert.ok(!raw.includes(CREW), `${role} saw the crew word`)
     if (role !== 'imposter') assert.ok(!raw.includes(IMPOSTER), `${role} saw the imposter word`)
     for (const p of Object.values(v.players) as { id: string; isImposter: boolean }[]) {
@@ -128,6 +129,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
               rotateHostEachRound: random() < 0.5,
               twoImposters: random() < 0.8,
               finalGuess: random() < 0.7,
+              categoryOnly: random() < 0.4,
               maxClueRounds: pick([1, 2, 5]),
             },
           ])

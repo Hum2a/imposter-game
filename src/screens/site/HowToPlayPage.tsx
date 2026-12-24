@@ -20,6 +20,7 @@ export function HowToPlayPage() {
     t('site.howRule4'),
     t('site.howRule5'),
     t('site.howRule6'),
+    t('site.howRule7'),
   ]
 
   return (
