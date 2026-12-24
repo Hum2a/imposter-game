@@ -16,7 +16,7 @@ import {
 const ONLY = process.env.RANDOM_PLAY_SEED
 const SEEDS = ONLY ? [Number(ONLY)] : Array.from({ length: 150 }, (_, i) => i + 1)
 const STEPS = 120
-const IDS = ['ada', 'bob', 'cat', 'dan', 'eve', 'fay']
+const IDS = ['ada', 'bob', 'cat', 'dan', 'eve', 'fay', 'gus', 'hal']
 const CREW = 'crewsecret'
 const IMPOSTER = 'impsecret'
 
@@ -38,7 +38,8 @@ function checkRoom(room: Room) {
   else assert.equal(s.phase, 'lobby', 'an empty room is a lobby')
   if (s.phase !== 'lobby') assert.ok(active.length > 0, 'a round has players')
   if (['clue_write', 'clue_reveal', 'voting'].includes(s.phase)) {
-    assert.equal(active.filter((p) => p.isImposter).length, 1, 'one imposter in play')
+    const imposters = active.filter((p) => p.isImposter).length
+    assert.ok(imposters >= 1 && imposters <= s.imposterCount, 'imposters match the deal')
   }
   assert.equal(s.clueEndsAt !== null, s.phase === 'clue_write', 'clue deadline matches phase')
   assert.equal(s.voteEndsAt !== null, s.phase === 'voting', 'vote deadline matches phase')
@@ -75,6 +76,8 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
     const log: string[] = []
     try {
       for (const id of IDS.slice(0, 3)) conns.set(id, await join(room, id))
+      // Half the tables start full, big enough for two imposters.
+      if (seed % 2) for (const id of IDS.slice(3)) conns.set(id, await join(room, id))
       for (let step = 0; step < STEPS; step++) {
         const id = pick(IDS)
         const conn = conns.get(id)
@@ -115,6 +118,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
               type: 'SET_GAME_SETTINGS',
               strictTurnOrder: random() < 0.5,
               rotateHostEachRound: random() < 0.5,
+              twoImposters: random() < 0.8,
               maxClueRounds: pick([1, 2, 5]),
             },
           ])
@@ -139,6 +143,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           seen.set(c, c.sent.length)
         }
         reached.add(room.state.phase)
+        if (room.state.phase !== 'lobby') reached.add(`imposters:${room.state.imposterCount}`)
         if (room.state.phase === 'reveal') reached.add(`reveal:${room.state.revealReason}`)
       }
       // Whatever happened, the table can always leave and start fresh.
@@ -160,6 +165,8 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'reveal:wrong_accusation',
       'reveal:imposter_left',
       'reveal:too_few_players',
+      'imposters:1',
+      'imposters:2',
     ]) {
       assert.ok(reached.has(state), `random play never reached ${state}`)
     }

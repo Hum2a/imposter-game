@@ -8,6 +8,8 @@ import {
   nextClueTurnId,
   nextRotatedHostId,
   normalizeWordPair,
+  imposterCountFor,
+  pickImposters,
   RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
   resolveVoteOutcome,
@@ -32,6 +34,8 @@ interface GameSettings {
   rotateHostEachRound: boolean
   /** One player at a time writes a clue, in a stable order. Default off. */
   strictTurnOrder: boolean
+  /** Two imposters when the table is big enough. Default off. */
+  twoImposters: boolean
 }
 
 type RevealReason =
@@ -111,6 +115,8 @@ interface GameState {
   currentTurnId: string | null
   /** Name of the player whose exit voided the round (reveal only, else null). */
   departedName: string | null
+  /** Imposters dealt this round. Public: the table knows how many to look for. */
+  imposterCount: number
 }
 
 const STORAGE_STATS = 'imposter:stats:v1'
@@ -152,6 +158,7 @@ function defaultGameSettings(): GameSettings {
     newWordPairEachClueCycle: false,
     rotateHostEachRound: false,
     strictTurnOrder: false,
+    twoImposters: false,
   }
 }
 
@@ -423,6 +430,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       turnOrder: [],
       currentTurnId: null,
       departedName: null,
+      imposterCount: 1,
     }
   }
 
@@ -874,6 +882,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           newWordPairEachClueCycle?: boolean
           rotateHostEachRound?: boolean
           strictTurnOrder?: boolean
+          twoImposters?: boolean
         }
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           if (typeof settings.writeSeconds === 'number' && Number.isFinite(settings.writeSeconds)) {
@@ -905,6 +914,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           if (typeof settings.strictTurnOrder === 'boolean') {
             this.state.gameSettings.strictTurnOrder = settings.strictTurnOrder
+          }
+          if (typeof settings.twoImposters === 'boolean') {
+            this.state.gameSettings.twoImposters = settings.twoImposters
           }
           this.broadcast()
         }
@@ -1259,12 +1271,13 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     const pick = pairs[Math.floor(Math.random() * pairs.length)]!
     const [word, imposterWord] = pick
-    const imposterId = ids[Math.floor(Math.random() * ids.length)]!
+    this.state.imposterCount = imposterCountFor(ids.length, this.state.gameSettings.twoImposters)
+    const imposters = pickImposters(ids, this.state.imposterCount)
 
     for (const id of Object.keys(this.state.players)) {
       const p = this.state.players[id]
       if (!p || p.isSpectator) continue
-      p.isImposter = id === imposterId
+      p.isImposter = imposters.has(id)
     }
     this.state.word = word
     this.state.imposterWord = imposterWord
@@ -1281,7 +1294,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.voteEndsAt = null
     this.clearClueScheduling()
 
-    const imposterId = ids[Math.floor(Math.random() * ids.length)]!
+    this.state.imposterCount = imposterCountFor(ids.length, this.state.gameSettings.twoImposters)
+    const imposters = pickImposters(ids, this.state.imposterCount)
     let word: string
     let imposterWord: string
     if (this.nextCustomPair) {
@@ -1300,7 +1314,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     for (const id of ids) {
       const p = this.state.players[id]
       if (!p) continue
-      p.isImposter = id === imposterId
+      p.isImposter = imposters.has(id)
       p.hasVoted = false
       p.votedFor = null
     }
@@ -1400,7 +1414,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (!secret || !winner) return
     const clip = (s: string | undefined) => s?.trim().slice(0, 80) || null
     const active = Object.values(players).filter((p) => !p.isSpectator)
-    const imposter = active.find((p) => p.isImposter)
+    const imposters = active.filter((p) => p.isImposter)
     const session = this.state.voteSession
     const results = active.map((p): RoundResult => {
       const vote = votes[p.id] ?? null
@@ -1422,8 +1436,8 @@ export class ImposterRoom extends Server<PartyEnv> {
         max_clue_rounds: gameSettings.maxClueRounds,
         write_seconds: gameSettings.writeSeconds,
         vote_was_skip: skipped,
-        imposter_player_id: imposter?.id ?? null,
-        imposter_display_name: clip(imposter?.name),
+        imposter_player_id: imposters[0]?.id ?? null,
+        imposter_display_name: clip(imposters.map((p) => p.name).join(' & ')),
         voted_target_name: vote && !skipped ? clip(players[vote]?.name) : null,
         room_crew_wins: stats.crewWins,
         room_imposter_wins: stats.imposterWins,

@@ -18,6 +18,7 @@ const defaultGameSettings = (): GameSettings => ({
   newWordPairEachClueCycle: false,
   rotateHostEachRound: false,
   strictTurnOrder: false,
+  twoImposters: false,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -30,6 +31,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
   const nw = g.newWordPairEachClueCycle
   const rh = g.rotateHostEachRound
   const st = g.strictTurnOrder
+  const ti = g.twoImposters
   return {
     writeSeconds:
       typeof ws === 'number' && Number.isFinite(ws) ? Math.min(120, Math.max(10, Math.round(ws))) : d.writeSeconds,
@@ -41,6 +43,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
       typeof nw === 'boolean' ? nw : d.newWordPairEachClueCycle,
     rotateHostEachRound: typeof rh === 'boolean' ? rh : d.rotateHostEachRound,
     strictTurnOrder: typeof st === 'boolean' ? st : d.strictTurnOrder,
+    twoImposters: typeof ti === 'boolean' ? ti : d.twoImposters,
   }
 }
 

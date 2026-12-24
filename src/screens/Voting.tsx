@@ -125,7 +125,9 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             ) : null}
           </div>
           <CardTitle id="voting-heading" className="text-2xl">
-            <ShinyText className="text-2xl font-semibold">{t('voting.whoImposter')}</ShinyText>
+            <ShinyText className="text-2xl font-semibold">
+              {t(gameState.imposterCount === 2 ? 'voting.whoImposterTwo' : 'voting.whoImposter')}
+            </ShinyText>
           </CardTitle>
           <CardDescription>
             {t('voting.instructionsV2')}

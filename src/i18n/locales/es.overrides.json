@@ -78,7 +78,9 @@
     "tabHidden": "Pestaña en segundo plano — el temporizador sigue en el servidor. Vuelve antes de que se acabe el tiempo.",
     "timerSyncing": "Sincronizando temporizador…",
     "callVoteNeedsClue": "Escribe tu propia pista antes de pedir votación.",
-    "callVoteLimit": "Ya has pedido dos votaciones esta ronda. Deja que otro señale."
+    "callVoteLimit": "Ya has pedido dos votaciones esta ronda. Deja que otro señale.",
+    "twoImpostersCrew": "Hay dos impostores. Basta con pillar a uno.",
+    "twoImpostersImposter": "Hay otro impostor con tu misma palabra. Suerte para encontrarlo."
   },
   "clueReveal": {
     "badge": "Pistas reveladas",
@@ -121,7 +123,8 @@
     "voteSubmitted": "Voto enviado",
     "confirmAriaVoted": "Ya votaste",
     "confirmAriaSelect": "Confirmar voto — elige un jugador primero",
-    "confirmAriaFor": "Confirmar voto por {{name}}"
+    "confirmAriaFor": "Confirmar voto por {{name}}",
+    "whoImposterTwo": "¿Quién es uno de los impostores?"
   },
   "reveal": {
     "spectatorNote": "Entraste como espectador — jugarás con normalidad tras el próximo lobby o inicio de ronda.",
@@ -152,7 +155,8 @@
     "waitingHost": "Esperando al anfitrión para otra ronda o volver al lobby.",
     "imposterLeft": "{{name}} era el impostor y ha huido de la mesa. No gana nadie",
     "tooFewPlayers": "{{name}} se ha ido y la mesa es demasiado pequeña. No gana nadie",
-    "timelineRevealVoid": "Ronda abandonada, no gana nadie"
+    "timelineRevealVoid": "Ronda abandonada, no gana nadie",
+    "imposterCardTitleMany": "Los impostores"
   },
   "lobby": {
     "badge": "Lobby",
@@ -195,7 +199,11 @@
     "newLobbyModalDesc": "Saldrás de esta sala y entrarás en una vacía.",
     "newLobbyConfirmAction": "Nueva sala",
     "savedListsDeleteTitle": "¿Eliminar esta lista guardada?",
-    "savedListsDeleteDesc": "Se quitará de tu cuenta en línea."
+    "savedListsDeleteDesc": "Se quitará de tu cuenta en línea.",
+    "twoImpostersLabel": "Dos impostores",
+    "twoImpostersHelp": "Con siete jugadores o más, dos impostores comparten una palabra falsa sin saber el uno del otro. Basta con pillar a uno para ganar.",
+    "twoImpostersTooSmall": "Ahora sois {{count}}, así que jugaríais con uno.",
+    "twoImpostersGuestHint": "Hay dos impostores en mesas de siete o más. Basta con pillar a uno."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",

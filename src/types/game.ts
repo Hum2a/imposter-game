@@ -29,6 +29,8 @@ export interface GameSettings {
   rotateHostEachRound: boolean
   /** One player at a time writes a clue, in a stable order. Default off. */
   strictTurnOrder: boolean
+  /** Two imposters when at least TWO_IMPOSTER_MIN_PLAYERS start the round. Default off. */
+  twoImposters: boolean
 }
 
 /** `imposter_left` and `too_few_players` void the round: no winner, no stats. */
@@ -128,6 +130,8 @@ export interface GameState {
   signedResults?: boolean
   /** The seat this socket holds, or null when it was refused or has not joined. */
   viewerId?: string | null
+  /** Imposters dealt this round (1 or 2). Who they are stays secret until reveal. */
+  imposterCount?: number
   /** Name of the player whose exit voided the round. */
   departedName?: string | null
 }
@@ -167,6 +171,7 @@ export type ClientMessage =
       newWordPairEachClueCycle?: boolean
       rotateHostEachRound?: boolean
       strictTurnOrder?: boolean
+      twoImposters?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }
@@ -178,3 +183,6 @@ export type ClientMessage =
   | { type: 'CALL_VOTE' }
   /** Non-spectator, clue_reveal — remove one suspicion mark from a target (min 0). */
   | { type: 'REDUCE_SUSPICION'; targetId: string }
+
+/** Must match `server/src/game-rules.ts`. */
+export const TWO_IMPOSTER_MIN_PLAYERS = 7

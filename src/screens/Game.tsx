@@ -197,6 +197,11 @@ export default function Game({
           </CardTitle>
           <CardDescription className="text-base">
             {me.isImposter ? t('game.imposterClueBlurb') : t('game.crewClueBlurb')}
+            {gameState.imposterCount === 2 ? (
+              <span className="mt-1 block font-medium text-foreground">
+                {me.isImposter ? t('game.twoImpostersImposter') : t('game.twoImpostersCrew')}
+              </span>
+            ) : null}
           </CardDescription>
         </CardHeader>
         <CardContent className="pb-8">

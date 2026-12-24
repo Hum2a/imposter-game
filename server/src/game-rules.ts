@@ -8,6 +8,28 @@ export const WORD_MIN_LEN = 1
 /** Fun table size. Solo still starts so a host can try the flow. */
 export const RECOMMENDED_MIN_PLAYERS = 3
 
+/** Two imposters need a table this big; smaller tables play with one. */
+export const TWO_IMPOSTER_MIN_PLAYERS = 7
+
+export function imposterCountFor(playerCount: number, twoImposters: boolean): number {
+  return twoImposters && playerCount >= TWO_IMPOSTER_MIN_PLAYERS ? 2 : 1
+}
+
+/** `count` different ids, each equally likely. */
+export function pickImposters(
+  ids: string[],
+  count: number,
+  random: () => number = Math.random
+): Set<string> {
+  const pool = [...ids]
+  const picked = new Set<string>()
+  while (picked.size < count && pool.length > 0) {
+    const [id] = pool.splice(Math.floor(random() * pool.length), 1)
+    picked.add(id!)
+  }
+  return picked
+}
+
 const STRICT_CLUE_LETTERS_ONLY = /^[\p{L}]+$/u
 
 export type ClueValidation = { ok: string } | { err: 'INVALID_CLUE' | 'CLUE_STRICT_REJECTED' }
