@@ -6,6 +6,7 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | --- | --- | --- | --- |
 | Two imposters | `twoImposters` | 7+ players when the round starts | Off |
 | Final guess | `finalGuess` | An imposter is caught | On |
+| Category only | `categoryOnly` | Nothing | Off |
 
 ## Two imposters
 
@@ -24,3 +25,10 @@ Rules as the server plays them. The server decides everything here; the lobby on
 - **Wrong or out of time:** the crew keeps the win.
 - Capitals, accents, spaces, punctuation and a leading "the", "a" or "an" do not matter. Spelling does.
 - If the caught imposter leaves, the crew keeps the win.
+
+## Category only
+
+- Imposters get a category instead of a decoy word. The decoy is not dealt at all, so nobody receives it.
+- The crew know the mode is on but do not see the category until the reveal.
+- Pack pairs have a category in `server/src/word-packs.ts`. For their own words the host can type one; without it the imposter is told there is none. A category equal to the crew word is refused.
+- Clues, votes, final guess and winning are unchanged. Works with two imposters, who get the same category.

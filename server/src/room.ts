@@ -1,7 +1,7 @@
 import { Server, type Connection } from 'partyserver'
 import { verifyPartyJoinJwt } from './join-jwt'
 import { signRoundResults, type RoundReceipt, type RoundResult } from './round-receipt'
-import { DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
+import { categoryFor, DEFAULT_WORD_PACK_ID, getWordPack, isValidPackId } from './word-packs'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
 import {
   clueTurnOrder,
@@ -17,6 +17,7 @@ import {
   resolveVoteOutcome,
   validateClueText,
   VOTE_SKIP,
+  type Category,
   type NextRoundWords,
 } from './game-rules'
 
@@ -45,6 +46,8 @@ interface GameSettings {
   twoImposters: boolean
   /** A caught imposter gets one timed guess at the crew word. Default on. */
   finalGuess: boolean
+  /** Imposters are told a category instead of a decoy word. Default off. */
+  categoryOnly: boolean
 }
 
 type RevealReason =
@@ -94,7 +97,7 @@ interface RoomSnapshot {
   voteCalls: [string, number][]
   roundStartPlayers: number
   roundEvents: RoundEvent[]
-  nextCustomPair: { word: string; imposterWord: string } | null
+  nextCustomPair: NextRoundWords | null
   receipts: [string, RoundReceipt][]
 }
 
@@ -104,6 +107,8 @@ interface GameState {
   hostId: string
   word: string
   imposterWord: string
+  /** Category-only rounds: what the imposters are told. Secret from the crew until reveal. */
+  category: Category | null
   votes: Record<string, string>
   round: number
   winner: 'crew' | 'imposter' | null
@@ -175,6 +180,7 @@ function defaultGameSettings(): GameSettings {
     strictTurnOrder: false,
     twoImposters: false,
     finalGuess: true,
+    categoryOnly: false,
   }
 }
 
@@ -434,6 +440,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       hostId: '',
       word: '',
       imposterWord: '',
+      category: null,
       votes: {},
       round: 1,
       winner: null,
@@ -700,6 +707,10 @@ export class ImposterRoom extends Server<PartyEnv> {
       ...this.state,
       word: secrets.word,
       imposterWord: secrets.imposterWord,
+      category:
+        this.state.phase === 'reveal' || (viewerId && secrets.players[viewerId]?.isImposter)
+          ? this.state.category
+          : null,
       players: secrets.players,
       // The seat this socket really holds; null for refused or not-yet-joined sockets.
       viewerId: viewerId ?? null,
@@ -747,6 +758,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       base.nextRoundWords = {
         word: this.nextCustomPair.word,
         imposterWord: this.nextCustomPair.imposterWord,
+        category: this.nextCustomPair.category ?? null,
       }
     } else {
       base.nextRoundWords = undefined
@@ -784,6 +796,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       seatKey?: string
       word?: string
       imposterWord?: string
+      category?: string
       packId?: string
       text?: string
       writeSeconds?: number
@@ -852,15 +865,19 @@ export class ImposterRoom extends Server<PartyEnv> {
           typeof msg.imposterWord === 'string'
         ) {
           const pair = normalizeWordPair(msg.word, msg.imposterWord)
-          if (!pair) {
+          const text =
+            typeof msg.category === 'string' ? msg.category.trim().slice(0, WORD_MAX_LEN) : ''
+          // A category that is the crew word would hand it to the imposter.
+          if (!pair || isCorrectGuess(text, pair.word)) {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'INVALID_NEXT_WORDS' }))
           } else if (
             profanityFilterEnabled(this.env) &&
-            pairFailsProfanityFilter(pair.word, pair.imposterWord)
+            (pairFailsProfanityFilter(pair.word, pair.imposterWord) ||
+              textFailsProfanityFilter(text))
           ) {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'WORDS_PROFANITY' }))
           } else {
-            this.nextCustomPair = pair
+            this.nextCustomPair = { ...pair, category: text ? { text } : null }
             this.state.hasCustomNextRound = true
             this.broadcast()
           }
@@ -888,7 +905,11 @@ export class ImposterRoom extends Server<PartyEnv> {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'EMPTY_WORD_PACK' }))
           } else {
             const pick = pairs[Math.floor(Math.random() * pairs.length)]!
-            this.nextCustomPair = { word: pick[0], imposterWord: pick[1] }
+            this.nextCustomPair = {
+              word: pick[0],
+              imposterWord: pick[1],
+              category: { id: categoryFor(pack, pick[0]) },
+            }
             this.state.hasCustomNextRound = true
             this.broadcast()
           }
@@ -911,6 +932,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           strictTurnOrder?: boolean
           twoImposters?: boolean
           finalGuess?: boolean
+          categoryOnly?: boolean
         }
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           if (typeof settings.writeSeconds === 'number' && Number.isFinite(settings.writeSeconds)) {
@@ -948,6 +970,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           if (typeof settings.finalGuess === 'boolean') {
             this.state.gameSettings.finalGuess = settings.finalGuess
+          }
+          if (typeof settings.categoryOnly === 'boolean') {
+            this.state.gameSettings.categoryOnly = settings.categoryOnly
           }
           this.broadcast()
         }
@@ -1316,8 +1341,15 @@ export class ImposterRoom extends Server<PartyEnv> {
       if (!p || p.isSpectator) continue
       p.isImposter = imposters.has(id)
     }
+    this.dealWords(word, imposterWord, { id: categoryFor(pack, word) })
+  }
+
+  /** In category-only rounds the decoy is dropped, so it cannot leak. */
+  private dealWords(word: string, imposterWord: string, category: Category | null) {
+    const { categoryOnly } = this.state.gameSettings
     this.state.word = word
-    this.state.imposterWord = imposterWord
+    this.state.imposterWord = categoryOnly ? '' : imposterWord
+    this.state.category = categoryOnly ? category : null
   }
 
   startGame() {
@@ -1336,9 +1368,11 @@ export class ImposterRoom extends Server<PartyEnv> {
     const imposters = pickImposters(ids, this.state.imposterCount)
     let word: string
     let imposterWord: string
+    let category: Category | null
     if (this.nextCustomPair) {
       word = this.nextCustomPair.word
       imposterWord = this.nextCustomPair.imposterWord
+      category = this.nextCustomPair.category ?? null
       this.nextCustomPair = null
       this.state.hasCustomNextRound = false
     } else {
@@ -1347,6 +1381,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       if (pairs.length === 0) return
       const pair = pairs[Math.floor(Math.random() * pairs.length)]!
       ;[word, imposterWord] = pair
+      category = { id: categoryFor(pack, word) }
     }
 
     for (const id of ids) {
@@ -1357,8 +1392,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       p.votedFor = null
     }
 
-    this.state.word = word
-    this.state.imposterWord = imposterWord
+    this.dealWords(word, imposterWord, category)
     this.state.votes = {}
     this.state.winner = null
     this.state.revealReason = null
@@ -1583,6 +1617,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
     this.state.word = ''
     this.state.imposterWord = ''
+    this.state.category = null
     this.state.votes = {}
     this.state.winner = null
     this.state.clueEndsAt = null

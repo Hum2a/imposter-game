@@ -35,7 +35,12 @@ export interface GameSettings {
   twoImposters: boolean
   /** A caught imposter gets one timed guess at the crew word. Default on. */
   finalGuess: boolean
+  /** Imposters are told a category instead of a decoy word. Default off. */
+  categoryOnly: boolean
 }
+
+/** A pack category id (`categories.*`), or words the host typed. */
+export type Category = { id: string } | { text: string }
 
 /** `imposter_left` and `too_few_players` void the round: no winner, no stats. */
 export type RoundReceipt = { payload: string; signature: string }
@@ -81,6 +86,8 @@ export interface GameState {
   hostId: string
   word: string
   imposterWord: string
+  /** Category-only rounds: sent to imposters, and to everyone at reveal. */
+  category?: Category | null
   /** During voting only this viewer's own ballot; everyone's at reveal. */
   votes: Record<string, string>
   round: number
@@ -96,7 +103,7 @@ export interface GameState {
    * Lobby only, **host connection only**: preview of the locked-in next pair (paste / random pack / apply).
    * Omitted for non-hosts so guests cannot read the words before start.
    */
-  nextRoundWords?: { word: string; imposterWord: string }
+  nextRoundWords?: { word: string; imposterWord: string; category?: Category | null }
   /** Curated pack used when there is no custom pair for the next round. */
   wordPackId: string
   gameSettings: GameSettings
@@ -167,7 +174,7 @@ export type ClientMessage =
   | { type: 'BACK_TO_LOBBY' }
   | { type: 'END_GAME' }
   /** Host only, lobby only — words for the next round (1–40 chars each, must differ). */
-  | { type: 'SET_NEXT_WORDS'; word: string; imposterWord: string }
+  | { type: 'SET_NEXT_WORDS'; word: string; imposterWord: string; category?: string }
   /** Host only — clear custom words and use random pairs again. */
   | { type: 'CLEAR_NEXT_WORDS' }
   /** Host only, lobby — which pack supplies random pairs and “roll from pack”. */
@@ -185,6 +192,7 @@ export type ClientMessage =
       strictTurnOrder?: boolean
       twoImposters?: boolean
       finalGuess?: boolean
+      categoryOnly?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

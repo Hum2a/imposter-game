@@ -28,6 +28,17 @@ import { parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { cn } from '@/lib/utils'
 import type { ClientMessage, GameState } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
+import { categoryLabel } from '../lib/category-label'
+
+/** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
+const RULE_SWITCHES = [
+  'finalGuess',
+  'categoryOnly',
+  'twoImposters',
+  'strictTurnOrder',
+  'newWordPairEachClueCycle',
+  'rotateHostEachRound',
+] as const
 
 type LobbyProps = {
   gameState: GameState
@@ -81,6 +92,7 @@ export default function Lobby({
   const [copied, setCopied] = useState<'link' | 'code' | null>(null)
   const [crewWord, setCrewWord] = useState('')
   const [imposterWord, setImposterWord] = useState('')
+  const [category, setCategory] = useState('')
   const [pasteText, setPasteText] = useState('')
   const [pasteHint, setPasteHint] = useState<string | null>(null)
   const [newLobbyModalOpen, setNewLobbyModalOpen] = useState(false)
@@ -91,7 +103,8 @@ export default function Lobby({
     if (!isHost) return
     const nw = gameState.nextRoundWords
     if (nw) {
-      const key = `${nw.word}\n${nw.imposterWord}`
+      const cat = categoryLabel(nw.category, t)
+      const key = `${nw.word}\n${nw.imposterWord}\n${cat}`
       if (lastServerNextWordsKey.current !== key) {
         lastServerNextWordsKey.current = key
         const crew = nw.word
@@ -99,6 +112,7 @@ export default function Lobby({
         queueMicrotask(() => {
           setCrewWord(crew)
           setImposterWord(imp)
+          setCategory(cat)
         })
       }
     } else if (!gameState.hasCustomNextRound) {
@@ -106,9 +120,10 @@ export default function Lobby({
       queueMicrotask(() => {
         setCrewWord('')
         setImposterWord('')
+        setCategory('')
       })
     }
-  }, [isHost, gameState.nextRoundWords, gameState.hasCustomNextRound])
+  }, [isHost, gameState.nextRoundWords, gameState.hasCustomNextRound, t])
 
   const webShareCode = partyRoomId.startsWith('lobby-')
     ? displayInviteCodeFromPartyRoomId(partyRoomId)
@@ -446,21 +461,11 @@ export default function Lobby({
                   })}
                 </p>
               )}
-              {gameState.gameSettings.newWordPairEachClueCycle ? (
-                <p className="text-xs">{t('lobby.newWordPairEachClueCycleGuestHint')}</p>
-              ) : null}
-              {gameState.gameSettings.rotateHostEachRound ? (
-                <p className="text-xs">{t('lobby.rotateHostEachRoundGuestHint')}</p>
-              ) : null}
-              {gameState.gameSettings.strictTurnOrder ? (
-                <p className="text-xs">{t('lobby.strictTurnOrderGuestHint')}</p>
-              ) : null}
-              {gameState.gameSettings.twoImposters ? (
-                <p className="text-xs">{t('lobby.twoImpostersGuestHint')}</p>
-              ) : null}
-              {gameState.gameSettings.finalGuess ? (
-                <p className="text-xs">{t('lobby.finalGuessGuestHint')}</p>
-              ) : null}
+              {RULE_SWITCHES.filter((key) => gameState.gameSettings[key]).map((key) => (
+                <p key={key} className="text-xs">
+                  {t(`lobby.${key}GuestHint`)}
+                </p>
+              ))}
             </div>
           ) : null}
           {isHost ? (
@@ -597,6 +602,19 @@ export default function Lobby({
                     aria-label={t('lobby.imposterWordAria')}
                   />
                 </div>
+                {gameState.gameSettings.categoryOnly ? (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="word-category">{t('lobby.category')}</Label>
+                    <Input
+                      id="word-category"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      maxLength={40}
+                      placeholder={t('lobby.categoryPlaceholder')}
+                      autoComplete="off"
+                    />
+                  </div>
+                ) : null}
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <Button
@@ -605,7 +623,7 @@ export default function Lobby({
                   className="min-h-11 w-full sm:w-auto"
                   onClick={() => {
                     onDismissPartyError?.()
-                    send({ type: 'SET_NEXT_WORDS', word: crewWord, imposterWord: imposterWord })
+                    send({ type: 'SET_NEXT_WORDS', word: crewWord, imposterWord, category })
                   }}
                 >
                   {t('lobby.useThese')}
@@ -620,6 +638,7 @@ export default function Lobby({
                     send({ type: 'CLEAR_NEXT_WORDS' })
                     setCrewWord('')
                     setImposterWord('')
+                    setCategory('')
                   }}
                 >
                   {t('lobby.useRandom')}
@@ -689,164 +708,40 @@ export default function Lobby({
                   />
                 </div>
               </div>
-              <div
-                className={cn(
-                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
-                  'hover:border-primary/25 hover:bg-muted/20'
-                )}
-              >
-                <div className="min-w-0 flex-1 space-y-1 pr-1">
-                  <Label
-                    htmlFor="lobby-setting-new-words"
-                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
-                  >
-                    {t('lobby.newWordPairEachClueCycleLabel')}
-                  </Label>
-                  <p
-                    id="lobby-setting-new-words-desc"
-                    className="text-xs leading-relaxed text-muted-foreground"
-                  >
-                    {t('lobby.newWordPairEachClueCycleHelp')}
-                  </p>
+              {RULE_SWITCHES.map((key) => (
+                <div
+                  key={key}
+                  className="flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors hover:border-primary/25 hover:bg-muted/20"
+                >
+                  <div className="min-w-0 flex-1 space-y-1 pr-1">
+                    <Label
+                      htmlFor={`lobby-rule-${key}`}
+                      className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
+                    >
+                      {t(`lobby.${key}Label`)}
+                    </Label>
+                    <p
+                      id={`lobby-rule-${key}-desc`}
+                      className="text-xs leading-relaxed text-muted-foreground"
+                    >
+                      {t(`lobby.${key}Help`)}
+                      {key === 'twoImposters' && players.length < TWO_IMPOSTER_MIN_PLAYERS
+                        ? ` ${t('lobby.twoImpostersTooSmall', { count: players.length })}`
+                        : ''}
+                    </p>
+                  </div>
+                  <Switch
+                    id={`lobby-rule-${key}`}
+                    checked={gameState.gameSettings[key]}
+                    onCheckedChange={(next) => {
+                      onDismissPartyError?.()
+                      send({ type: 'SET_GAME_SETTINGS', [key]: next })
+                    }}
+                    aria-describedby={`lobby-rule-${key}-desc`}
+                    className="mt-0.5"
+                  />
                 </div>
-                <Switch
-                  id="lobby-setting-new-words"
-                  checked={gameState.gameSettings.newWordPairEachClueCycle}
-                  onCheckedChange={(next) => {
-                    onDismissPartyError?.()
-                    send({ type: 'SET_GAME_SETTINGS', newWordPairEachClueCycle: next })
-                  }}
-                  aria-describedby="lobby-setting-new-words-desc"
-                  className="mt-0.5"
-                />
-              </div>
-              <div
-                className={cn(
-                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
-                  'hover:border-primary/25 hover:bg-muted/20'
-                )}
-              >
-                <div className="min-w-0 flex-1 space-y-1 pr-1">
-                  <Label
-                    htmlFor="lobby-setting-rotate-host"
-                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
-                  >
-                    {t('lobby.rotateHostEachRoundLabel')}
-                  </Label>
-                  <p
-                    id="lobby-setting-rotate-host-desc"
-                    className="text-xs leading-relaxed text-muted-foreground"
-                  >
-                    {t('lobby.rotateHostEachRoundHelp')}
-                  </p>
-                </div>
-                <Switch
-                  id="lobby-setting-rotate-host"
-                  checked={gameState.gameSettings.rotateHostEachRound}
-                  onCheckedChange={(next) => {
-                    onDismissPartyError?.()
-                    send({ type: 'SET_GAME_SETTINGS', rotateHostEachRound: next })
-                  }}
-                  aria-describedby="lobby-setting-rotate-host-desc"
-                  className="mt-0.5"
-                />
-              </div>
-              <div
-                className={cn(
-                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
-                  'hover:border-primary/25 hover:bg-muted/20'
-                )}
-              >
-                <div className="min-w-0 flex-1 space-y-1 pr-1">
-                  <Label
-                    htmlFor="lobby-setting-turn-order"
-                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
-                  >
-                    {t('lobby.strictTurnOrderLabel')}
-                  </Label>
-                  <p
-                    id="lobby-setting-turn-order-desc"
-                    className="text-xs leading-relaxed text-muted-foreground"
-                  >
-                    {t('lobby.strictTurnOrderHelp')}
-                  </p>
-                </div>
-                <Switch
-                  id="lobby-setting-turn-order"
-                  checked={gameState.gameSettings.strictTurnOrder}
-                  onCheckedChange={(next) => {
-                    onDismissPartyError?.()
-                    send({ type: 'SET_GAME_SETTINGS', strictTurnOrder: next })
-                  }}
-                  aria-describedby="lobby-setting-turn-order-desc"
-                  className="mt-0.5"
-                />
-              </div>
-              <div
-                className={cn(
-                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
-                  'hover:border-primary/25 hover:bg-muted/20'
-                )}
-              >
-                <div className="min-w-0 flex-1 space-y-1 pr-1">
-                  <Label
-                    htmlFor="lobby-setting-final-guess"
-                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
-                  >
-                    {t('lobby.finalGuessLabel')}
-                  </Label>
-                  <p
-                    id="lobby-setting-final-guess-desc"
-                    className="text-xs leading-relaxed text-muted-foreground"
-                  >
-                    {t('lobby.finalGuessHelp')}
-                  </p>
-                </div>
-                <Switch
-                  id="lobby-setting-final-guess"
-                  checked={gameState.gameSettings.finalGuess}
-                  onCheckedChange={(next) => {
-                    onDismissPartyError?.()
-                    send({ type: 'SET_GAME_SETTINGS', finalGuess: next })
-                  }}
-                  aria-describedby="lobby-setting-final-guess-desc"
-                  className="mt-0.5"
-                />
-              </div>
-              <div
-                className={cn(
-                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
-                  'hover:border-primary/25 hover:bg-muted/20'
-                )}
-              >
-                <div className="min-w-0 flex-1 space-y-1 pr-1">
-                  <Label
-                    htmlFor="lobby-setting-two-imposters"
-                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
-                  >
-                    {t('lobby.twoImpostersLabel')}
-                  </Label>
-                  <p
-                    id="lobby-setting-two-imposters-desc"
-                    className="text-xs leading-relaxed text-muted-foreground"
-                  >
-                    {t('lobby.twoImpostersHelp')}
-                    {players.length < TWO_IMPOSTER_MIN_PLAYERS
-                      ? ` ${t('lobby.twoImpostersTooSmall', { count: players.length })}`
-                      : ''}
-                  </p>
-                </div>
-                <Switch
-                  id="lobby-setting-two-imposters"
-                  checked={gameState.gameSettings.twoImposters}
-                  onCheckedChange={(next) => {
-                    onDismissPartyError?.()
-                    send({ type: 'SET_GAME_SETTINGS', twoImposters: next })
-                  }}
-                  aria-describedby="lobby-setting-two-imposters-desc"
-                  className="mt-0.5"
-                />
-              </div>
+              ))}
             </div>
           ) : null}
           {isHost ? (

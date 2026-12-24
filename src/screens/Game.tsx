@@ -17,6 +17,7 @@ import {
 import SpotlightCard from '@/components/SpotlightCard'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { categoryLabel } from '@/lib/category-label'
 import { sanitizeClueDraft } from '@/lib/clue-input'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
@@ -57,7 +58,13 @@ export default function Game({
   }, [])
 
   const isSpectator = me.isSpectator === true
-  const word = me.isImposter ? gameState.imposterWord : gameState.word
+  const categoryOnly = gameState.gameSettings.categoryOnly
+  const blind = categoryOnly && me.isImposter
+  const word = blind
+    ? categoryLabel(gameState.category, t) || t('game.noCategory')
+    : me.isImposter
+      ? gameState.imposterWord
+      : gameState.word
   const ends = gameState.clueEndsAt
   const remaining =
     ends != null ? Math.max(0, Math.ceil((ends - now) / 1000)) : null
@@ -193,13 +200,25 @@ export default function Game({
       <Card className="overflow-hidden border-primary/25 bg-gradient-to-b from-card to-primary/5 shadow-md motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-300 motion-reduce:animate-none">
         <CardHeader>
           <CardTitle className="text-2xl sm:text-3xl">
-            {me.isImposter ? t('game.yourWordImposter') : t('game.yourWord')}
+            {blind
+              ? t('game.yourCategory')
+              : me.isImposter
+                ? t('game.yourWordImposter')
+                : t('game.yourWord')}
           </CardTitle>
           <CardDescription className="text-base">
-            {me.isImposter ? t('game.imposterClueBlurb') : t('game.crewClueBlurb')}
+            {blind
+              ? t('game.categoryClueBlurb')
+              : me.isImposter
+                ? t('game.imposterClueBlurb')
+                : t('game.crewClueBlurb')}
             {gameState.imposterCount === 2 ? (
               <span className="mt-1 block font-medium text-foreground">
-                {me.isImposter ? t('game.twoImpostersImposter') : t('game.twoImpostersCrew')}
+                {blind
+                  ? t('game.twoImpostersBlind')
+                  : me.isImposter
+                    ? t('game.twoImpostersImposter')
+                    : t('game.twoImpostersCrew')}
               </span>
             ) : null}
           </CardDescription>
