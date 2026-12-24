@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import BlurText from '@/components/BlurText'
@@ -12,11 +12,14 @@ import TrueFocus from '@/components/TrueFocus'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
 import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
+import { InviteQr } from '@/components/InviteQr'
+import { buildWebInviteUrl } from '@/lib/party-room'
 import { peekStoredWebLobbyCode } from '@/lib/web-session'
 
 export function LandingPage() {
   const { t } = useTranslation()
   const resume = peekStoredWebLobbyCode()
+  const [qrOpen, setQrOpen] = useState(false)
 
   useEffect(() => {
     document.title = t('site.landingTitle')
@@ -29,7 +32,7 @@ export function LandingPage() {
   ]
 
   return (
-    <GameAtmosphere splash particles>
+    <GameAtmosphere splash={!qrOpen /* it paints over the code */} particles>
       <a
         href="#site-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
@@ -74,6 +77,14 @@ export function LandingPage() {
             </a>
           ) : null}
         </div>
+        {resume ? (
+          <InviteQr
+            className="mt-4"
+            url={buildWebInviteUrl(resume)}
+            code={resume}
+            onOpenChange={setQrOpen}
+          />
+        ) : null}
         <p className="mt-8 flex items-baseline gap-2 text-sm text-muted-foreground">
           <CountUp to={3} duration={1.2} className="text-3xl font-semibold text-foreground" />
           <span>{t('site.playerSweetSpot')}</span>

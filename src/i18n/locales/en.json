@@ -901,5 +901,16 @@
     "tooMany": "A shared pack can hold up to 200 pairs.",
     "rude": "Shared packs can’t have rude words. Take them out and try again.",
     "limit": "You’re sharing 20 packs already. Stop sharing one first."
+  },
+  "invite": {
+    "showQr": "Show QR code",
+    "hideQr": "Hide QR code",
+    "qrLabel": "QR code to join table {{code}}",
+    "qrHelp": "Point a phone camera at it to join.",
+    "share": "Share invite",
+    "shareText_one": "Join my Imposter table! Code {{code}}, {{count}} player in so far.",
+    "shareText_other": "Join my Imposter table! Code {{code}}, {{count}} players in so far.",
+    "discord": "Invite people",
+    "discordFailed": "Discord wouldn’t open the invite. You may not have permission to invite people here."
   }
 }

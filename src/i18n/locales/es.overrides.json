@@ -682,5 +682,16 @@
     "tooMany": "Un paquete compartido admite hasta 200 parejas.",
     "rude": "Los paquetes compartidos no pueden tener palabrotas. Quítalas e inténtalo de nuevo.",
     "limit": "Ya compartes 20 paquetes. Deja de compartir uno primero."
+  },
+  "invite": {
+    "showQr": "Mostrar código QR",
+    "hideQr": "Ocultar código QR",
+    "qrLabel": "Código QR para unirse a la mesa {{code}}",
+    "qrHelp": "Apunta con la cámara del móvil para unirte.",
+    "share": "Compartir invitación",
+    "shareText_one": "¡Únete a mi mesa de Imposter! Código {{code}}, ya hay {{count}} jugador.",
+    "shareText_other": "¡Únete a mi mesa de Imposter! Código {{code}}, ya hay {{count}} jugadores.",
+    "discord": "Invitar gente",
+    "discordFailed": "Discord no abrió la invitación. Puede que no tengas permiso para invitar aquí."
   }
 }

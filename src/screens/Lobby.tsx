@@ -26,7 +26,10 @@ import { SavedWordListsPanel } from '@/components/SavedWordListsPanel'
 import { FriendsPanel } from '@/components/FriendsPanel'
 import { pairIssue, parseAllPastedPairs, parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { isSupabaseConfigured } from '../lib/supabase-client'
+import { DiscordInvite } from '../components/DiscordInvite'
+import { InviteQr } from '../components/InviteQr'
 import { PairCheck } from '../components/PairCheck'
+import { canShare, shareInvite } from '../lib/share-invite'
 import { SharedPacksPanel } from '../components/SharedPacksPanel'
 import { cn } from '@/lib/utils'
 import type { GameSettings, ClientMessage, GameState } from '../types/game'
@@ -70,6 +73,8 @@ type LobbyProps = {
   onDismissJoinLobbyError?: () => void
   discordLobbySuffix?: string
   onDiscordLobbySuffixChange?: (value: string) => void
+  /** Discord servers only: opens Discord's invite window. */
+  onDiscordInvite?: () => Promise<unknown>
   partyErrorCode?: string | null
   onDismissPartyError?: () => void
   /** Web + Supabase cloud profile: save/load word lists to the user account */
@@ -94,6 +99,7 @@ export default function Lobby({
   onDismissJoinLobbyError,
   discordLobbySuffix = '',
   onDiscordLobbySuffixChange,
+  onDiscordInvite,
   partyErrorCode,
   onDismissPartyError,
   savedWordListsEnabled = false,
@@ -267,6 +273,21 @@ export default function Lobby({
                   </p>
                   <p className="text-sm text-muted-foreground">{t('lobby.friendsBlurb')}</p>
                   <div className="flex flex-wrap gap-2">
+                    {canShare() ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={async () => {
+                          const count = players.filter((p) => !p.isBot).length
+                          const text = t('invite.shareText', { code: webShareCode, count })
+                          if ((await shareInvite(text, inviteUrl)) === 'failed') {
+                            void copyText('link', inviteUrl)
+                          }
+                        }}
+                      >
+                        {t('invite.share')}
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant="secondary"
@@ -295,6 +316,7 @@ export default function Lobby({
                       </Button>
                     ) : null}
                   </div>
+                  <InviteQr url={inviteUrl} code={webShareCode} />
                   {onCreateWebLobby ? (
                     <div className="space-y-2 border-t border-border pt-3">
                       <p className="text-xs text-muted-foreground">{t('lobby.customRoomCodeHelp')}</p>
@@ -414,6 +436,7 @@ export default function Lobby({
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t('lobby.discordLobby')}
               </p>
+              {onDiscordInvite ? <DiscordInvite onInvite={onDiscordInvite} /> : null}
               <p className="text-sm text-muted-foreground">{t('lobby.discordLobbyHelp')}</p>
               <div className="space-y-1.5 max-w-sm">
                 <Label htmlFor="discord-room-code">{t('lobby.discordRoomCode')}</Label>
