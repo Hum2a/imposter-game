@@ -86,10 +86,8 @@ export function syncWebUrlToLobbyCode(normalizedCode: string): void {
   window.history.replaceState({}, '', url.toString())
 }
 
-/** Full invite URL for the current origin/path and lobby code. */
+/** Invite link for a lobby code. Nothing else from the address bar goes into it. */
 export function buildWebInviteUrl(normalizedCode: string): string {
   if (typeof window === 'undefined') return ''
-  const url = new URL(window.location.href)
-  url.searchParams.set(PARTY_ROOM_QUERY, normalizedCode)
-  return url.toString()
+  return `${window.location.origin}/play?${PARTY_ROOM_QUERY}=${encodeURIComponent(normalizedCode)}`
 }

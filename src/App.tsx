@@ -47,6 +47,7 @@ export default function App() {
   const {
     auth,
     error,
+    discordSdk,
     partyRoomId,
     webMode,
     webIdentityMode,
@@ -397,6 +398,10 @@ export default function App() {
             onDismissJoinLobbyError={clearJoinLobbyError}
             discordLobbySuffix={discordLobbySuffix}
             onDiscordLobbySuffixChange={setDiscordLobbySuffix}
+            onDiscordInvite={
+              // Discord refuses this in direct messages.
+              discordSdk?.guildId ? () => discordSdk.commands.openInviteDialog() : undefined
+            }
             partyErrorCode={partyErrorCode}
             onDismissPartyError={clearPartyError}
             savedWordListsEnabled={
