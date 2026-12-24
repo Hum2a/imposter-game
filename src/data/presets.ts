@@ -1,0 +1,59 @@
+import type { GameSettings } from '../types/game'
+
+/** The room's starting rules; must match `defaultGameSettings` in server/src/room.ts. */
+const classic: GameSettings = {
+  writeSeconds: 20,
+  maxClueRounds: 5,
+  voteSeconds: 90,
+  newWordPairEachClueCycle: false,
+  rotateHostEachRound: false,
+  strictTurnOrder: false,
+  twoImposters: false,
+  finalGuess: true,
+  categoryOnly: false,
+  chaosRounds: false,
+  roleDetective: false,
+  roleJester: false,
+  roleDecoy: false,
+}
+
+/** One-tap rule sets. Names and blurbs are `presets.<id>` and `presets.<id>Desc`. */
+export const PRESETS = {
+  quick: { ...classic, writeSeconds: 15, maxClueRounds: 1, voteSeconds: 45 },
+  classic,
+  chaos: {
+    ...classic,
+    maxClueRounds: 3,
+    voteSeconds: 60,
+    twoImposters: true,
+    chaosRounds: true,
+    roleJester: true,
+    roleDecoy: true,
+  },
+  family: {
+    ...classic,
+    writeSeconds: 45,
+    maxClueRounds: 3,
+    voteSeconds: 120,
+    rotateHostEachRound: true,
+  },
+  hardcore: {
+    ...classic,
+    writeSeconds: 15,
+    maxClueRounds: 2,
+    voteSeconds: 45,
+    strictTurnOrder: true,
+    twoImposters: true,
+    categoryOnly: true,
+    finalGuess: false,
+  },
+} satisfies Record<string, GameSettings>
+
+export type PresetId = keyof typeof PRESETS
+export const PRESET_IDS = Object.keys(PRESETS) as PresetId[]
+
+/** The preset these settings match exactly, or null when the host changed something. */
+export function presetFor(settings: GameSettings): PresetId | null {
+  const keys = Object.keys(classic) as (keyof GameSettings)[]
+  return PRESET_IDS.find((id) => keys.every((key) => PRESETS[id][key] === settings[key])) ?? null
+}

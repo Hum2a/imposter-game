@@ -190,6 +190,19 @@ function defaultStats(): RoomStats {
   return { roundsCompleted: 0, crewWins: 0, imposterWins: 0, steals: 0 }
 }
 
+const BOOLEAN_SETTINGS = [
+  'newWordPairEachClueCycle',
+  'rotateHostEachRound',
+  'strictTurnOrder',
+  'twoImposters',
+  'finalGuess',
+  'categoryOnly',
+  'chaosRounds',
+  'roleDetective',
+  'roleJester',
+  'roleDecoy',
+] as const satisfies readonly (keyof GameSettings)[]
+
 function defaultGameSettings(): GameSettings {
   return {
     writeSeconds: DEFAULT_WRITE_SECONDS,
@@ -959,21 +972,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         }
         break
       case 'SET_GAME_SETTINGS': {
-        const settings = msg as {
-          writeSeconds?: number
-          maxClueRounds?: number
-          voteSeconds?: number
-          newWordPairEachClueCycle?: boolean
-          rotateHostEachRound?: boolean
-          strictTurnOrder?: boolean
-          twoImposters?: boolean
-          finalGuess?: boolean
-          categoryOnly?: boolean
-          chaosRounds?: boolean
-          roleDetective?: boolean
-          roleJester?: boolean
-          roleDecoy?: boolean
-        }
+        const settings = msg as Partial<GameSettings>
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           if (typeof settings.writeSeconds === 'number' && Number.isFinite(settings.writeSeconds)) {
             const w = Math.round(settings.writeSeconds)
@@ -996,28 +995,7 @@ export class ImposterRoom extends Server<PartyEnv> {
               Math.max(MIN_VOTE_SECONDS, v)
             )
           }
-          if (typeof settings.newWordPairEachClueCycle === 'boolean') {
-            this.state.gameSettings.newWordPairEachClueCycle = settings.newWordPairEachClueCycle
-          }
-          if (typeof settings.rotateHostEachRound === 'boolean') {
-            this.state.gameSettings.rotateHostEachRound = settings.rotateHostEachRound
-          }
-          if (typeof settings.strictTurnOrder === 'boolean') {
-            this.state.gameSettings.strictTurnOrder = settings.strictTurnOrder
-          }
-          if (typeof settings.twoImposters === 'boolean') {
-            this.state.gameSettings.twoImposters = settings.twoImposters
-          }
-          if (typeof settings.finalGuess === 'boolean') {
-            this.state.gameSettings.finalGuess = settings.finalGuess
-          }
-          if (typeof settings.categoryOnly === 'boolean') {
-            this.state.gameSettings.categoryOnly = settings.categoryOnly
-          }
-          if (typeof settings.chaosRounds === 'boolean') {
-            this.state.gameSettings.chaosRounds = settings.chaosRounds
-          }
-          for (const key of ['roleDetective', 'roleJester', 'roleDecoy'] as const) {
+          for (const key of BOOLEAN_SETTINGS) {
             const on = settings[key]
             if (typeof on === 'boolean') this.state.gameSettings[key] = on
           }

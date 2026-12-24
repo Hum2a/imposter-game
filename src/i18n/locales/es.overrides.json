@@ -403,5 +403,21 @@
     "decoyRule": "Sabes la palabra del grupo, pero estás con el impostor y ganas con él.",
     "youAre": "Rol especial: {{role}}",
     "detectiveTip": "{{name}} no es impostor."
+  },
+  "presets": {
+    "title": "Reglas rápidas",
+    "active": "Reglas: {{name}}",
+    "custom": "Personalizado",
+    "customDesc": "Tu propia mezcla. Elige un modo para empezar de cero.",
+    "quick": "Rápido",
+    "quickDesc": "Una pista por persona, poco tiempo y a votar.",
+    "classic": "Clásico",
+    "classicDesc": "El juego normal: hasta cinco rondas de pistas y luego votación.",
+    "chaos": "Caos",
+    "chaosDesc": "Rondas sorpresa, dos impostores en mesas grandes, un bufón y un señuelo. No te fíes de nadie.",
+    "family": "Familiar",
+    "familyDesc": "Más tiempo y un anfitrión nuevo en cada ronda.",
+    "hardcore": "Extremo",
+    "hardcoreDesc": "Turnos rápidos, impostor sin palabra y sin última oportunidad."
   }
 }

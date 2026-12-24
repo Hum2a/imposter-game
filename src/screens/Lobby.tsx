@@ -26,9 +26,11 @@ import { SavedWordListsPanel } from '@/components/SavedWordListsPanel'
 import { FriendsPanel } from '@/components/FriendsPanel'
 import { parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { cn } from '@/lib/utils'
-import type { ClientMessage, GameState } from '../types/game'
+import type { GameSettings, ClientMessage, GameState } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
+import { PRESETS, PRESET_IDS, presetFor } from '../data/presets'
+import { loadHostRules, saveHostRules } from '../lib/host-rules'
 
 /** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
 const RULE_SWITCHES = [
@@ -102,6 +104,27 @@ export default function Lobby({
   const [newLobbyModalOpen, setNewLobbyModalOpen] = useState(false)
   /** Avoid clobbering host edits on unrelated broadcasts; sync when server preview changes. */
   const lastServerNextWordsKey = useRef<string | null>(null)
+  const preset = presetFor(gameState.gameSettings)
+
+  const changeRules = (patch: Partial<GameSettings>) => {
+    onDismissPartyError?.()
+    saveHostRules({ ...gameState.gameSettings, ...patch })
+    send({ type: 'SET_GAME_SETTINGS', ...patch })
+  }
+
+  // A host opening a fresh room gets the rules they last played with.
+  const freshRoom =
+    isHost &&
+    Object.keys(gameState.players).length === 1 &&
+    gameState.stats.roundsCompleted === 0 &&
+    preset === 'classic'
+  const rulesRestored = useRef(false)
+  useEffect(() => {
+    if (rulesRestored.current || !isHost) return
+    rulesRestored.current = true
+    const saved = freshRoom ? loadHostRules() : null
+    if (saved && presetFor(saved) !== 'classic') send({ type: 'SET_GAME_SETTINGS', ...saved })
+  }, [isHost, freshRoom, send])
 
   useEffect(() => {
     if (!isHost) return
@@ -465,6 +488,9 @@ export default function Lobby({
                   })}
                 </p>
               )}
+              <p className="text-xs font-medium text-foreground">
+                {t('presets.active', { name: t(`presets.${preset ?? 'custom'}`) })}
+              </p>
               {RULE_SWITCHES.filter((key) => gameState.gameSettings[key]).map((key) => (
                 <p key={key} className="text-xs">
                   {t(`lobby.${key}GuestHint`)}
@@ -655,7 +681,28 @@ export default function Lobby({
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t('lobby.gameRulesSection')}
               </p>
-              <p className="text-sm text-muted-foreground">{t('lobby.gameRulesHelp')}</p>
+              <div role="group" aria-label={t('presets.title')} className="flex flex-wrap gap-2">
+                {PRESET_IDS.map((id) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    variant={preset === id ? 'default' : 'outline'}
+                    className="min-h-11"
+                    aria-pressed={preset === id}
+                    onClick={() => changeRules(PRESETS[id])}
+                  >
+                    {t(`presets.${id}`)}
+                  </Button>
+                ))}
+                {preset === null ? (
+                  <Badge variant="secondary" className="self-center">
+                    {t('presets.custom')}
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="text-sm text-muted-foreground" role="status">
+                {t(`presets.${preset ?? 'custom'}Desc`)}
+              </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="write-seconds">{t('lobby.writeSecondsLabel')}</Label>
@@ -670,8 +717,7 @@ export default function Lobby({
                     onBlur={(e) => {
                       const v = parseInt(e.target.value, 10)
                       if (Number.isNaN(v)) return
-                      onDismissPartyError?.()
-                      send({ type: 'SET_GAME_SETTINGS', writeSeconds: v })
+                      changeRules({ writeSeconds: v })
                     }}
                   />
                 </div>
@@ -688,8 +734,7 @@ export default function Lobby({
                     onBlur={(e) => {
                       const v = parseInt(e.target.value, 10)
                       if (Number.isNaN(v)) return
-                      onDismissPartyError?.()
-                      send({ type: 'SET_GAME_SETTINGS', maxClueRounds: v })
+                      changeRules({ maxClueRounds: v })
                     }}
                   />
                 </div>
@@ -706,8 +751,7 @@ export default function Lobby({
                     onBlur={(e) => {
                       const v = parseInt(e.target.value, 10)
                       if (Number.isNaN(v)) return
-                      onDismissPartyError?.()
-                      send({ type: 'SET_GAME_SETTINGS', voteSeconds: v })
+                      changeRules({ voteSeconds: v })
                     }}
                   />
                 </div>
@@ -737,10 +781,7 @@ export default function Lobby({
                   <Switch
                     id={`lobby-rule-${key}`}
                     checked={gameState.gameSettings[key]}
-                    onCheckedChange={(next) => {
-                      onDismissPartyError?.()
-                      send({ type: 'SET_GAME_SETTINGS', [key]: next })
-                    }}
+                    onCheckedChange={(next) => changeRules({ [key]: next })}
                     aria-describedby={`lobby-rule-${key}-desc`}
                     className="mt-0.5"
                   />

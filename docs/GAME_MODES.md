@@ -53,3 +53,9 @@ Each role has its own switch and goes to one random crew member. Only its owner 
 - **Decoy:** has the crew word but wins and loses with the imposters. Voting out the decoy is a wrong accusation. Match history counts them on the imposter side.
 - At least two ordinary crew members always remain, so four players get at most one role with one imposter. If more roles are on than fit, they are picked at random.
 - Chaos rounds are dealt without roles. A new word pair each clue round deals roles again.
+
+## Presets
+
+Quick, Classic, Chaos, Family and Hardcore live in `src/data/presets.ts`. Each one sets every rule in a single message. The lobby works out the active preset by comparing the room's rules to that table, so any change shows as Custom for the host and guests. A new setting must be given a value there or the build fails.
+
+The host's browser remembers the last rules it used and applies them when it opens a new, empty room.

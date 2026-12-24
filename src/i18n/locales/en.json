@@ -622,5 +622,21 @@
     "decoyRule": "You know the crew word, but you’re on the imposter’s side and win when they do.",
     "youAre": "Special role: {{role}}",
     "detectiveTip": "{{name}} is not an imposter."
+  },
+  "presets": {
+    "title": "Rule presets",
+    "active": "Rules: {{name}}",
+    "custom": "Custom",
+    "customDesc": "Your own mix. Pick a preset to start over.",
+    "quick": "Quick",
+    "quickDesc": "One clue each, short timers, straight to the vote.",
+    "classic": "Classic",
+    "classicDesc": "The normal game. Up to five clue rounds, then vote.",
+    "chaos": "Chaos",
+    "chaosDesc": "Twist rounds, two imposters at big tables, a Jester and a Decoy. Trust nobody.",
+    "family": "Family",
+    "familyDesc": "Longer timers and a new host every round.",
+    "hardcore": "Hardcore",
+    "hardcoreDesc": "Fast turns, no decoy word for the imposter and no last guess."
   }
 }
