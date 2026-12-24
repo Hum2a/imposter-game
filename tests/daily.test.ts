@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
+import { WORD_PACKS } from '../server/src/word-packs.ts'
 import {
   dailyDate,
   dailyNumber,
@@ -25,12 +26,14 @@ test('the same date gives the same puzzle, and the day changes at 00:00 UTC', ()
 })
 
 test('three years of puzzles are all well formed and pairs do not come back too soon', () => {
+  const pairs = Object.values(WORD_PACKS).flatMap((p) => p.pairs).length
+  const daysPerLap = Math.floor(pairs / 3)
   let lap: string[] = []
   const seats = [0, 0, 0, 0, 0]
   for (let n = 0; n < 1100; n++) {
     const tables = dailyTables(day(n))
     assert.equal(tables.length, 3)
-    if (n % 11 === 0) lap = []
+    if (n % daysPerLap === 0) lap = []
     for (const t of tables) {
       assert.equal(new Set(t.seats.map((s) => s.clue)).size, 5, `${day(n)} ${t.word}`)
       assert.equal(new Set(t.seats.map((s) => s.name)).size, 5)

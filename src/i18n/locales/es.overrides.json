@@ -374,7 +374,7 @@
     "games": "Juegos y deportes"
   },
   "wordPackHints": {
-    "classic": "Parejas por defecto"
+    "classic": "Un poco de todo"
   },
   "lang": {
     "label": "Idioma",
@@ -409,7 +409,13 @@
     "space": "Espacio",
     "nature": "Naturaleza",
     "games": "Juegos y deportes",
-    "things": "Cosas"
+    "things": "Cosas",
+    "transport": "Transporte",
+    "home": "La casa",
+    "clothes": "Ropa",
+    "jobs": "Profesiones",
+    "people": "Personas",
+    "fantasy": "Fantasía"
   },
   "roles": {
     "detective": "Detective",

@@ -32,8 +32,9 @@ test('every pack word has a category the client can name', () => {
     for (const [word] of pack.pairs) {
       const id = categoryFor(pack, word)
       assert.ok(id in en.categories, `${pack.id}/${word}: ${id}`)
+      assert.ok(word in pack.categoryByWord)
     }
-    for (const word of Object.keys(pack.categoryByWord ?? {})) {
+    for (const word of Object.keys(pack.categoryByWord)) {
       assert.ok(pack.pairs.some(([w]) => w === word), `${word} is not in ${pack.id}`)
     }
   }

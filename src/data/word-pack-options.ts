@@ -3,7 +3,7 @@
 export const DEFAULT_WORD_PACK_ID = 'classic' as const
 
 export const WORD_PACK_OPTIONS: { id: string; label: string; hint?: string }[] = [
-  { id: 'classic', label: 'Classic mix', hint: 'Original default pairs' },
+  { id: 'classic', label: 'Classic mix', hint: 'A bit of everything' },
   { id: 'food', label: 'Food & drinks' },
   { id: 'nature', label: 'Nature' },
   { id: 'games', label: 'Games & sports' },

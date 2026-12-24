@@ -515,7 +515,7 @@
     "games": "Games & sports"
   },
   "wordPackHints": {
-    "classic": "Original default pairs"
+    "classic": "A bit of everything"
   },
   "lang": {
     "label": "Language",
@@ -628,7 +628,13 @@
     "space": "Space",
     "nature": "Nature",
     "games": "Games & sports",
-    "things": "Things"
+    "things": "Things",
+    "transport": "Transport",
+    "home": "Around the house",
+    "clothes": "Clothes",
+    "jobs": "Jobs",
+    "people": "People",
+    "fantasy": "Fantasy"
   },
   "roles": {
     "detective": "Detective",
