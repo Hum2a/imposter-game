@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  disconnect,
+  join,
+  makeRoom,
+  send,
+  type FakeConnection,
+  type Room,
+} from './helpers/room-harness.ts'
+
+/**
+ * Plays many games with random, often illegal, moves and checks the rules after
+ * every one. A failure prints its seed; rerun it with RANDOM_PLAY_SEED=<seed>.
+ */
+const ONLY = process.env.RANDOM_PLAY_SEED
+const SEEDS = ONLY ? [Number(ONLY)] : Array.from({ length: 150 }, (_, i) => i + 1)
+const STEPS = 120
+const IDS = ['ada', 'bob', 'cat', 'dan', 'eve', 'fay']
+const CREW = 'crewsecret'
+const IMPOSTER = 'impsecret'
+
+function rng(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let x = Math.imul(a ^ (a >>> 15), 1 | a)
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function checkRoom(room: Room) {
+  const s = room.state
+  const players = Object.values(s.players) as { isImposter: boolean; isSpectator: boolean }[]
+  const active = players.filter((p) => !p.isSpectator)
+  if (players.length > 0) assert.ok(s.players[s.hostId], 'host is at the table')
+  else assert.equal(s.phase, 'lobby', 'an empty room is a lobby')
+  if (s.phase !== 'lobby') assert.ok(active.length > 0, 'a round has players')
+  if (['clue_write', 'clue_reveal', 'voting'].includes(s.phase)) {
+    assert.equal(active.filter((p) => p.isImposter).length, 1, 'one imposter in play')
+  }
+  assert.equal(s.clueEndsAt !== null, s.phase === 'clue_write', 'clue deadline matches phase')
+  assert.equal(s.voteEndsAt !== null, s.phase === 'voting', 'vote deadline matches phase')
+  assert.equal(s.stats.crewWins + s.stats.imposterWins, s.stats.roundsCompleted)
+}
+
+function checkView(room: Room, conn: FakeConnection, from: number) {
+  for (const raw of conn.sent.slice(from)) {
+    const v = JSON.parse(raw)
+    if (!v.phase || v.phase === 'reveal') continue
+    // The host may preview the pair they typed, in the lobby only.
+    if (v.phase === 'lobby') continue
+    const me = v.viewerId ? v.players[v.viewerId] : undefined
+    const role = !me || me.isSpectator ? 'none' : me.isImposter ? 'imposter' : 'crew'
+    if (role !== 'crew') assert.ok(!raw.includes(CREW), `${role} saw the crew word`)
+    if (role !== 'imposter') assert.ok(!raw.includes(IMPOSTER), `${role} saw the imposter word`)
+    for (const p of Object.values(v.players) as { id: string; isImposter: boolean }[]) {
+      if (p.id !== v.viewerId) assert.equal(p.isImposter, false, 'role leaked')
+    }
+    for (const voter of Object.keys(v.votes)) assert.equal(voter, v.viewerId, 'ballot leaked')
+  }
+}
+
+test('random play keeps the rules and never leaks a secret', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] })
+  const reached = new Set<string>()
+  for (const seed of SEEDS) {
+    const random = rng(seed)
+    t.mock.method(Math, 'random', random)
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!
+    const room = makeRoom()
+    const conns = new Map<string, FakeConnection>()
+    const seen = new Map<FakeConnection, number>()
+    const log: string[] = []
+    try {
+      for (const id of IDS.slice(0, 3)) conns.set(id, await join(room, id))
+      for (let step = 0; step < STEPS; step++) {
+        const id = pick(IDS)
+        const conn = conns.get(id)
+        const roll = random()
+        // Bias towards the host so games start and move on.
+        const actor = random() < 0.3 ? (conns.get(room.state.hostId) ?? conn) : conn
+        let move: Record<string, unknown> | string
+        if (roll > 0.97) move = 'leave'
+        else if (roll > 0.93) move = 'wait'
+        else if (roll > 0.88) move = 'join'
+        else if (roll > 0.3) {
+          // Mostly moves that fit the phase, so games really finish.
+          const vote = { type: 'CAST_VOTE', targetId: pick(IDS) }
+          move = pick<Record<string, unknown>>(
+            {
+              lobby: [{ type: 'START_GAME' }],
+              clue_write: [{ type: 'SUBMIT_CLUE', text: 'thing' }],
+              clue_reveal: [{ type: 'CALL_VOTE' }, { type: 'CONTINUE_CLUE_REVEAL' }],
+              voting: [vote, vote, vote, { type: 'CAST_VOTE', skip: true }],
+              reveal: [{ type: 'NEXT_ROUND' }],
+            }[room.state.phase as string]!
+          )
+        } else {
+          move = pick<Record<string, unknown>>([
+            { type: 'SUBMIT_CLUE', text: pick(['thing', 'two words', '', 'x']) },
+            { type: 'SUBMIT_CLUE', text: 'thing' },
+            { type: 'SUBMIT_CLUE', text: 'thing' },
+            { type: 'CAST_VOTE', targetId: pick(IDS) },
+            { type: 'CAST_VOTE', targetId: pick(IDS) },
+            { type: 'CAST_VOTE', skip: true },
+            { type: 'CALL_VOTE' },
+            { type: 'CONTINUE_CLUE_REVEAL' },
+            { type: 'START_GAME' },
+            { type: 'NEXT_ROUND' },
+            { type: 'BUMP_SUSPICION', targetId: pick(IDS) },
+            ...(random() < 0.15 ? [{ type: 'END_GAME' }, { type: 'BACK_TO_LOBBY' }] : []),
+            {
+              type: 'SET_GAME_SETTINGS',
+              strictTurnOrder: random() < 0.5,
+              rotateHostEachRound: random() < 0.5,
+              maxClueRounds: pick([1, 2, 5]),
+            },
+          ])
+        }
+        log.push(`${id} ${JSON.stringify(move)}`)
+        if (move === 'leave') {
+          if (conn) disconnect(room, conn)
+          conns.delete(id)
+        } else if (move === 'join') {
+          if (!conn) conns.set(id, await join(room, id))
+        } else if (move === 'wait') t.mock.timers.tick(pick([5_000, 25_000, 46_000, 100_000]))
+        else if (actor) {
+          if (move.type === 'START_GAME') {
+            // Known words, so a leak is a plain text match.
+            await send(room, actor, { type: 'SET_NEXT_WORDS', word: CREW, imposterWord: IMPOSTER })
+          }
+          await send(room, actor, move)
+        }
+        checkRoom(room)
+        for (const c of conns.values()) {
+          checkView(room, c, seen.get(c) ?? 0)
+          seen.set(c, c.sent.length)
+        }
+        reached.add(room.state.phase)
+        if (room.state.phase === 'reveal') reached.add(`reveal:${room.state.revealReason}`)
+      }
+      // Whatever happened, the table can always leave and start fresh.
+      for (const c of conns.values()) disconnect(room, c)
+      t.mock.timers.tick(45_000)
+      assert.equal(room.state.phase, 'lobby')
+      assert.deepEqual(room.state.players, {})
+    } catch (err) {
+      throw new Error(`seed ${seed} failed after:\n${log.slice(-12).join('\n')}`, { cause: err })
+    }
+  }
+  if (!ONLY) {
+    // Guard against a test that quietly stops reaching the interesting states.
+    for (const state of [
+      'clue_write',
+      'clue_reveal',
+      'voting',
+      'reveal:caught_imposter',
+      'reveal:wrong_accusation',
+      'reveal:imposter_left',
+      'reveal:too_few_players',
+    ]) {
+      assert.ok(reached.has(state), `random play never reached ${state}`)
+    }
+  }
+})

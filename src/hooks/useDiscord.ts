@@ -51,15 +51,26 @@ function readMockPartyRoomId(): string {
   return 'mock-room'
 }
 
+/** Optional per-tab name so several mock browsers can sit at one table. */
+function readMockPlayerName(): string | null {
+  try {
+    const raw = window.sessionStorage.getItem('imposter-mock-player')?.trim()
+    return raw && /^[A-Za-z0-9_-]{1,40}$/.test(raw) ? raw : null
+  } catch {
+    return null
+  }
+}
+
 function makeMockAuth(): DiscordAuthSession {
+  const name = readMockPlayerName()
   return {
     access_token: 'mock',
     user: {
-      id: 'mock-user',
+      id: name ? `mock-${name}` : 'mock-user',
       username: 'dev',
       discriminator: '0000',
       public_flags: 0,
-      global_name: 'Local dev',
+      global_name: name ?? 'Local dev',
     },
     scopes: ['identify', 'guilds.members.read'],
     expires: new Date(Date.now() + 86400000).toISOString(),

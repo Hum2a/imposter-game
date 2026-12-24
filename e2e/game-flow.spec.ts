@@ -19,6 +19,32 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
     })
   })
 
+  test('the old screen ignores taps while it fades out', async ({ page }) => {
+    await useFreshMockRoom(page, 'e2e-fade')
+    await page.addInitScript(() => {
+      window.localStorage.setItem('i18nextLng', 'en')
+    })
+    await page.goto('/play')
+    const start = page.getByRole('button', { name: /Start game/i })
+    await expect(start).toBeVisible({ timeout: 120_000 })
+    // Record whether the fading wrapper ever accepts taps.
+    await page.evaluate(() => {
+      const w = window as unknown as { fades: string[] }
+      w.fades = []
+      new MutationObserver((records) => {
+        for (const r of records) {
+          const el = r.target as HTMLElement
+          if (el.className?.includes?.('motion-safe:transition-opacity') && el.classList.contains('opacity-0'))
+            w.fades.push(getComputedStyle(el).pointerEvents)
+        }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] })
+    })
+    await start.click()
+    await expect(page.getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
+    const fades = await page.evaluate(() => (window as unknown as { fades: string[] }).fades)
+    expect(fades[0]).toBe('none')
+  })
+
   test('strict turn order: solo host takes their turn through to voting', async ({
     page,
   }) => {
