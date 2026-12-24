@@ -24,6 +24,9 @@ import {
   PHRASES,
   PHRASES_ABOUT,
   type Phrase,
+  spinWheel,
+  WHEEL,
+  type WheelId,
   MATCH_TARGETS,
   SERIES_ROUNDS,
   type Standing,
@@ -99,6 +102,8 @@ interface GameSettings {
   discussionSeconds: number
   /** The leader in the votes may defend themself before votes lock. Default off. */
   defence: boolean
+  /** Spin for a surprise rule between rounds. Default off. */
+  wheel: boolean
 }
 
 type RevealReason =
@@ -212,6 +217,12 @@ interface GameState {
   defendantId: string | null
   /** Null until the defendant has spoken; empty when they said nothing. */
   defenceText: string | null
+  /** What the wheel chose for the next round. The host may respin it once. */
+  wheelNext: { id: WheelId; respun: boolean } | null
+  /** What the wheel changed in this round. */
+  wheelNow: WheelId | null
+  /** The room's own rules while a wheel round is on; null otherwise. */
+  ownSettings: GameSettings | null
   /** The last accusation was a tie, settled at random. */
   voteTied: boolean
   matchWinners: Standing[]
@@ -277,6 +288,7 @@ const BOOLEAN_SETTINGS = [
   'clueMutators',
   'wagers',
   'defence',
+  'wheel',
 ] as const satisfies readonly (keyof GameSettings)[]
 
 function defaultGameSettings(): GameSettings {
@@ -300,6 +312,7 @@ function defaultGameSettings(): GameSettings {
     seriesRounds: 0,
     discussionSeconds: 0,
     defence: false,
+    wheel: false,
   }
 }
 
@@ -605,6 +618,9 @@ export class ImposterRoom extends Server<PartyEnv> {
       defendantId: null,
       defenceText: null,
       voteTied: false,
+      wheelNext: null,
+      wheelNow: null,
+      ownSettings: null,
       matchWinners: [],
       roundsScored: 0,
       tally: {},
@@ -1204,6 +1220,16 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (code) sender.send(JSON.stringify({ type: 'ERROR', code }))
         break
       }
+      case 'RESPIN_WHEEL':
+        if (
+          this.userForConn(sender) === this.state.hostId &&
+          this.state.wheelNext &&
+          !this.state.wheelNext.respun
+        ) {
+          this.turnWheel(true)
+          this.broadcast()
+        }
+        break
       case 'SUBMIT_GUESS':
         if (typeof msg.text === 'string') this.handleGuess(this.userForConn(sender), msg.text)
         break
@@ -1538,6 +1564,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.departedName = departedName
     this.state.phase = 'reveal'
     this.logEvent({ kind: 'reveal', voided: true })
+    this.turnWheel()
     this.broadcast()
   }
 
@@ -1738,6 +1765,14 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (ids.length === 0) return
 
     if (this.state.matchWinners.length > 0) this.startNewMatch()
+    this.restoreSettings()
+    if (this.state.wheelNext) {
+      const { id } = this.state.wheelNext
+      this.state.ownSettings = this.state.gameSettings
+      this.state.gameSettings = { ...this.state.gameSettings, ...WHEEL[id] }
+      this.state.wheelNow = id
+    }
+    this.state.wheelNext = null
     this.state.roundPoints = {}
     this.botClues.clear()
     this.clearVoteScheduling()
@@ -1888,6 +1923,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.phase = 'reveal'
     this.logEvent({ kind: 'reveal', special: reason })
     if (reason === 'jester_won') this.awardPoints(reason)
+    this.turnWheel()
     this.broadcast()
   }
 
@@ -1924,6 +1960,26 @@ export class ImposterRoom extends Server<PartyEnv> {
           : {}),
       }))
       .sort(compareStandings)
+  }
+
+  /** Called when a round ends, and once more if the host turns the result down. */
+  private turnWheel(respun = false) {
+    const own = this.state.ownSettings ?? this.state.gameSettings
+    if (!own.wheel) return
+    const players = Object.values(this.state.players).filter((p) => !p.isSpectator)
+    // A finished match starts again from nothing, so nobody could stake.
+    const anyPoints =
+      this.state.matchWinners.length === 0 && players.some((p) => (this.state.scores[p.id] ?? 0) > 0)
+    const not = [this.state.wheelNow, this.state.wheelNext?.id ?? null]
+    const id = spinWheel({ ...own }, { players: players.length, anyPoints }, not)
+    this.state.wheelNext = id && { id, respun }
+  }
+
+  /** Back to the room's own rules, forgetting any wheel round. */
+  private restoreSettings() {
+    if (this.state.ownSettings) this.state.gameSettings = this.state.ownSettings
+    this.state.ownSettings = null
+    this.state.wheelNow = null
   }
 
   private startNewMatch() {
@@ -1986,6 +2042,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.phase = 'reveal'
     this.logEvent({ kind: 'reveal', winner })
     this.awardPoints(reason)
+    this.turnWheel()
 
     if (winner === 'crew') this.state.stats.crewWins += 1
     else this.state.stats.imposterWins += 1
@@ -2075,6 +2132,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     const table = this.standings()
     if (table.some((s) => s.points > 0)) this.state.lastMatch = table
     this.clearTalk()
+    this.restoreSettings()
+    this.state.wheelNext = null
     this.startNewMatch()
     this.state.roundPoints = {}
     this.roundEvents = []

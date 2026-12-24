@@ -44,6 +44,7 @@ const RULE_SWITCHES = [
   'clueMutators',
   'twoImposters',
   'wagers',
+  'wheel',
   'chaosRounds',
   'roleDetective',
   'roleJester',

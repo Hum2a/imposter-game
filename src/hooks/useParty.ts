@@ -32,6 +32,7 @@ const defaultGameSettings = (): GameSettings => ({
   seriesRounds: 0,
   discussionSeconds: 0,
   defence: false,
+  wheel: false,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -73,6 +74,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
     discussionSeconds:
       typeof g.discussionSeconds === 'number' ? g.discussionSeconds : d.discussionSeconds,
     defence: g.defence === true,
+    wheel: g.wheel === true,
   }
 }
 

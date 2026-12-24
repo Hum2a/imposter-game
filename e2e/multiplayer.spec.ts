@@ -182,7 +182,7 @@ test('points, a stake and a match winner on the podium', async ({ browser }) => 
   await Promise.all(seats.map((s) => s.page.context().close()))
 })
 
-test('a discussion with phrases, then last words that turn the vote', async ({ browser }) => {
+test('a discussion, last words that turn the vote, then the wheel', async ({ browser }) => {
   const roomId = `e2e-talk-${crypto.randomUUID()}`
   const seats: Seat[] = [await sit(browser, roomId, NAMES[0])]
   const host = seats[0]!.page
@@ -194,6 +194,7 @@ test('a discussion with phrases, then last words that turn the vote', async ({ b
   await writeSeconds.blur()
   await host.getByLabel('Talk before voting').selectOption('120 seconds')
   await host.getByRole('switch', { name: 'Accused’s last words' }).click()
+  await host.getByRole('switch', { name: 'Wheel of rules' }).click()
   await host.getByRole('switch', { name: 'Final guess' }).click()
   await expect(seats[1]!.page.getByText('120 seconds to talk before each vote.')).toBeVisible()
   await start(host).click()
@@ -229,6 +230,18 @@ test('a discussion with phrases, then last words that turn the vote', async ({ b
   await everyone(seats, async (page) => {
     await expect(page.getByText('Reveal — crew wins')).toBeVisible()
     await expect(page.getByText(`${accused.name} said “ask about their clue”`)).toBeVisible()
+  })
+
+  // The wheel has picked next round's surprise. The host turns it down once.
+  const respin = host.getByRole('button', { name: 'Nope, spin again' })
+  await respin.click()
+  await everyone(seats, async (page) => {
+    await expect(page.getByText('Respun once. No take-backs.')).toBeVisible()
+  })
+  await expect(respin).toHaveCount(0)
+  await host.getByRole('button', { name: 'Start next round with a new word' }).click()
+  await everyone(seats, async (page) => {
+    await expect(page.getByText(/^Wheel: /)).toBeVisible()
   })
   await Promise.all(seats.map((s) => s.page.context().close()))
 })
