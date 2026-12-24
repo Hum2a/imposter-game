@@ -40,7 +40,10 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
 }
 
 const textClues = (word: string) => cluesFor(word).slice(0, 4)
-const PAIRS = Object.values(WORD_PACKS).flatMap((p) => p.pairs)
+/** No seasonal packs, and nothing few people would know. */
+export const DAILY_PAIRS = Object.values(WORD_PACKS)
+  .filter((p) => !p.seasonal)
+  .flatMap((p) => p.pairs.filter((_, i) => p.levels[i]!.difficulty < 3))
 
 /**
  * The day's tables. Pairs run through the whole list in a new order each
@@ -48,9 +51,9 @@ const PAIRS = Object.values(WORD_PACKS).flatMap((p) => p.pairs)
  */
 export function dailyTables(date: string): DailyTable[] {
   const day = dailyNumber(date) - 1
-  const daysPerLap = Math.floor(PAIRS.length / TABLES_PER_DAY)
+  const daysPerLap = Math.floor(DAILY_PAIRS.length / TABLES_PER_DAY)
   const lap = Math.floor(day / daysPerLap)
-  const order = shuffled(PAIRS, seeded(lap * 7919 + 17))
+  const order = shuffled(DAILY_PAIRS, seeded(lap * 7919 + 17))
   const start = (day - lap * daysPerLap) * TABLES_PER_DAY
   const random = seeded(day * 104_729 + 1)
   return order.slice(start, start + TABLES_PER_DAY).map((pair) => {

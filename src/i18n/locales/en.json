@@ -377,7 +377,10 @@
     "defenceGuestHint": "The accused gets a say before votes lock.",
     "wheelLabel": "Wheel of rules",
     "wheelHelp": "After each round the wheel picks one surprise rule for the next. The host can respin once.",
-    "wheelGuestHint": "The wheel picks a surprise rule for each new round."
+    "wheelGuestHint": "The wheel picks a surprise rule for each new round.",
+    "seasonTitle": "’Tis the season for {{pack}} words",
+    "seasonUse": "Use this pack",
+    "familyFilter": "Family pack: rude words are blocked in clues and custom words."
   },
   "profile": {
     "title": "Profile",
@@ -511,11 +514,32 @@
   "wordPacks": {
     "classic": "Classic mix",
     "food": "Food & drinks",
-    "nature": "Nature",
-    "games": "Games & sports"
+    "nature": "Animals & nature",
+    "games": "Games & sports",
+    "screen": "Movies & TV",
+    "places": "Around the world",
+    "life": "Everyday life",
+    "tech": "Games & internet",
+    "music": "Music",
+    "sport": "Sport",
+    "kids": "Kids",
+    "halloween": "Halloween",
+    "christmas": "Christmas",
+    "summer": "Summer"
   },
   "wordPackHints": {
-    "classic": "Original default pairs"
+    "classic": "A bit of everything",
+    "screen": "No spoilers, promise",
+    "places": "Countries, cities and landmarks",
+    "nature": "Family-friendly",
+    "life": "Jobs, school and home. Family-friendly",
+    "tech": "For people who are online too much",
+    "music": "Bands, genres and instruments",
+    "sport": "From curling to the World Cup",
+    "kids": "Easy words for all ages",
+    "halloween": "Seasonal",
+    "christmas": "Seasonal",
+    "summer": "Seasonal"
   },
   "lang": {
     "label": "Language",
@@ -628,7 +652,32 @@
     "space": "Space",
     "nature": "Nature",
     "games": "Games & sports",
-    "things": "Things"
+    "things": "Things",
+    "transport": "Transport",
+    "home": "Around the house",
+    "clothes": "Clothes",
+    "jobs": "Jobs",
+    "people": "People",
+    "fantasy": "Fantasy",
+    "films": "Films",
+    "television": "TV shows",
+    "cinema": "Film & theatre",
+    "countries": "Countries",
+    "cities": "Cities",
+    "landmarks": "Landmarks",
+    "school": "School",
+    "everyday": "Everyday life",
+    "gaming": "Video games",
+    "internet": "Internet",
+    "tech": "Technology",
+    "genres": "Music styles",
+    "artists": "Music artists",
+    "music": "Music",
+    "toys": "Toys & playtime",
+    "sport": "Sport",
+    "halloween": "Halloween",
+    "christmas": "Christmas",
+    "summer": "Summer"
   },
   "roles": {
     "detective": "Detective",

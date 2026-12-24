@@ -32,8 +32,9 @@ test('every pack word has a category the client can name', () => {
     for (const [word] of pack.pairs) {
       const id = categoryFor(pack, word)
       assert.ok(id in en.categories, `${pack.id}/${word}: ${id}`)
+      assert.ok(word in pack.categoryByWord)
     }
-    for (const word of Object.keys(pack.categoryByWord ?? {})) {
+    for (const word of Object.keys(pack.categoryByWord)) {
       assert.ok(pack.pairs.some(([w]) => w === word), `${word} is not in ${pack.id}`)
     }
   }
@@ -84,7 +85,9 @@ test('host words: rolled pairs keep their category, typed ones may have none', a
       { type: 'SET_WORD_PACK', packId: 'nature' },
       { type: 'ROLL_PACK_PAIR' },
     ])
-    assert.deepEqual(room.state.category, { id: 'nature' })
+    const pack = WORD_PACKS.nature!
+    assert.deepEqual(room.state.category, { id: categoryFor(pack, room.state.word) })
+    assert.ok(pack.pairs.some(([word]) => word === room.state.word))
   })
   await t.test('typed', async (t) => {
     const { room } = await table(t, [{ type: 'SET_NEXT_WORDS', word: 'apple', imposterWord: 'pear' }])
@@ -112,4 +115,25 @@ test('a new pair each cycle brings its own category', async (t) => {
   await send(room, host, { type: 'CONTINUE_CLUE_REVEAL' })
   assert.deepEqual(room.state.category, { id: 'food' })
   assert.equal(room.state.imposterWord, '')
+})
+
+test('a family pack always blocks rude words, even ones queued before it was picked', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] })
+  const room = makeRoom()
+  const conns = await joinAll(room, IDS)
+  const host = conns.get('ada')!
+  const rude = { type: 'SET_NEXT_WORDS', word: 'shit', imposterWord: 'pear' }
+  const refused = () => host.sent.filter((m) => m.includes('WORDS_PROFANITY')).length
+  await send(room, host, rude)
+  assert.equal(room.state.hasCustomNextRound, true, 'the filter is off for other packs')
+  await send(room, host, { type: 'SET_WORD_PACK', packId: 'kids' })
+  assert.equal(room.state.hasCustomNextRound, false)
+  assert.equal(refused(), 1)
+  await send(room, host, rude)
+  assert.equal(room.state.hasCustomNextRound, false)
+  assert.equal(refused(), 2)
+
+  await send(room, host, { type: 'START_GAME' })
+  await send(room, host, { type: 'SUBMIT_CLUE', text: 'shit' })
+  assert.ok(host.sent.at(-1)!.includes('CLUE_PROFANITY'))
 })
