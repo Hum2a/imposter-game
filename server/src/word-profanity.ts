@@ -11,7 +11,7 @@ const EXTRA_BLOCK: string[] = [
  * Default token blocklist (lowercase). Not exhaustive — extend `EXTRA_BLOCK` or replace with a
  * dedicated list for production moderation.
  */
-const BASE_BLOCK: string[] = [
+export const BASE_BLOCK: string[] = [
   'fuck',
   'shit',
   'bitch',

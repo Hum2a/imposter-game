@@ -24,7 +24,10 @@ import { buildWebInviteUrl, displayInviteCodeFromPartyRoomId } from '../lib/part
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { SavedWordListsPanel } from '@/components/SavedWordListsPanel'
 import { FriendsPanel } from '@/components/FriendsPanel'
-import { parseFirstPastedPair } from '../lib/paste-word-pairs'
+import { pairIssue, parseAllPastedPairs, parseFirstPastedPair } from '../lib/paste-word-pairs'
+import { isSupabaseConfigured } from '../lib/supabase-client'
+import { PairCheck } from '../components/PairCheck'
+import { SharedPacksPanel } from '../components/SharedPacksPanel'
 import { cn } from '@/lib/utils'
 import type { GameSettings, ClientMessage, GameState } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
@@ -109,6 +112,7 @@ export default function Lobby({
   const [category, setCategory] = useState('')
   const [pasteText, setPasteText] = useState('')
   const [pasteHint, setPasteHint] = useState<string | null>(null)
+  const [savedListsVersion, setSavedListsVersion] = useState(0)
   const [newLobbyModalOpen, setNewLobbyModalOpen] = useState(false)
   /** Avoid clobbering host edits on unrelated broadcasts; sync when server preview changes. */
   const lastServerNextWordsKey = useRef<string | null>(null)
@@ -673,6 +677,7 @@ export default function Lobby({
                   }}
                   aria-label={t('lobby.pasteAria')}
                 />
+                <PairCheck text={pasteText} />
                 {pasteHint ? <p className="text-sm text-amber-600 dark:text-amber-500">{pasteHint}</p> : null}
                 <Button
                   type="button"
@@ -692,11 +697,30 @@ export default function Lobby({
                   }}
                 >
                   {t('lobby.loadFirstPair')}
+                </Button>{' '}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => {
+                    const pairs = parseAllPastedPairs(pasteText)
+                    const p = pairs[Math.floor(Math.random() * pairs.length)]
+                    if (p) {
+                      setCrewWord(p.crew)
+                      setImposterWord(p.imposter)
+                      onDismissPartyError?.()
+                    }
+                    setPasteHint(p ? null : t('lobby.pasteHint'))
+                  }}
+                >
+                  {t('lobby.loadRandomPair')}
                 </Button>
               </div>
 
               {savedWordListsEnabled ? (
                 <SavedWordListsPanel
+                  key={savedListsVersion}
                   pasteText={pasteText}
                   onPasteTextChange={setPasteText}
                   onLoadPairIntoFields={(crew, imposter) => {
@@ -705,6 +729,15 @@ export default function Lobby({
                     onDismissPartyError?.()
                   }}
                   onClearPasteHint={() => setPasteHint(null)}
+                />
+              ) : null}
+              {isSupabaseConfigured() ? (
+                <SharedPacksPanel
+                  pasteText={pasteText}
+                  onPasteTextChange={setPasteText}
+                  onSaved={
+                    savedWordListsEnabled ? () => setSavedListsVersion((v) => v + 1) : undefined
+                  }
                 />
               ) : null}
 
@@ -750,6 +783,12 @@ export default function Lobby({
                   </div>
                 ) : null}
               </div>
+              {crewWord.trim() && imposterWord.trim() && pairIssue(crewWord, imposterWord) ? (
+                <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                  {crewWord.trim()} / {imposterWord.trim()}:{' '}
+                  {t(`pairCheck.${pairIssue(crewWord, imposterWord)}`)}
+                </p>
+              ) : null}
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <Button
                   type="button"
