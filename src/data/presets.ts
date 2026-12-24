@@ -16,11 +16,16 @@ const classic: GameSettings = {
   roleJester: false,
   roleDecoy: false,
   clueMutators: false,
+  wagers: false,
+  matchTarget: 0,
 }
+
+/** Must match `MATCH_TARGETS` in server/src/game-rules.ts. */
+export const MATCH_TARGETS = [0, 5, 10, 15, 20]
 
 /** One-tap rule sets. Names and blurbs are `presets.<id>` and `presets.<id>Desc`. */
 export const PRESETS = {
-  quick: { ...classic, writeSeconds: 15, maxClueRounds: 1, voteSeconds: 45 },
+  quick: { ...classic, writeSeconds: 15, maxClueRounds: 1, voteSeconds: 45, matchTarget: 5 },
   classic,
   chaos: {
     ...classic,
@@ -31,6 +36,8 @@ export const PRESETS = {
     roleJester: true,
     roleDecoy: true,
     clueMutators: true,
+    wagers: true,
+    matchTarget: 10,
   },
   family: {
     ...classic,
@@ -48,6 +55,8 @@ export const PRESETS = {
     twoImposters: true,
     categoryOnly: true,
     finalGuess: false,
+    wagers: true,
+    matchTarget: 15,
   },
 } satisfies Record<string, GameSettings>
 

@@ -57,6 +57,14 @@ function checkRoom(room: Room) {
   if (s.phase === 'final_guess') assert.ok(s.players[s.accusedId]?.isImposter, 'an imposter guesses')
   assert.equal(s.stats.crewWins + s.stats.imposterWins, s.stats.roundsCompleted)
   assert.ok(s.stats.steals <= s.stats.imposterWins)
+  for (const points of Object.values(s.scores) as number[]) {
+    assert.ok(Number.isInteger(points) && points >= 0, `score ${points}`)
+  }
+  for (const [id, stake] of Object.entries(s.wagers) as [string, number][]) {
+    assert.ok(stake >= 1 && stake <= 3 && id in s.votes, 'stake needs a vote')
+    if (s.phase === 'voting') assert.ok(stake <= s.scores[id], 'staked more than they have')
+  }
+  if (s.phase === 'lobby') assert.deepEqual(s.scores, {}, 'lobby scores are clean')
 }
 
 function checkView(room: Room, conn: FakeConnection, from: number) {
@@ -66,6 +74,7 @@ function checkView(room: Room, conn: FakeConnection, from: number) {
     // The host may preview the pair they typed, in the lobby only.
     if (v.phase === 'lobby') continue
     assert.equal(v.twist, null, 'the twist leaked')
+    assert.ok(Object.keys(v.wagers).every((id) => id === v.viewerId), 'a stake leaked')
     const me = v.viewerId ? v.players[v.viewerId] : undefined
     if (me?.role !== 'detective') assert.equal(v.innocentId, null, 'the tip leaked')
     const role = !me || me.isSpectator ? 'none' : me.isImposter ? 'imposter' : 'crew'
@@ -101,6 +110,8 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       roleJester: random() < 0.5,
       roleDecoy: random() < 0.5,
       clueMutators: random() < 0.5,
+      wagers: random() < 0.7,
+      matchTarget: pick([0, 5, 10]),
       maxClueRounds: pick([1, 2, 5]),
     })
     const conns = new Map<string, FakeConnection>()
@@ -133,7 +144,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
           // Tables pile on: most votes follow one already cast, so accusations actually happen.
           const cast = (Object.values(room.state.votes) as string[]).filter((v) => IDS.includes(v))
           const targetId = cast.length && random() < 0.7 ? pick(cast) : pick([...conns.keys()])
-          const vote = { type: 'CAST_VOTE', targetId }
+          const vote = { type: 'CAST_VOTE', targetId, wager: pick([0, 1, 3, 99, -2, 1.5]) }
           move = pick<Record<string, unknown>>(
             {
               lobby: [{ type: 'START_GAME' }],
@@ -193,6 +204,10 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
             if (clue) assert.ok('ok' in validateClueText(clue, false, room.state.mutator), clue)
           }
         }
+        if (room.state.matchWinners.length) reached.add('match won')
+        for (const p of Object.values(room.state.roundPoints) as { wager?: number }[]) {
+          if (p.wager) reached.add(p.wager > 0 ? 'stake won' : 'stake lost')
+        }
         if (room.state.phase !== 'lobby') reached.add(`imposters:${room.state.imposterCount}`)
         if (room.state.phase === 'reveal') reached.add(`reveal:${room.state.revealReason}`)
       }
@@ -226,6 +241,9 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'mutator:starts_with',
       'mutator:rhyme',
       'mutator:emoji',
+      'match won',
+      'stake won',
+      'stake lost',
     ]) {
       assert.ok(reached.has(state), `random play never reached ${state}`)
     }

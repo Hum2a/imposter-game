@@ -14,6 +14,10 @@ import {
   pickImposters,
   pickTwist,
   pickClueMutator,
+  scoreRound,
+  totalPoints,
+  clampWager,
+  MATCH_TARGETS,
   dealSpecialRoles,
   RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
@@ -23,6 +27,7 @@ import {
   type Category,
   type Twist,
   type ClueMutator,
+  type RoundPoints,
   type Role,
   type NextRoundWords,
 } from './game-rules'
@@ -61,6 +66,10 @@ interface GameSettings {
   roleDecoy: boolean
   /** A random extra rule for every clue round. Default off. */
   clueMutators: boolean
+  /** Let voters stake points they already have. Default off. */
+  wagers: boolean
+  /** Points that win the match; 0 is no limit. */
+  matchTarget: number
 }
 
 type RevealReason =
@@ -156,6 +165,16 @@ interface GameState {
   twist: Twist | null
   /** Extra rule for this clue round. Public. */
   mutator: ClueMutator | null
+  /** Match points by player. Kept while someone is away; cleared with the match. */
+  scores: Record<string, number>
+  /** What the round just played was worth. Empty until reveal. */
+  roundPoints: Record<string, RoundPoints>
+  /** Stakes on this vote. Others' stay secret until reveal. */
+  wagers: Record<string, number>
+  /** Filled when someone reaches the match target; ties share the win. */
+  matchWinners: Standing[]
+  /** Final table of the match before this one, for the lobby. */
+  lastMatch: Standing[]
   /** Someone the detective knows is not an imposter. Sent only to the detective before reveal. */
   innocentId: string | null
   /** Who was voted out and is guessing. Public from final_guess on. */
@@ -208,7 +227,10 @@ const BOOLEAN_SETTINGS = [
   'roleJester',
   'roleDecoy',
   'clueMutators',
+  'wagers',
 ] as const satisfies readonly (keyof GameSettings)[]
+
+export type Standing = { id: string; name: string; points: number }
 
 function defaultGameSettings(): GameSettings {
   return {
@@ -226,6 +248,8 @@ function defaultGameSettings(): GameSettings {
     roleJester: false,
     roleDecoy: false,
     clueMutators: false,
+    wagers: false,
+    matchTarget: 0,
   }
 }
 
@@ -510,6 +534,11 @@ export class ImposterRoom extends Server<PartyEnv> {
       imposterCount: 1,
       twist: null,
       mutator: null,
+      scores: {},
+      roundPoints: {},
+      wagers: {},
+      matchWinners: [],
+      lastMatch: [],
       innocentId: null,
       accusedId: null,
       guessEndsAt: null,
@@ -710,6 +739,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       p.votedFor = null
     }
     this.state.votes = {}
+    this.state.wagers = {}
     this.state.voteSession += 1
     this.state.currentTurnId = null
     this.state.phase = 'voting'
@@ -734,6 +764,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       p.votedFor = null
     }
     this.state.votes = {}
+    this.state.wagers = {}
     this.state.suspicion = {}
     this.logEvent({ kind: 'skip_return', cycle: this.state.clueCycle })
     this.enterClueWrite()
@@ -784,6 +815,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       // Ballots are secret until reveal: who has voted is public, for whom is not.
       const mine = viewerId ? this.state.votes[viewerId] : undefined
       base.votes = viewerId && mine !== undefined ? { [viewerId]: mine } : {}
+      const stake = viewerId ? this.state.wagers[viewerId] : undefined
+      base.wagers = viewerId && stake !== undefined ? { [viewerId]: stake } : {}
       for (const p of Object.values(secrets.players)) {
         if (p.id !== viewerId) p.votedFor = null
       }
@@ -851,6 +884,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       name?: string
       avatar?: string
       targetId?: string
+      wager?: unknown
       skip?: boolean
       accessToken?: string
       partyJwt?: string
@@ -902,7 +936,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (msg.skip === true) {
           this.handleVote(voterId, VOTE_SKIP)
         } else if (typeof msg.targetId === 'string' && msg.targetId.length > 0) {
-          this.handleVote(voterId, msg.targetId)
+          this.handleVote(voterId, msg.targetId, msg.wager)
         }
         break
       }
@@ -1006,6 +1040,9 @@ export class ImposterRoom extends Server<PartyEnv> {
               MAX_VOTE_SECONDS,
               Math.max(MIN_VOTE_SECONDS, v)
             )
+          }
+          if (MATCH_TARGETS.includes(settings.matchTarget as number)) {
+            this.state.gameSettings.matchTarget = settings.matchTarget as number
           }
           for (const key of BOOLEAN_SETTINGS) {
             const on = settings[key]
@@ -1421,6 +1458,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     const ids = Object.keys(this.state.players)
     if (ids.length === 0) return
 
+    if (this.state.matchWinners.length > 0) this.startNewMatch()
+    this.state.roundPoints = {}
     this.clearVoteScheduling()
     this.state.voteEndsAt = null
     this.clearClueScheduling()
@@ -1461,6 +1500,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     this.dealWords(word, imposterWord, category)
     this.state.votes = {}
+    this.state.wagers = {}
     this.state.winner = null
     this.state.revealReason = null
     this.privateClues = {}
@@ -1476,7 +1516,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.broadcast()
   }
 
-  handleVote(voterId: string, targetId: string) {
+  handleVote(voterId: string, targetId: string, wager?: unknown) {
     if (this.state.phase !== 'voting') return
     const voter = this.state.players[voterId]
     if (!voter || voter.hasVoted || voter.isSpectator) return
@@ -1486,6 +1526,10 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
 
     this.state.votes[voterId] = targetId
+    if (this.state.gameSettings.wagers && targetId !== VOTE_SKIP) {
+      const stake = clampWager(wager, this.state.scores[voterId] ?? 0)
+      if (stake > 0) this.state.wagers[voterId] = stake
+    }
     voter.hasVoted = true
     voter.votedFor = targetId
     this.logEvent({ kind: 'vote', playerId: voterId, targetId })
@@ -1546,7 +1590,36 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.revealReason = reason
     this.state.phase = 'reveal'
     this.logEvent({ kind: 'reveal', special: reason })
+    if (reason === 'jester_won') this.awardPoints(reason)
     this.broadcast()
+  }
+
+  private awardPoints(reason: Parameters<typeof scoreRound>[0]['reason']) {
+    const { votes, wagers, accusedId, scores } = this.state
+    const players = Object.values(this.state.players)
+    this.state.roundPoints = scoreRound({ reason, players, votes, wagers, accusedId })
+    for (const [id, points] of Object.entries(this.state.roundPoints)) {
+      scores[id] = Math.max(0, (scores[id] ?? 0) + totalPoints(points))
+    }
+    const target = this.state.gameSettings.matchTarget
+    const table = this.standings()
+    const best = table[0]?.points ?? 0
+    if (target > 0 && best >= target) {
+      this.state.matchWinners = table.filter((s) => s.points === best)
+    }
+  }
+
+  /** Seated players, best first. */
+  private standings(): Standing[] {
+    return Object.values(this.state.players)
+      .filter((p) => !p.isSpectator)
+      .map((p) => ({ id: p.id, name: p.name, points: this.state.scores[p.id] ?? 0 }))
+      .sort((a, b) => b.points - a.points)
+  }
+
+  private startNewMatch() {
+    this.state.scores = {}
+    this.state.matchWinners = []
   }
 
   private enterFinalGuess(accusedId: string) {
@@ -1601,6 +1674,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.revealReason = reason
     this.state.phase = 'reveal'
     this.logEvent({ kind: 'reveal', winner })
+    this.awardPoints(reason)
 
     if (winner === 'crew') this.state.stats.crewWins += 1
     else this.state.stats.imposterWins += 1
@@ -1685,8 +1759,12 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.startGame()
   }
 
-  /** Clear everything belonging to the current round and stop its timers. */
+  /** Back to a clean lobby: clear the round and the match, and stop the timers. */
   private resetRound() {
+    const table = this.standings()
+    if (table.some((s) => s.points > 0)) this.state.lastMatch = table
+    this.startNewMatch()
+    this.state.roundPoints = {}
     this.roundEvents = []
     this.voteCalls.clear()
     this.receipts.clear()
@@ -1711,6 +1789,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.mutator = null
     this.state.innocentId = null
     this.state.votes = {}
+    this.state.wagers = {}
     this.state.winner = null
     this.state.clueEndsAt = null
     this.state.revealedClues = {}
@@ -1740,9 +1819,11 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   private cleanupVotesForDepartedUser(userId: string) {
     delete this.state.votes[userId]
+    delete this.state.wagers[userId]
     for (const voterId of Object.keys({ ...this.state.votes })) {
       if (this.state.votes[voterId] === userId) {
         delete this.state.votes[voterId]
+        delete this.state.wagers[voterId]
         const p = this.state.players[voterId]
         if (p) {
           p.hasVoted = false

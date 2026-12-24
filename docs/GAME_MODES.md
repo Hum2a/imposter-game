@@ -10,6 +10,8 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Chaos rounds | `chaosRounds` | 3+ players, 3 normal rounds first | Off |
 | Special roles | `roleDetective`, `roleJester`, `roleDecoy` | 4+ players | Off |
 | Clue twists | `clueMutators` | Nothing | Off |
+| Match length | `matchTarget` | Nothing | No limit |
+| Stakes | `wagers` | Points to stake | Off |
 
 ## Two imposters
 
@@ -68,3 +70,25 @@ The host's browser remembers the last rules it used and applies them when it ope
 - **Emoji only** is checked by the server and skips the letters-only setting (`CLUE_STRICT_WORD`) on purpose.
 - **Rhyme** cannot be checked reliably, so the table judges it. The rhyme words are English, like the word packs.
 - Running out of time still counts as no clue, as in any round.
+
+## Match points
+
+| Result | Who | Points |
+| --- | --- | --- |
+| Imposter caught | Each crew member (not the jester) | 2 |
+| Wrong player voted out | Imposters and decoy | 3 |
+| Imposter steals the round | Imposters and decoy | 2 |
+| Imposter steals the round | The one who guessed, extra | 1 |
+| Voted for an imposter | Crew and jester, whatever the result | 1 |
+| Jester voted out | Jester only | 3 |
+
+- Chaos rounds and abandoned rounds score nothing.
+- With a match length set, the first to reach it wins. If several players pass it together, the highest wins and ties share it. The next round starts a new match.
+- Points stay while a player is away. Back to lobby and End game clear them; the lobby shows the finished table as the last match.
+
+## Stakes
+
+- When voting for a player you may stake up to three points, never more than you have. Skipping cannot carry a stake, and a stake is never needed to vote.
+- Crew and jester win the stake if they voted for an imposter. Imposters and the decoy win it if the wrong player is voted out. Otherwise it is lost.
+- Stakes are returned if nobody is accused, the jester wins, or the round is a chaos round or abandoned.
+- Other players' stakes are secret until the reveal.

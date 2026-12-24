@@ -27,6 +27,8 @@ const defaultGameSettings = (): GameSettings => ({
   roleJester: false,
   roleDecoy: false,
   clueMutators: false,
+  wagers: false,
+  matchTarget: 0,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -62,6 +64,8 @@ function mergeGameSettings(raw: unknown): GameSettings {
     roleJester: g.roleJester === true,
     roleDecoy: g.roleDecoy === true,
     clueMutators: g.clueMutators === true,
+    wagers: g.wagers === true,
+    matchTarget: typeof g.matchTarget === 'number' ? g.matchTarget : d.matchTarget,
   }
 }
 
