@@ -1,0 +1,59 @@
+# Applies supabase/migrations to the live database. Runs only when started by hand.
+# Repo secrets: SUPABASE_DB_URL (session pooler address, password included), ROUND_RESULT_SECRET.
+name: Migrate database
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply them (off = only list what would run)
+        type: boolean
+        default: false
+
+concurrency:
+  group: production-database
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the database secret is set
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Add the SUPABASE_DB_URL repo secret first (docs/DEPLOY_WORKFLOWS.md)."
+            exit 1
+          fi
+
+      - name: List pending migrations
+        run: npx --yes supabase@2 db push --db-url "$DB_URL" --dry-run
+
+      - name: Apply migrations
+        if: inputs.apply
+        run: npx --yes supabase@2 db push --db-url "$DB_URL" --yes
+
+      # The party worker signs round results with this; the database checks them with it.
+      - name: Store the signing secret in Supabase Vault
+        if: inputs.apply
+        env:
+          ROUND_RESULT_SECRET: ${{ secrets.ROUND_RESULT_SECRET }}
+        run: |
+          if [ "${#ROUND_RESULT_SECRET}" -lt 32 ]; then
+            echo "::error::ROUND_RESULT_SECRET is missing or shorter than 32 characters."
+            exit 1
+          fi
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -o /dev/null <<'SQL'
+          \getenv secret ROUND_RESULT_SECRET
+          select vault.update_secret(id, :'secret') from vault.secrets where name = 'round_result_secret';
+          select vault.create_secret(:'secret', 'round_result_secret')
+          where not exists (select 1 from vault.secrets where name = 'round_result_secret');
+          SQL

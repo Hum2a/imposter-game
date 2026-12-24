@@ -7,6 +7,7 @@ Start here when you need depth beyond the root [README](../README.md).
 | [LAUNCH_PLAN.md](./LAUNCH_PLAN.md) | **Primary runbook** — phases from repo sanity → production Discord Activity, env order, verification. |
 | [ROADMAP.md](./ROADMAP.md) | Audit of what works, what was unfinished, and the checklist for this pass. |
 | [POST_LAUNCH.md](./POST_LAUNCH.md) | Short post-deploy checklist and follow-ups. |
+| [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) | Deploys and database migrations from GitHub Actions, and the secrets they need. |
 | [STAGING.md](./STAGING.md) | Staging deploys with `.env.deploy.staging`. |
 | [DISCORD_ACTIVITY_URLS.md](./DISCORD_ACTIVITY_URLS.md) | Portal URL mappings, ToS/Privacy, Interactions / Linked Roles checklist. |
 | [DISCORD_SETUP.md](./DISCORD_SETUP.md) | Step-by-step Developer Portal setup, secrets, and how to test the Activity. |
