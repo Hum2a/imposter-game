@@ -531,7 +531,9 @@
     "historyCheckedYes": "Confirmed by the game room",
     "historyCheckedNo": "Reported by your browser",
     "historyVerifiedBadge": "Verified",
-    "historyReasonStoleShort": "Win stolen"
+    "historyReasonStoleShort": "Win stolen",
+    "reroll": "Roll a new name",
+    "nameNow": "You’re playing as {{name}}"
   },
   "wordPacks": {
     "classic": "Classic mix",

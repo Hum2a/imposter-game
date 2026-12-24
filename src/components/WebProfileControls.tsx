@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronUp, LogIn, LogOut, User, Users } from 'lucide-react'
+import { ChevronDown, ChevronUp, Dices, LogIn, LogOut, User, Users } from 'lucide-react'
 
 import type { Phase } from '@/types/game'
 
@@ -20,6 +20,7 @@ import {
   WEB_PASSWORD_MIN_LENGTH,
 } from '@/lib/password-policy'
 import { fetchPlayerStats, type PlayerStatsSnapshot } from '@/lib/player-stats'
+import { isGuestName, makeGuestName } from '@/lib/guest-names'
 import type { WebIdentityMode } from '@/lib/web-session'
 import { cn } from '@/lib/utils'
 
@@ -101,7 +102,7 @@ export function WebProfileControls({
   profileAvatarWire,
   gamePhase,
 }: WebProfileControlsProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [panelOpen, setPanelOpen] = useState(false)
   const [draft, setDraft] = useState(displayName)
   const [draftName, setDraftName] = useState(displayName)
@@ -197,11 +198,28 @@ export function WebProfileControls({
         <div className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-foreground">{displayName}</span>
           {!panelOpen ? (
-            <span className="block text-xs leading-snug text-muted-foreground">
+            <span className="hidden text-xs leading-snug text-muted-foreground sm:block">
               {t('profile.collapsedHint')}
             </span>
           ) : null}
         </div>
+        {/* One tap, and only while there is no name of their own to lose. */}
+        {!panelOpen && isGuest && isGuestName(displayName) && (!gamePhase || gamePhase === 'lobby') ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-11 shrink-0"
+            aria-label={t('profile.reroll')}
+            title={t('profile.reroll')}
+            onClick={() => onSave(makeGuestName(i18n.language, displayName))}
+          >
+            <Dices className="size-5" aria-hidden />
+          </Button>
+        ) : null}
+        <span role="status" className="sr-only">
+          {t('profile.nameNow', { name: displayName })}
+        </span>
         <Button
           type="button"
           variant={panelOpen ? 'ghost' : 'outline'}
@@ -316,6 +334,15 @@ export function WebProfileControls({
                   {isGuest ? t('profile.guestHint') : t('profile.cloudHint')}
                 </p>
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 shrink-0 gap-2"
+                onClick={() => setDraft(makeGuestName(i18n.language, draft))}
+              >
+                <Dices className="size-4" aria-hidden />
+                {t('profile.reroll')}
+              </Button>
               <Button
                 type="button"
                 className="shrink-0 sm:min-w-[5rem]"

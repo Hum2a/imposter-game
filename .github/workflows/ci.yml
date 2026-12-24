@@ -15,9 +15,9 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -50,6 +50,30 @@ jobs:
         working-directory: server
         run: npx tsc --noEmit -p .
 
+  # Each part has its own machine and party server.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - name: Install dependencies (client + server)
+        run: |
+          npm ci
+          npm ci --prefix server
+
       - name: Start party server (e2e dependency)
         run: |
           npm run dev --prefix server &
@@ -65,4 +89,13 @@ jobs:
           VITE_DISCORD_MOCK: '1'
           VITE_PARTYKIT_HOST: 127.0.0.1:1999
           VITE_DISCORD_TOKEN_URL: https://example.com/api/token
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/3
+
+  # One result for the whole run.
+  build:
+    if: always()
+    needs: [checks, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Everything passed
+        run: test "${{ needs.checks.result }} ${{ needs.e2e.result }}" = 'success success'
