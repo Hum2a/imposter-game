@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { openMoreRules } from './mock-room'
 
 test('a three-round series ends with a champion and a card to save', async ({ page }) => {
   test.setTimeout(240_000)
@@ -14,6 +15,7 @@ test('a three-round series ends with a champion and a card to save', async ({ pa
     await add.click()
     await expect(page.getByText(`Players (${count})`)).toBeVisible()
   }
+  await openMoreRules(page)
   await page.getByLabel('Match length').selectOption('Series of 3 rounds')
   await page.getByRole('switch', { name: 'Final guess' }).click()
   await page.getByRole('button', { name: /^Start game/i }).click()

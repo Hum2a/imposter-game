@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openMoreRules } from './mock-room'
 
 test('host picks a preset, tweaks it to Custom and gets it back in the next room', async ({
   browser,
@@ -27,6 +28,7 @@ test('host picks a preset, tweaks it to Custom and gets it back in the next room
 
   await pick('Hardcore').click()
   await expect(pick('Hardcore')).toHaveAttribute('aria-pressed', 'true')
+  await openMoreRules(host)
   await expect(host.getByRole('switch', { name: 'Category only' })).toBeChecked()
   await expect(host.getByLabel(/Seconds to write a clue/i)).toHaveValue('15')
   await expect(guest.getByText('Rules: Hardcore')).toBeVisible()

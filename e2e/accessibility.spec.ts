@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import PartySocket from 'partysocket'
+import { openMoreRules, openWords } from './mock-room'
 
 /**
  * Automated accessibility audit (MUD-255): every screen, light and dark,
@@ -117,6 +118,8 @@ for (const theme of ['light', 'dark'] as const) {
         })
         // Axe scans are slow; give clue writing the max timer so the phase
         // cannot time out mid-scan.
+        await openWords(page)
+        await openMoreRules(page)
         const writeSeconds = page.getByLabel(/Seconds to write a clue/i)
         await writeSeconds.fill('120')
         await writeSeconds.blur()

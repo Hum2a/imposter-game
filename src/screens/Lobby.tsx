@@ -28,6 +28,8 @@ import { pairIssue, parseAllPastedPairs, parseFirstPastedPair } from '../lib/pas
 import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
 import { InviteQr } from '../components/InviteQr'
+import { LobbySection } from '../components/LobbySection'
+import { TutorialRound } from '../components/TutorialRound'
 import { PairCheck } from '../components/PairCheck'
 import { canShare, shareInvite } from '../lib/share-invite'
 import { SharedPacksPanel } from '../components/SharedPacksPanel'
@@ -120,6 +122,9 @@ export default function Lobby({
   const [pasteHint, setPasteHint] = useState<string | null>(null)
   const [savedListsVersion, setSavedListsVersion] = useState(0)
   const [newLobbyModalOpen, setNewLobbyModalOpen] = useState(false)
+  const [practising, setPractising] = useState(false)
+  // A shared pack link opens the section it lands in.
+  const [openWords] = useState(() => new URLSearchParams(window.location.search).has('pack'))
   /** Avoid clobbering host edits on unrelated broadcasts; sync when server preview changes. */
   const lastServerNextWordsKey = useRef<string | null>(null)
   const botCount = Object.values(gameState.players).filter((p) => p.isBot).length
@@ -203,6 +208,15 @@ export default function Lobby({
     }
   }, [])
 
+  // Stays in the room, so the real round takes over when the host starts it.
+  if (practising) {
+    return (
+      <GameScreen>
+        <TutorialRound onExit={() => setPractising(false)} exitLabel={t('tutorial.backToLobby')} />
+      </GameScreen>
+    )
+  }
+
   return (
     <Fragment>
     <GameScreen>
@@ -211,7 +225,7 @@ export default function Lobby({
           <img
             src="/logo.svg"
             alt="Imposter"
-            className="h-auto w-full max-w-md"
+            className="h-auto w-full max-w-64"
             width={600}
             height={300}
             decoding="async"
@@ -277,6 +291,7 @@ export default function Lobby({
                       <Button
                         type="button"
                         size="sm"
+                        className="min-h-11"
                         onClick={async () => {
                           const count = players.filter((p) => !p.isBot).length
                           const text = t('invite.shareText', { code: webShareCode, count })
@@ -292,6 +307,7 @@ export default function Lobby({
                       type="button"
                       variant="secondary"
                       size="sm"
+                      className="min-h-11"
                       onClick={() => copyText('link', inviteUrl)}
                     >
                       {copied === 'link' ? t('lobby.copied') : t('lobby.copyLink')}
@@ -300,56 +316,13 @@ export default function Lobby({
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-h-11"
                       onClick={() => copyText('code', webShareCode)}
                     >
                       {copied === 'code' ? t('lobby.copied') : t('lobby.copyCode')}
                     </Button>
-                    {onCreateWebLobby ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-muted-foreground"
-                        onClick={() => setNewLobbyModalOpen(true)}
-                      >
-                        {t('lobby.newRandomLobbyButton')}
-                      </Button>
-                    ) : null}
                   </div>
                   <InviteQr url={inviteUrl} code={webShareCode} />
-                  {onCreateWebLobby ? (
-                    <div className="space-y-2 border-t border-border pt-3">
-                      <p className="text-xs text-muted-foreground">{t('lobby.customRoomCodeHelp')}</p>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="create-lobby-code">{t('lobby.customRoomCodeLabel')}</Label>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                          <Input
-                            id="create-lobby-code"
-                            placeholder={t('lobby.customRoomCodePlaceholder')}
-                            autoComplete="off"
-                            value={customCreateCode}
-                            onChange={(e) => {
-                              setCustomCreateCode(e.target.value)
-                              if (joinLobbyError) onDismissJoinLobbyError?.()
-                            }}
-                            className="sm:max-w-xs"
-                          />
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            className="w-full shrink-0 sm:w-auto"
-                            onClick={() => {
-                              onDismissJoinLobbyError?.()
-                              onCreateWebLobby(customCreateCode.trim())
-                            }}
-                          >
-                            {t('lobby.createLobbyWithCode')}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : null}
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground font-mono break-all">
@@ -357,9 +330,11 @@ export default function Lobby({
                   <span className="mt-2 block font-sans text-xs">{t('lobby.shareCodeHint')}</span>
                 </p>
               )}
+              {onJoinWebLobby || onCreateWebLobby ? (
+                <LobbySection title={t('lobby.switchRoom')} defaultOpen={Boolean(joinLobbyError)}>
               {onJoinWebLobby ? (
                 <form
-                  className="flex flex-col gap-2 sm:flex-row sm:items-end pt-2 border-t border-border"
+                  className="flex flex-col gap-2 sm:flex-row sm:items-end"
                   onSubmit={(e) => {
                     e.preventDefault()
                     onDismissJoinLobbyError?.()
@@ -385,7 +360,7 @@ export default function Lobby({
                   </Button>
                 </form>
               ) : null}
-              {onCreateWebLobby && !webShareCode ? (
+              {onCreateWebLobby ? (
                 <div className="space-y-3 border-t border-border pt-3">
                   <p className="text-xs text-muted-foreground">{t('lobby.customRoomCodeHelp')}</p>
                   <div className="flex flex-wrap gap-2">
@@ -399,10 +374,10 @@ export default function Lobby({
                     </Button>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="create-lobby-code-legacy">{t('lobby.customRoomCodeLabel')}</Label>
+                    <Label htmlFor="create-lobby-code">{t('lobby.customRoomCodeLabel')}</Label>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                       <Input
-                        id="create-lobby-code-legacy"
+                        id="create-lobby-code"
                         placeholder={t('lobby.customRoomCodePlaceholder')}
                         autoComplete="off"
                         value={customCreateCode}
@@ -427,6 +402,8 @@ export default function Lobby({
                     </div>
                   </div>
                 </div>
+              ) : null}
+                </LobbySection>
               ) : null}
             </div>
           ) : null}
@@ -457,6 +434,15 @@ export default function Lobby({
             </div>
           ) : null}
 
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setPractising(true)}>
+              {t('tutorial.open')}
+            </Button>
+            <p className="text-sm text-muted-foreground">{t('tutorial.openHint')}</p>
+          </div>
+
+          {gameState.stats.roundsCompleted > 0 ? (
+          <>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('lobby.roomRecord')}
           </p>
@@ -474,6 +460,8 @@ export default function Lobby({
               <Badge variant="outline">{t('lobby.steals', { count: gameState.stats.steals })}</Badge>
             ) : null}
           </div>
+          </>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -540,7 +528,9 @@ export default function Lobby({
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">{t('lobby.gameSettingsTitle')}</CardTitle>
-            <CardDescription>{t('lobby.gameSettingsDesc')}</CardDescription>
+            <CardDescription>
+              {t(isHost ? 'lobby.gameSettingsDesc' : 'lobby.gameSettingsDescGuest')}
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-6 px-6 pt-0">
           {!isHost ? (
@@ -584,8 +574,67 @@ export default function Lobby({
           {isHost ? (
             <div className="w-full space-y-3">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {t('lobby.wordPackSection')}
+                {t('presets.title')}
               </p>
+              <div role="group" aria-label={t('presets.title')} className="flex flex-wrap gap-2">
+                {PRESET_IDS.map((id) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    variant={preset === id ? 'default' : 'outline'}
+                    className="min-h-11"
+                    aria-pressed={preset === id}
+                    onClick={() => changeRules(PRESETS[id])}
+                  >
+                    {t(`presets.${id}`)}
+                  </Button>
+                ))}
+                {preset === null ? (
+                  <Badge variant="secondary" className="self-center">
+                    {t('presets.custom')}
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="text-sm text-muted-foreground" role="status">
+                {t(`presets.${preset ?? 'custom'}Desc`)}
+              </p>
+            </div>
+          ) : null}
+          {isHost ? (
+            <>
+              <StarBorder
+                as="button"
+                type="button"
+                className="min-h-11 w-full px-6 text-sm font-semibold sm:w-auto"
+                disabled={players.length === 0}
+                onClick={() => send({ type: 'START_GAME' })}
+              >
+                {t('lobby.startGame')}
+              </StarBorder>
+              <p className="text-center text-xs text-muted-foreground sm:text-left">
+                {t('lobby.startGameHint')}
+              </p>
+              {players.length > 0 && players.length < 3 ? (
+                <p className="text-center text-xs text-muted-foreground sm:text-left" role="note">
+                  {t('lobby.smallTableHint')}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="w-full text-center text-sm text-muted-foreground sm:text-left">
+              {t('lobby.onlyHost')}
+            </p>
+          )}
+          {isHost ? (
+            <LobbySection
+              title={t('lobby.wordPackSection')}
+              hint={
+                gameState.hasCustomNextRound
+                  ? t('lobby.wordsOwn')
+                  : wordPackLabel(gameState.wordPackId, t)
+              }
+              defaultOpen={openWords}
+            >
               <p className="text-sm text-muted-foreground">{t('lobby.wordPackHelp')}</p>
               {seasonPack && seasonPack.id !== gameState.wordPackId ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2">
@@ -840,35 +889,10 @@ export default function Lobby({
                   {t('lobby.useRandom')}
                 </Button>
               </div>
-            </div>
+            </LobbySection>
           ) : null}
           {isHost ? (
-            <div className="w-full space-y-3 border-t border-border pt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {t('lobby.gameRulesSection')}
-              </p>
-              <div role="group" aria-label={t('presets.title')} className="flex flex-wrap gap-2">
-                {PRESET_IDS.map((id) => (
-                  <Button
-                    key={id}
-                    type="button"
-                    variant={preset === id ? 'default' : 'outline'}
-                    className="min-h-11"
-                    aria-pressed={preset === id}
-                    onClick={() => changeRules(PRESETS[id])}
-                  >
-                    {t(`presets.${id}`)}
-                  </Button>
-                ))}
-                {preset === null ? (
-                  <Badge variant="secondary" className="self-center">
-                    {t('presets.custom')}
-                  </Badge>
-                ) : null}
-              </div>
-              <p className="text-sm text-muted-foreground" role="status">
-                {t(`presets.${preset ?? 'custom'}Desc`)}
-              </p>
+            <LobbySection title={t('lobby.gameRulesSection')} hint={t('lobby.rulesHint')}>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="write-seconds">{t('lobby.writeSecondsLabel')}</Label>
@@ -999,33 +1023,8 @@ export default function Lobby({
                   />
                 </div>
               ))}
-            </div>
+            </LobbySection>
           ) : null}
-          {isHost ? (
-            <>
-              <StarBorder
-                as="button"
-                type="button"
-                className="min-h-11 w-full px-6 text-sm font-semibold sm:w-auto"
-                disabled={players.length === 0}
-                onClick={() => send({ type: 'START_GAME' })}
-              >
-                {t('lobby.startGame')}
-              </StarBorder>
-              <p className="text-center text-xs text-muted-foreground sm:text-left">
-                {t('lobby.startGameHint')}
-              </p>
-              {players.length > 0 && players.length < 3 ? (
-                <p className="text-center text-xs text-muted-foreground sm:text-left" role="note">
-                  {t('lobby.smallTableHint')}
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <p className="w-full text-center text-sm text-muted-foreground sm:text-left">
-              {t('lobby.onlyHost')}
-            </p>
-          )}
           </CardContent>
         </Card>
 
