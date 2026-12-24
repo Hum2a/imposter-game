@@ -49,10 +49,13 @@ export function HowToPlayPage() {
             </li>
           ))}
         </ol>
-        <div className="mt-8">
+        <div className="mt-8 flex flex-wrap items-center gap-4">
           <StarBorder as="a" href="/play" className="inline-flex min-h-11 items-center px-5 text-sm font-semibold">
             {t('site.landingPlay')}
           </StarBorder>
+          <a className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline" href="/tutorial">
+            {t('tutorial.open')}
+          </a>
         </div>
       </main>
     </GameAtmosphere>

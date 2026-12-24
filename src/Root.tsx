@@ -15,6 +15,10 @@ const DailyPage = lazy(() =>
   import('./screens/site/DailyPage').then((m) => ({ default: m.DailyPage }))
 )
 
+const TutorialPage = lazy(() =>
+  import('./screens/site/TutorialPage').then((m) => ({ default: m.TutorialPage }))
+)
+
 export function Root() {
   const route =
     typeof window === 'undefined'
@@ -37,6 +41,13 @@ export function Root() {
       break
     case 'how-to-play':
       page = <HowToPlayPage />
+      break
+    case 'tutorial':
+      page = (
+        <Suspense fallback={null}>
+          <TutorialPage />
+        </Suspense>
+      )
       break
     case 'daily':
       page = (

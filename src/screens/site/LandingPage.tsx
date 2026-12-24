@@ -71,6 +71,9 @@ export function LandingPage() {
               {t('site.landingPlay')}
             </StarBorder>
           </Magnet>
+          <a className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline" href="/tutorial">
+            {t('tutorial.open')}
+          </a>
           {resume ? (
             <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={`/?room=${resume}`}>
               {t('site.landingResume', { code: resume })}

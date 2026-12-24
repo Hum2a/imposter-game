@@ -1,4 +1,5 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test'
+import { openMoreRules } from './mock-room'
 
 /** A whole game between separate browsers and the real local party worker. */
 
@@ -55,6 +56,7 @@ test('four browsers play lobby to reveal, rematch and end the game', async ({ br
     await expect(page.getByText('Players (4)')).toBeVisible()
   })
   // Four browsers can be slow; the default 20s clue timer must not end the phase mid-typing.
+  await openMoreRules(host)
   const writeSeconds = host.getByLabel(/Seconds to write a clue/i)
   await writeSeconds.fill('120')
   await writeSeconds.blur()
@@ -132,6 +134,7 @@ test('points, a stake and a match winner on the podium', async ({ browser }) => 
   await expect(start(host)).toBeVisible({ timeout: 120_000 })
   seats.push(...(await Promise.all(NAMES.slice(1, 3).map((n) => sit(browser, roomId, n)))))
   await expect(host.getByText('Players (3)')).toBeVisible()
+  await openMoreRules(host)
   const writeSeconds = host.getByLabel(/Seconds to write a clue/i)
   await writeSeconds.fill('120')
   await writeSeconds.blur()
@@ -189,6 +192,7 @@ test('a discussion, last words that turn the vote, then the wheel', async ({ bro
   await expect(start(host)).toBeVisible({ timeout: 120_000 })
   seats.push(...(await Promise.all(NAMES.slice(1, 3).map((n) => sit(browser, roomId, n)))))
   await expect(host.getByText('Players (3)')).toBeVisible()
+  await openMoreRules(host)
   const writeSeconds = host.getByLabel(/Seconds to write a clue/i)
   await writeSeconds.fill('120')
   await writeSeconds.blur()

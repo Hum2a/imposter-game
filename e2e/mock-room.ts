@@ -11,3 +11,12 @@ export async function useFreshMockRoom(page: Page, prefix: string): Promise<void
     window.sessionStorage.setItem('imposter-mock-room', id)
   }, roomId)
 }
+
+/** Lobby settings start closed. */
+export async function openMoreRules(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: 'More rules' }).click()
+}
+
+export async function openWords(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: 'Words' }).click()
+}

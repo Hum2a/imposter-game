@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { useFreshMockRoom } from './mock-room'
+import { openMoreRules, useFreshMockRoom } from './mock-room'
 
 test.describe('gameplay (mock + party worker on :1999)', () => {
   test('host reaches clue write after start', async ({ page }) => {
@@ -57,8 +57,9 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
       window.localStorage.setItem('i18nextLng', 'en')
     })
     await page.goto('/play')
+    await expect(page.getByRole('button', { name: /Start game/i })).toBeVisible({ timeout: 120_000 })
+    await openMoreRules(page)
     const turnOrderSwitch = page.getByRole('switch', { name: /Turn order/i })
-    await expect(turnOrderSwitch).toBeVisible({ timeout: 120_000 })
     await turnOrderSwitch.click()
     await expect(turnOrderSwitch).toBeChecked()
     await page.getByRole('button', { name: /Start game/i }).click()
