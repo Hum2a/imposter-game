@@ -92,3 +92,12 @@ The host's browser remembers the last rules it used and applies them when it ope
 - Crew and jester win the stake if they voted for an imposter. Imposters and the decoy win it if the wrong player is voted out. Otherwise it is lost.
 - Stakes are returned if nobody is accused, the jester wins, or the round is a chaos round or abandoned.
 - Other players' stakes are secret until the reveal.
+
+## Bots
+
+- The host can add up to five bots in the lobby and remove them there. "(bot)" is part of their name on every screen.
+- A bot decides from the same redacted state a person in its seat would be sent (`server/src/bots.ts`). It never sees other clues, votes, stakes, roles or the other word early.
+- Clues come from a small list per pack word. Custom words get vague clues, so bots are weaker there. Bots follow clue twists and may stake a point.
+- Votes are a hunch about whose clue does not fit, with plenty of luck. A caught bot guesses the crew word from the clues and is often wrong.
+- A bot is never the host. A room with only bots left closes its round and clears.
+- Rounds with bots count for the room record and match points, but never for anyone's saved history or signed results.

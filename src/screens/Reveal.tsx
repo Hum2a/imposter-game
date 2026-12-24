@@ -93,8 +93,10 @@ export default function Reveal({
   useEffect(() => {
     // Abandoned rounds have no winner and do not count.
     if (!me || me.isSpectator || gameState.winner === null) return
-    if (gameState.signedResults && !roundReceipt) return
     const activePlayers = Object.values(gameState.players).filter((p) => !p.isSpectator)
+    // Rounds with bots are practice and never reach the player's history.
+    if (activePlayers.some((p) => p.isBot)) return
+    if (gameState.signedResults && !roundReceipt) return
     const playerCount = activePlayers.length
     const imposterPlayers = activePlayers.filter((p) => p.isImposter)
     const voteWasSkip = me.votedFor === VOTE_SKIP_VALUE

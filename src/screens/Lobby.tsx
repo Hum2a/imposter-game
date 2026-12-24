@@ -34,6 +34,9 @@ import { MATCH_TARGETS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
 import { loadHostRules, saveHostRules } from '../lib/host-rules'
 
 /** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
+/** Must match `MAX_BOTS` in server/src/bots.ts. */
+const MAX_BOTS = 5
+
 const RULE_SWITCHES = [
   'finalGuess',
   'categoryOnly',
@@ -107,6 +110,7 @@ export default function Lobby({
   const [newLobbyModalOpen, setNewLobbyModalOpen] = useState(false)
   /** Avoid clobbering host edits on unrelated broadcasts; sync when server preview changes. */
   const lastServerNextWordsKey = useRef<string | null>(null)
+  const botCount = Object.values(gameState.players).filter((p) => p.isBot).length
   const preset = presetFor(gameState.gameSettings)
 
   const changeRules = (patch: Partial<GameSettings>) => {
@@ -470,11 +474,35 @@ export default function Lobby({
                       {p.id === gameState.hostId ? (
                         <Badge className="shrink-0 bg-primary/15 text-primary">{t('lobby.host')}</Badge>
                       ) : null}
+                      {p.isBot && isHost ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11"
+                          aria-label={t('bots.removeAria', { name: p.name })}
+                          onClick={() => send({ type: 'REMOVE_BOT', targetId: p.id })}
+                        >
+                          {t('bots.remove')}
+                        </Button>
+                      ) : null}
                     </div>
                   </li>
                 ))}
               </ul>
             )}
+            {isHost && botCount < MAX_BOTS ? (
+              <div className="space-y-2 px-6 pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 w-full sm:w-auto"
+                  onClick={() => send({ type: 'ADD_BOT' })}
+                >
+                  {t('bots.add')}
+                </Button>
+                <p className="text-xs text-muted-foreground">{t('bots.help')}</p>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 
