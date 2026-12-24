@@ -3,6 +3,16 @@ import classic from './packs/classic.ts'
 import food from './packs/food.ts'
 import games from './packs/games.ts'
 import nature from './packs/nature.ts'
+import screen from './packs/screen.ts'
+import places from './packs/places.ts'
+import life from './packs/life.ts'
+import tech from './packs/tech.ts'
+import music from './packs/music.ts'
+import sport from './packs/sport.ts'
+import kids from './packs/kids.ts'
+import halloween from './packs/halloween.ts'
+import christmas from './packs/christmas.ts'
+import summer from './packs/summer.ts'
 
 /** 1 is low, 3 is high. */
 export type Level = 1 | 2 | 3
@@ -23,6 +33,10 @@ export type WordPack = {
   categoryByWord: Record<string, string>
   /** Four clues and an emoji per word, for bots and the daily puzzle. Keys are lower case. */
   clues: Record<string, string>
+  /** Safe for all ages: rude clues and custom words are always blocked. */
+  family?: boolean
+  /** Only fits part of the year, so the daily puzzle leaves it out. */
+  seasonal?: boolean
 }
 
 export const DEFAULT_WORD_PACK_ID = 'classic'
@@ -33,8 +47,13 @@ export const DEFAULT_WORD_PACK_ID = 'classic'
  * The two digits are similarity, then difficulty. A word that already has
  * clues in another pack can leave them out.
  */
-export function parsePack(id: string, label: string, text: string): WordPack {
-  const pack: WordPack = { id, label, pairs: [], levels: [], categoryByWord: {}, clues: {} }
+export function parsePack(
+  id: string,
+  label: string,
+  text: string,
+  flags: Pick<WordPack, 'family' | 'seasonal'> = {}
+): WordPack {
+  const pack: WordPack = { ...flags, id, label, pairs: [], levels: [], categoryByWord: {}, clues: {} }
   let category = ''
   for (const line of text.trim().split('\n')) {
     if (line.startsWith('# ')) {
@@ -57,13 +76,23 @@ export const WORD_PACKS: Record<string, WordPack> = Object.fromEntries(
   [
     parsePack('classic', 'Classic mix', classic),
     parsePack('food', 'Food & drinks', food),
-    parsePack('nature', 'Nature', nature),
     parsePack('games', 'Games & sports', games),
+    parsePack('screen', 'Movies & TV', screen),
+    parsePack('places', 'Around the world', places),
+    parsePack('nature', 'Animals & nature', nature, { family: true }),
+    parsePack('life', 'Everyday life', life, { family: true }),
+    parsePack('tech', 'Games & internet', tech),
+    parsePack('music', 'Music', music),
+    parsePack('sport', 'Sport', sport),
+    parsePack('kids', 'Kids', kids, { family: true }),
+    parsePack('halloween', 'Halloween', halloween, { seasonal: true }),
+    parsePack('christmas', 'Christmas', christmas, { seasonal: true }),
+    parsePack('summer', 'Summer', summer, { seasonal: true }),
   ].map((pack) => [pack.id, pack])
 )
 
 export function getWordPack(packId: string): WordPack {
-  return WORD_PACKS[packId] ?? WORD_PACKS[DEFAULT_WORD_PACK_ID]!
+  return (isValidPackId(packId) && WORD_PACKS[packId]) || WORD_PACKS[DEFAULT_WORD_PACK_ID]!
 }
 
 export function categoryFor(pack: WordPack, crewWord: string): string {
@@ -71,5 +100,5 @@ export function categoryFor(pack: WordPack, crewWord: string): string {
 }
 
 export function isValidPackId(packId: string): boolean {
-  return packId in WORD_PACKS
+  return Object.hasOwn(WORD_PACKS, packId)
 }

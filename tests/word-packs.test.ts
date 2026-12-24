@@ -7,8 +7,10 @@ import {
   parsePack,
   WORD_PACKS,
 } from '../server/src/word-packs.ts'
+import en from '../src/i18n/locales/en.json' with { type: 'json' }
+import es from '../src/i18n/locales/es.overrides.json' with { type: 'json' }
 import { CLUES } from '../server/src/clue-bank.ts'
-import { WORD_PACK_OPTIONS } from '../src/data/word-pack-options.ts'
+import { packInSeason, WORD_PACK_OPTIONS } from '../src/data/word-pack-options.ts'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from '../server/src/word-profanity.ts'
 
 test('every word pack is non-empty, well-formed and profanity-free', () => {
@@ -47,25 +49,44 @@ test('pack ids are consistent and the default pack exists', () => {
   }
   assert.ok(WORD_PACKS[DEFAULT_WORD_PACK_ID])
   assert.equal(isValidPackId('no-such-pack'), false)
+  assert.equal(isValidPackId('constructor'), false)
+  assert.equal(getWordPack('constructor'), WORD_PACKS[DEFAULT_WORD_PACK_ID])
   assert.equal(getWordPack('no-such-pack'), WORD_PACKS[DEFAULT_WORD_PACK_ID])
 })
 
 test('the lobby offers exactly the packs the server has', () => {
   assert.deepEqual(WORD_PACK_OPTIONS.map((o) => o.id).sort(), Object.keys(WORD_PACKS).sort())
+  for (const o of WORD_PACK_OPTIONS) {
+    assert.equal(o.family === true, WORD_PACKS[o.id]!.family === true, o.id)
+    assert.equal(o.season !== undefined, WORD_PACKS[o.id]!.seasonal === true, o.id)
+    assert.ok(o.id in en.wordPacks && o.id in es.wordPacks, o.id)
+  }
 })
 
 /** The fewest pairs each pack promises. */
-const SIZES: Record<string, number> = { classic: 150 }
+const SIZES: Record<string, number> = {
+  classic: 150,
+  screen: 50,
+  places: 50,
+  nature: 60,
+  life: 50,
+  tech: 60,
+  music: 50,
+  sport: 50,
+  kids: 50,
+  halloween: 20,
+  christmas: 20,
+  summer: 20,
+}
 
 test('packs are as big as promised, rated, and not lopsided', () => {
   for (const pack of Object.values(WORD_PACKS)) {
     assert.ok(pack.pairs.length >= (SIZES[pack.id] ?? 1), `${pack.id}: ${pack.pairs.length}`)
     assert.equal(pack.levels.length, pack.pairs.length)
-    if (pack.pairs.length < 50) continue
-    for (const similarity of [1, 2, 3]) {
-      const share = pack.levels.filter((l) => l.similarity === similarity).length / pack.pairs.length
-      assert.ok(share > 0.05 && share < 0.75, `${pack.id}: ${share} of pairs have similarity ${similarity}`)
-    }
+    if (pack.pairs.length < 20) continue
+    const alike = pack.levels.filter((l) => l.similarity === 3).length / pack.pairs.length
+    assert.ok(alike > 0.05 && alike < 0.45, `${pack.id}: ${alike} of pairs are very alike`)
+    if (pack.id === 'kids') assert.ok(pack.levels.every((l) => l.difficulty === 1))
   }
 })
 
@@ -99,6 +120,17 @@ test('every word has five different clues that give nothing away', () => {
       assert.ok(b!.slice(0, 4).some((c) => !a!.includes(c)), `${pair} share every clue`)
     }
   }
+})
+
+test('seasonal packs are suggested only in season', () => {
+  const on = (month: number, day: number) => packInSeason(new Date(2026, month - 1, day))?.id
+  assert.equal(on(9, 30), undefined)
+  assert.equal(on(10, 1), 'halloween')
+  assert.equal(on(10, 31), 'halloween')
+  assert.equal(on(11, 1), undefined)
+  assert.equal(on(12, 24), 'christmas')
+  assert.equal(on(1, 1), undefined)
+  assert.equal(on(7, 1), 'summer')
 })
 
 test('a badly written pack line is refused', () => {

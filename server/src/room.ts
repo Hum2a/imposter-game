@@ -695,7 +695,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     const validated = validateClueText(text, strictClueWordEnabled(this.env), this.state.mutator)
     if ('err' in validated) return validated.err
     const clue = validated.ok
-    if (profanityFilterEnabled(this.env) && textFailsProfanityFilter(clue)) return 'CLUE_PROFANITY'
+    if (this.blocksRudeWords() && textFailsProfanityFilter(clue)) return 'CLUE_PROFANITY'
     const { strictTurnOrder } = this.state.gameSettings
     if (strictTurnOrder && this.state.currentTurnId !== uid) return 'NOT_YOUR_TURN'
     this.privateClues[uid] = clue
@@ -969,7 +969,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     const word = players[userId]?.isImposter ? this.state.imposterWord : this.state.word
     const text = cleanDefence(raw, word)
     if (text === null) return 'DEFENCE_WORD'
-    if (profanityFilterEnabled(this.env) && textFailsProfanityFilter(text)) {
+    if (this.blocksRudeWords() && textFailsProfanityFilter(text)) {
       return 'DEFENCE_PROFANITY'
     }
     this.state.defenceText = text
@@ -1256,7 +1256,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           if (!pair || isCorrectGuess(text, pair.word)) {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'INVALID_NEXT_WORDS' }))
           } else if (
-            profanityFilterEnabled(this.env) &&
+            this.blocksRudeWords() &&
             (pairFailsProfanityFilter(pair.word, pair.imposterWord) ||
               textFailsProfanityFilter(text))
           ) {
@@ -1278,6 +1278,19 @@ export class ImposterRoom extends Server<PartyEnv> {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'INVALID_WORD_PACK' }))
           } else {
             this.state.wordPackId = msg.packId
+            // Words queued before a family pack was picked have to pass its filter too.
+            const queued = this.nextCustomPair
+            const text = queued?.category && 'text' in queued.category ? queued.category.text : ''
+            if (
+              queued &&
+              this.blocksRudeWords() &&
+              (pairFailsProfanityFilter(queued.word, queued.imposterWord) ||
+                textFailsProfanityFilter(text))
+            ) {
+              this.nextCustomPair = null
+              this.state.hasCustomNextRound = false
+              sender.send(JSON.stringify({ type: 'ERROR', code: 'WORDS_PROFANITY' }))
+            }
             this.broadcast()
           }
         }
@@ -1980,6 +1993,11 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (this.state.ownSettings) this.state.gameSettings = this.state.ownSettings
     this.state.ownSettings = null
     this.state.wheelNow = null
+  }
+
+  /** Always on for family packs, otherwise a server setting. */
+  private blocksRudeWords() {
+    return profanityFilterEnabled(this.env) || getWordPack(this.state.wordPackId).family === true
   }
 
   private startNewMatch() {

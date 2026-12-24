@@ -259,7 +259,10 @@
     "defenceGuestHint": "La persona acusada puede hablar antes de cerrar los votos.",
     "wheelLabel": "Ruleta de reglas",
     "wheelHelp": "Tras cada ronda, la ruleta elige una regla sorpresa para la siguiente. El anfitrión puede repetir una vez.",
-    "wheelGuestHint": "La ruleta elige una regla sorpresa para cada ronda nueva."
+    "wheelGuestHint": "La ruleta elige una regla sorpresa para cada ronda nueva.",
+    "seasonTitle": "Es temporada de palabras de {{pack}}",
+    "seasonUse": "Usar este paquete",
+    "familyFilter": "Paquete familiar: se bloquean las palabrotas en pistas y palabras propias."
   },
   "profile": {
     "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
@@ -370,11 +373,32 @@
   "wordPacks": {
     "classic": "Clásico",
     "food": "Comida y bebidas",
-    "nature": "Naturaleza",
-    "games": "Juegos y deportes"
+    "nature": "Animales y naturaleza",
+    "games": "Juegos y deportes",
+    "screen": "Cine y TV",
+    "places": "Por el mundo",
+    "life": "Día a día",
+    "tech": "Juegos e internet",
+    "music": "Música",
+    "sport": "Deporte",
+    "kids": "Peques",
+    "halloween": "Halloween",
+    "christmas": "Navidad",
+    "summer": "Verano"
   },
   "wordPackHints": {
-    "classic": "Un poco de todo"
+    "classic": "Un poco de todo",
+    "screen": "Sin spoilers",
+    "places": "Países, ciudades y monumentos",
+    "nature": "Para toda la familia",
+    "life": "Trabajo, cole y casa. Para toda la familia",
+    "tech": "Para quien pasa demasiado rato en línea",
+    "music": "Grupos, géneros e instrumentos",
+    "sport": "Del curling al Mundial",
+    "kids": "Palabras fáciles para todas las edades",
+    "halloween": "De temporada",
+    "christmas": "De temporada",
+    "summer": "De temporada"
   },
   "lang": {
     "label": "Idioma",
@@ -415,7 +439,26 @@
     "clothes": "Ropa",
     "jobs": "Profesiones",
     "people": "Personas",
-    "fantasy": "Fantasía"
+    "fantasy": "Fantasía",
+    "films": "Películas",
+    "television": "Programas de TV",
+    "cinema": "Cine y teatro",
+    "countries": "Países",
+    "cities": "Ciudades",
+    "landmarks": "Monumentos",
+    "school": "El cole",
+    "everyday": "Día a día",
+    "gaming": "Videojuegos",
+    "internet": "Internet",
+    "tech": "Tecnología",
+    "genres": "Estilos de música",
+    "artists": "Artistas musicales",
+    "music": "Música",
+    "toys": "Juguetes y juegos",
+    "sport": "Deporte",
+    "halloween": "Halloween",
+    "christmas": "Navidad",
+    "summer": "Verano"
   },
   "roles": {
     "detective": "Detective",

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
-import { WORD_PACKS } from '../server/src/word-packs.ts'
 import {
+  DAILY_PAIRS,
   dailyDate,
   dailyNumber,
   dailyScore,
@@ -26,8 +26,8 @@ test('the same date gives the same puzzle, and the day changes at 00:00 UTC', ()
 })
 
 test('three years of puzzles are all well formed and pairs do not come back too soon', () => {
-  const pairs = Object.values(WORD_PACKS).flatMap((p) => p.pairs).length
-  const daysPerLap = Math.floor(pairs / 3)
+  const daysPerLap = Math.floor(DAILY_PAIRS.length / 3)
+  assert.ok(daysPerLap > 180, 'at least half a year before a pair comes back')
   let lap: string[] = []
   const seats = [0, 0, 0, 0, 0]
   for (let n = 0; n < 1100; n++) {
