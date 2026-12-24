@@ -113,7 +113,12 @@
     "yourCategory": "You’re the imposter. Your category",
     "categoryClueBlurb": "You don’t get a word. Give a clue that sounds like you know the crew’s.",
     "noCategory": "No category",
-    "twoImpostersBlind": "There’s another imposter out there, just as clueless. Good luck spotting them."
+    "twoImpostersBlind": "There’s another imposter out there, just as clueless. Good luck spotting them.",
+    "changeClue": "Change it",
+    "warnWord": "That’s your actual word! Send it and you give it away.",
+    "warnRepeat": "Someone already used that clue this round.",
+    "droppedLetters": "Letters only, so we left the rest out.",
+    "droppedSpace": "One word only, so we left the space out."
   },
   "clueReveal": {
     "badge": "Clues revealed",
@@ -148,7 +153,6 @@
     "skipAria": "Vote to skip — majority returns everyone to clue rounds",
     "skipped": "skip",
     "confirmAriaSkip": "Confirm skip vote",
-    "voteLocked": " Your vote is locked in.",
     "countVoted": "{{count}}/{{total}} voted",
     "cannotVoteSelf": "{{name}} — you cannot vote for yourself",
     "selectToVote": "Select {{name}} to vote for",
@@ -160,7 +164,13 @@
     "confirmAriaFor": "Confirm vote for {{name}}",
     "timeLeft": "Time left to vote",
     "timeExpired": "Time’s up — anyone who didn’t vote is counted as skip",
-    "whoImposterTwo": "Who is one of the imposters?"
+    "whoImposterTwo": "Who is one of the imposters?",
+    "notVoted": "You haven’t voted yet.",
+    "yourVote": "You voted for {{name}}. You can change it until everyone has voted.",
+    "yourVoteSkip": "You voted to skip. You can change it until everyone has voted.",
+    "yourVoteMark": "Your vote",
+    "changeVote": "Change vote",
+    "undoVote": "Take my vote back"
   },
   "reveal": {
     "spectatorNote": "You joined as a spectator this round — you’ll play normally after the next lobby or round start.",
@@ -599,7 +609,6 @@
     "notFoundTitle": "That page wandered off.",
     "notFoundBody": "No game lives at this address. Head home or jump straight into a lobby.",
     "notFoundHome": "Back home",
-    "howToPlayShort": "How to play",
     "howRule7": "Hosts can mix it up in the lobby. Category only: the imposter gets a category instead of a word. Two imposters: for seven or more players, catch either one to win. Chaos rounds: now and then nobody is the imposter, or everybody is."
   },
   "friends": {
@@ -1010,5 +1019,53 @@
     "moveQr": "QR code that moves your seat",
     "claimed": "You’re in your old seat, score and all.",
     "claimFailed": "That link has expired or been used, so you’ve joined as a new player."
+  },
+  "rules": {
+    "open": "Rules",
+    "title": "House rules",
+    "desc": "What this table is playing right now.",
+    "close": "Close the rules",
+    "words": "The imposter gets a different word from everyone else.",
+    "category": "The imposter gets a category instead of a word.",
+    "clue": "Everyone writes a one-word clue at the same time. You have {{seconds}} seconds.",
+    "clueInTurn": "Players write a one-word clue one at a time, with {{seconds}} seconds each.",
+    "letters": "Clues are letters only: no numbers, symbols or spaces.",
+    "rounds_one": "There’s {{count}} clue round, then a vote.",
+    "rounds_other": "There are up to {{count}} clue rounds, then a vote.",
+    "call": "Once your clue is in, you can call the vote early, up to {{count}} times a round.",
+    "talk": "Before the vote, you get {{seconds}} seconds to talk it over.",
+    "vote": "You have {{seconds}} seconds to vote. You can change your vote until everyone has voted or time runs out. If you haven’t voted by then, you skip.",
+    "skip": "If more than half the table skips, you write clues again with the same words.",
+    "most": "Otherwise the player with the most votes is accused. A tie is settled at random.",
+    "defence": "The accused gets {{speak}} seconds to speak. Then everyone has {{rethink}} seconds to change their vote, up to {{changes}} times. If the top is tied, the accused stays accused.",
+    "wrong": "Accuse the wrong player and the imposter wins.",
+    "caught": "Accuse an imposter and the crew wins.",
+    "guess": "Accuse an imposter and they get {{seconds}} seconds to guess the crew word. If they’re right, they steal the win. If not, the crew wins.",
+    "pointsCrew": "Crew points: 2 for a win, plus 1 if you voted for an imposter, win or lose.",
+    "pointsImposter": "Imposter points: 3 when the wrong player is accused.",
+    "pointsImposterGuess": "Imposter points: 3 when the wrong player is accused, or 2 for a stolen win plus 1 for whoever guessed the word.",
+    "target": "First to {{target}} points wins the match.",
+    "series": "Most points after {{rounds}} scored rounds wins the series."
+  },
+  "hint": {
+    "label": "Tip",
+    "ok": "Got it",
+    "off": "No more tips",
+    "clue_write": "Give a clue that proves you know the word, without helping the imposter guess it.",
+    "clue_reveal": "Read the clues. Does one not quite fit? Mark it as suspicious so the table can see.",
+    "discussion": "Ask people to explain their clue. The imposter has to make it up on the spot.",
+    "voting": "Not sure? Skip. If more than half the table does, you get another round of clues.",
+    "defence": "Listen, then change your vote if they’ve won you over.",
+    "final_guess": "The crew’s clues are the imposter’s last hint. Hold your breath."
+  },
+  "predict": {
+    "title": "Who do you think it is?",
+    "desc": "Only you can see your pick until the reveal. You can change it until someone is caught.",
+    "picked": "You suspect {{name}}.",
+    "none": "No pick yet.",
+    "tableTitle": "Best spectators",
+    "right": "You spotted it: {{name}} was an imposter.",
+    "wrong": "Not this time. {{name}} wasn’t an imposter.",
+    "record": "{{right}} of {{total}} right"
   }
 }

@@ -179,7 +179,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
                 { type: 'CALL_VOTE' },
               ],
               defence: [{ type: 'DEFEND', text: pick(['not me', '', ownWord]) }, vote],
-              voting: [vote, vote, vote, { type: 'CAST_VOTE', skip: true }],
+              voting: [vote, vote, vote, vote, { type: 'CAST_VOTE', skip: true }, { type: 'CLEAR_VOTE' }],
               final_guess: [
                 { type: 'SUBMIT_GUESS', text: 'nope' },
                 { type: 'SUBMIT_GUESS', text: room.state.word.toUpperCase() },
@@ -206,9 +206,16 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
               ? ['TRANSFER_HOST', 'KICK_PLAYER', 'MUTE_PLAYER'].map((type) => ({ type, targetId: pick(IDS) }))
               : []),
             { type: 'MOVE_SEAT' },
+            { type: 'PREDICT', targetId: pick(IDS) },
+            { type: 'CLEAR_VOTE' },
             ...(random() < 0.15 ? [{ type: 'END_GAME' }, { type: 'BACK_TO_LOBBY' }] : []),
             randomSettings(),
           ])
+        }
+        // People who came in mid-round mostly guess who it is.
+        const watcher = actor && room.state.players[room.connToUser.get(actor.id)]?.isSpectator
+        if (watcher && typeof move === 'object' && random() < 0.5) {
+          move = { type: 'PREDICT', targetId: pick([...conns.keys()]) }
         }
         log.push(`${id} ${JSON.stringify(move)}`)
         if (move === 'leave') {
@@ -263,6 +270,10 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         if (room.state.defenceText) reached.add('defence spoken')
         if (room.state.voteTied) reached.add('tied vote')
         if (room.state.phrases.length) reached.add('phrase')
+        if (Object.keys(room.state.seers).length) reached.add('prediction scored')
+        for (const [seer, target] of Object.entries(room.predictions as Record<string, string>)) {
+          assert.ok(room.state.players[seer] && room.state.players[target], 'picks point at people here')
+        }
         for (const p of Object.values(room.state.roundPoints) as { wager?: number }[]) {
           if (p.wager) reached.add(p.wager > 0 ? 'stake won' : 'stake lost')
         }
@@ -285,6 +296,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'clue_reveal',
       'voting',
       'final_guess',
+      'prediction scored',
       'reveal:caught_imposter',
       'reveal:imposter_stole',
       'reveal:wrong_accusation',

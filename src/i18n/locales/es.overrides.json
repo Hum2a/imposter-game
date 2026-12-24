@@ -84,7 +84,12 @@
     "yourCategory": "Eres el impostor. Tu categoría",
     "categoryClueBlurb": "No tienes palabra. Da una pista como si supieras la del grupo.",
     "noCategory": "Sin categoría",
-    "twoImpostersBlind": "Hay otro impostor igual de perdido. Suerte para encontrarlo."
+    "twoImpostersBlind": "Hay otro impostor igual de perdido. Suerte para encontrarlo.",
+    "changeClue": "Cambiarla",
+    "warnWord": "¡Esa es tu palabra! Si la envías, la regalas.",
+    "warnRepeat": "Alguien ya usó esa pista en esta ronda.",
+    "droppedLetters": "Solo letras, así que hemos quitado lo demás.",
+    "droppedSpace": "Solo una palabra, así que hemos quitado el espacio."
   },
   "clueReveal": {
     "badge": "Pistas reveladas",
@@ -118,7 +123,6 @@
     "skipAria": "Votar saltar — la mayoría vuelve a las pistas",
     "skipped": "saltar",
     "confirmAriaSkip": "Confirmar voto de saltar",
-    "voteLocked": " Tu voto está fijado.",
     "countVoted": "{{count}}/{{total}} votaron",
     "cannotVoteSelf": "{{name}} — no puedes votarte",
     "selectToVote": "Elige a {{name}} para votar",
@@ -128,7 +132,13 @@
     "confirmAriaVoted": "Ya votaste",
     "confirmAriaSelect": "Confirmar voto — elige un jugador primero",
     "confirmAriaFor": "Confirmar voto por {{name}}",
-    "whoImposterTwo": "¿Quién es uno de los impostores?"
+    "whoImposterTwo": "¿Quién es uno de los impostores?",
+    "notVoted": "Aún no has votado.",
+    "yourVote": "Has votado a {{name}}. Puedes cambiarlo hasta que voten todos.",
+    "yourVoteSkip": "Has votado pasar. Puedes cambiarlo hasta que voten todos.",
+    "yourVoteMark": "Tu voto",
+    "changeVote": "Cambiar voto",
+    "undoVote": "Retirar mi voto"
   },
   "reveal": {
     "spectatorNote": "Entraste como espectador — jugarás con normalidad tras el próximo lobby o inicio de ronda.",
@@ -794,5 +804,53 @@
     "moveQr": "Código QR para mover tu sitio",
     "claimed": "Estás en tu sitio de antes, con puntos y todo.",
     "claimFailed": "Ese enlace ha caducado o ya se usó, así que has entrado como jugador nuevo."
+  },
+  "rules": {
+    "open": "Reglas",
+    "title": "Reglas de la mesa",
+    "desc": "A qué se juega aquí ahora mismo.",
+    "close": "Cerrar las reglas",
+    "words": "El impostor recibe una palabra distinta a la de los demás.",
+    "category": "El impostor recibe una categoría en vez de una palabra.",
+    "clue": "Todos escriben a la vez una pista de una palabra. Tienes {{seconds}} segundos.",
+    "clueInTurn": "Cada jugador escribe por turnos una pista de una palabra, con {{seconds}} segundos cada uno.",
+    "letters": "Las pistas llevan solo letras: sin números, símbolos ni espacios.",
+    "rounds_one": "Hay {{count}} ronda de pistas y luego se vota.",
+    "rounds_other": "Hay hasta {{count}} rondas de pistas y luego se vota.",
+    "call": "Cuando envíes tu pista, puedes adelantar la votación hasta {{count}} veces por ronda.",
+    "talk": "Antes de votar, hay {{seconds}} segundos para hablarlo.",
+    "vote": "Tienes {{seconds}} segundos para votar. Puedes cambiar tu voto hasta que voten todos o se acabe el tiempo. Si para entonces no has votado, pasas.",
+    "skip": "Si más de la mitad de la mesa pasa, se escriben pistas otra vez con las mismas palabras.",
+    "most": "Si no, se acusa a quien tenga más votos. Los empates se deciden al azar.",
+    "defence": "La persona acusada tiene {{speak}} segundos para hablar. Después hay {{rethink}} segundos para cambiar el voto, hasta {{changes}} veces. Si hay empate arriba, sigue acusada.",
+    "wrong": "Si acusáis a quien no es, gana el impostor.",
+    "caught": "Si acusáis a un impostor, gana la tripulación.",
+    "guess": "Si acusáis a un impostor, tiene {{seconds}} segundos para adivinar la palabra de la tripulación. Si acierta, roba la victoria. Si no, gana la tripulación.",
+    "pointsCrew": "Puntos de la tripulación: 2 por ganar, más 1 si votaste a un impostor, ganes o pierdas.",
+    "pointsImposter": "Puntos del impostor: 3 si se acusa a quien no es.",
+    "pointsImposterGuess": "Puntos del impostor: 3 si se acusa a quien no es, o 2 por robar la victoria más 1 para quien adivinó la palabra.",
+    "target": "Gana la partida quien llegue antes a {{target}} puntos.",
+    "series": "Gana la serie quien tenga más puntos tras {{rounds}} rondas puntuadas."
+  },
+  "hint": {
+    "label": "Consejo",
+    "ok": "Entendido",
+    "off": "No más consejos",
+    "clue_write": "Da una pista que demuestre que sabes la palabra, sin ayudar al impostor a adivinarla.",
+    "clue_reveal": "Lee las pistas. ¿Alguna no encaja del todo? Márcala como sospechosa para que la mesa lo vea.",
+    "discussion": "Pide que expliquen su pista. El impostor tendrá que inventárselo sobre la marcha.",
+    "voting": "¿No lo tienes claro? Pasa. Si lo hace más de la mitad de la mesa, habrá otra ronda de pistas.",
+    "defence": "Escucha y cambia tu voto si te ha convencido.",
+    "final_guess": "Las pistas de la tripulación son la última ayuda del impostor. Aguanta la respiración."
+  },
+  "predict": {
+    "title": "¿Quién crees que es?",
+    "desc": "Solo tú ves tu elección hasta el final. Puedes cambiarla hasta que pillen a alguien.",
+    "picked": "Sospechas de {{name}}.",
+    "none": "Aún no has elegido.",
+    "tableTitle": "Mejores espectadores",
+    "right": "¡Lo viste! {{name}} era impostor.",
+    "wrong": "Esta vez no. {{name}} no era impostor.",
+    "record": "{{right}} de {{total}} aciertos"
   }
 }

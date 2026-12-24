@@ -19,6 +19,9 @@ import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
+import { PhaseHint } from './components/PhaseHint'
+import { RulesDrawer } from './components/RulesDrawer'
+import { SpectatorPick } from './components/SpectatorPick'
 import { TableMenu } from './components/TableMenu'
 import { Button } from './components/ui/button'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
@@ -378,12 +381,7 @@ export default function App() {
           <ThemeToggle />
           <LanguageSwitcher />
           <SfxToggle />
-          <a
-            href="/how-to-play"
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            {t('site.howToPlayShort')}
-          </a>
+          <RulesDrawer gameState={gameState} />
         </TableMenu>
         {seatClaim && !claimNoticeClosed ? (
           <div
@@ -476,6 +474,7 @@ export default function App() {
         return (
           <Game
             key={`clue-${gameState.round}-${gameState.clueCycle}`}
+            partyRoomId={partyRoomId ?? ''}
             {...props}
             partyErrorCode={partyErrorCode}
             onDismissPartyError={clearPartyError}
@@ -517,7 +516,15 @@ export default function App() {
 
   return shell(
     <PhaseScreenTransition phase={gameState.phase}>
-      {(p) => phaseBody(p)}
+      {(p) => (
+        <>
+          {me.isSpectator ? null : <PhaseHint key={p} phase={p} />}
+          {phaseBody(p)}
+          {me.isSpectator && p === gameState.phase ? (
+            <SpectatorPick gameState={gameState} send={send} />
+          ) : null}
+        </>
+      )}
     </PhaseScreenTransition>,
     gameState.phase
   )

@@ -36,7 +36,12 @@ import {
   clampWager,
   cleanDefence,
   compareStandings,
+  DEFENCE_RETHINK_SECONDS,
+  DEFENCE_SPEAK_SECONDS,
   DISCUSSION_SECONDS,
+  FINAL_GUESS_SECONDS,
+  MAX_VOTE_CALLS_PER_ROUND,
+  MAX_VOTE_CHANGES,
   PHRASES,
   PHRASES_ABOUT,
   type Phrase,
@@ -72,14 +77,7 @@ type Phase =
   | 'final_guess'
   | 'reveal'
 
-/** The accused gets this long to speak, then the table gets this long to rethink. Once per vote. */
-const DEFENCE_SPEAK_SECONDS = 15
-const DEFENCE_RETHINK_SECONDS = 10
-const MAX_VOTE_CHANGES = 3
 const MAX_PHRASES_PER_PLAYER = 6
-
-/** How long a caught imposter has to name the crew word. */
-const FINAL_GUESS_SECONDS = 20
 
 interface RoomStats {
   roundsCompleted: number
@@ -202,6 +200,7 @@ interface RoomSnapshot {
   nextCustomPair: NextRoundWords | null
   receipts: [string, RoundReceipt][]
   usedPairs: string[]
+  predictions: Record<string, string>
 }
 
 interface GameState {
@@ -283,6 +282,8 @@ interface GameState {
   /** The guess made this round; null text means time ran out. */
   finalGuess: { name: string; text: string | null } | null
   modLog: ModEntry[]
+  /** Spectators' record of spotting the imposter, by player id, oldest first. */
+  seers: Record<string, { name: string; right: number; total: number }>
 }
 
 const BOT_MIN_WAIT_MS = 1_500
@@ -307,8 +308,6 @@ const MAX_VOTE_SECONDS = 180
 /** Re-broadcast during clue_write so clients resync `clueEndsAt` after tab sleep / skew. */
 const CLUE_RESYNC_MS = 25_000
 const DISCONNECT_GRACE_MS = 45_000
-/** Each player may call this many votes per round, so one player cannot loop the table. */
-const MAX_VOTE_CALLS_PER_ROUND = 2
 /** An older snapshot belongs to a table that has gone home. */
 const SNAPSHOT_MAX_AGE_MS = 5 * 60_000
 /** After a restart, leave time to reconnect before a running deadline fires. */
@@ -319,6 +318,9 @@ const READY_IDLE_MS = 2 * 60_000
 const BAN_MS = 24 * 60 * 60_000
 const MAX_BANS = 100
 const MOD_LOG_SIZE = 20
+const MAX_SEERS = 50
+/** From the final guess on, the table knows who was caught. */
+const PREDICT_PHASES: Phase[] = ['clue_write', 'clue_reveal', 'discussion', 'voting', 'defence']
 const SEAT_KEY_RE = /^[A-Za-z0-9_-]{16,128}$/
 
 function defaultStats(): RoomStats {
@@ -494,6 +496,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private roundEvents: RoundEvent[] = []
   /** Changed minds during this defence, per player. */
   private voteChanges = new Map<string, number>()
+  /** Each spectator's suspect. Only they see it until reveal. */
+  private predictions: Record<string, string> = {}
   /** Banned players. Never sent to anyone. */
   private bans: Ban[] = []
   private readonly readyTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -501,7 +505,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private readonly seatCodes = new Map<string, { userId: string; expiresAt: number }>()
 
   private logEvent(event: Omit<RoundEvent, 'seq'>) {
-    this.roundEvents.push({ seq: this.roundEvents.length + 1, ...event })
+    this.roundEvents.push({ seq: (this.roundEvents.at(-1)?.seq ?? 0) + 1, ...event })
   }
 
   constructor(ctx: DurableObjectState, env: PartyEnv) {
@@ -548,6 +552,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       nextCustomPair: this.nextCustomPair,
       receipts: [...this.receipts],
       usedPairs: this.usedPairs,
+      predictions: this.predictions,
     }
     const json = JSON.stringify(body)
     if (json === this.lastSnapshot) return
@@ -592,6 +597,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.nextCustomPair = snap.nextCustomPair ?? null
     this.receipts = new Map(snap.receipts ?? [])
     this.usedPairs = snap.usedPairs ?? []
+    this.predictions = snap.predictions ?? {}
 
     // The restart closed every socket: everyone gets the normal grace to return.
     for (const p of Object.values(this.state.players)) {
@@ -696,6 +702,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       guessEndsAt: null,
       finalGuess: null,
       modLog: [],
+      seers: {},
     }
   }
 
@@ -1159,7 +1166,14 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (p.id !== viewerId) p.votedFor = null
       }
     }
+    // Spectators' suspects are theirs alone until the round is over.
+    if (this.state.phase === 'reveal') base.predictions = this.predictions
+    else if (viewerId && this.predictions[viewerId]) base.myPrediction = this.predictions[viewerId]
     if (this.state.phase === 'clue_write') {
+      // Already read out this round, so nothing new: lets the client warn about repeats.
+      base.earlierClues = [
+        ...new Set(this.roundEvents.flatMap((e) => (e.kind === 'clue' && e.clue ? [e.clue] : []))),
+      ]
       const cluesSubmitted: Record<string, boolean> = {}
       for (const p of Object.values(this.state.players)) {
         if (p.isSpectator) continue
@@ -1271,6 +1285,12 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           this.startGame()
         }
+        break
+      case 'PREDICT':
+        this.predict(this.userForConn(sender), msg.targetId)
+        break
+      case 'CLEAR_VOTE':
+        this.clearVote(this.userForConn(sender))
         break
       case 'SET_READY':
         this.setReady(this.userForConn(sender), (msg as { ready?: unknown }).ready === true)
@@ -1558,6 +1578,29 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
   }
 
+  private predict(userId: string | undefined, targetId: unknown) {
+    const { players, phase } = this.state
+    if (!userId || !players[userId]?.isSpectator || !PREDICT_PHASES.includes(phase)) return
+    if (typeof targetId !== 'string' || !Object.hasOwn(players, targetId)) return
+    if (players[targetId]!.isSpectator) return
+    this.predictions[userId] = targetId
+    this.broadcast()
+  }
+
+  private scorePredictions() {
+    for (const [id, targetId] of Object.entries(this.predictions)) {
+      const { players, seers } = this.state
+      if (!players[id]) continue
+      const { right = 0, total = 0 } = seers[id] ?? {}
+      seers[id] = {
+        name: players[id].name,
+        right: right + (players[targetId]?.isImposter ? 1 : 0),
+        total: total + 1,
+      }
+    }
+    this.state.seers = Object.fromEntries(Object.entries(this.state.seers).slice(-MAX_SEERS))
+  }
+
   private setReady(userId: string | undefined, ready: boolean) {
     const player = this.state.players[userId ?? '']
     if (!player || this.state.phase !== 'lobby' || (player.ready ?? false) === ready) return
@@ -1700,6 +1743,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       delete this.state.scores[to]
       delete this.state.tally[to]
       delete this.state.pairRatings[to]
+      delete this.state.seers[to]
+      delete this.predictions[to]
     }
     // Players choose their own ids, so only the fields that hold ids are touched.
     // A blanket swap would let an id such as "phase" rewrite the room.
@@ -1733,6 +1778,11 @@ export class ImposterRoom extends Server<PartyEnv> {
       if (line.targetId === from) line.targetId = to
     }
     this.privateClues = renameKey(this.privateClues, from, to)
+    s.seers = renameKey(s.seers, from, to)
+    this.predictions = renameKey(this.predictions, from, to)
+    for (const [seer, target] of Object.entries(this.predictions)) {
+      this.predictions[seer] = id(target)
+    }
     for (const counts of [this.voteCalls, this.voteChanges]) {
       const count = counts.get(from)
       counts.delete(from)
@@ -1770,6 +1820,9 @@ export class ImposterRoom extends Server<PartyEnv> {
       (p) => p.playerId !== userId && p.targetId !== userId
     )
     delete this.privateClues[userId]
+    for (const [seer, target] of Object.entries(this.predictions)) {
+      if (seer === userId || target === userId) delete this.predictions[seer]
+    }
     delete this.state.players[userId]
     this.stopWatchingReady(userId)
     this.dropSeatCodes(userId)
@@ -2140,6 +2193,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   startGame() {
     this.clearReady()
+    this.predictions = {}
     for (const p of Object.values(this.state.players)) {
       p.isSpectator = false
     }
@@ -2215,11 +2269,32 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.broadcast()
   }
 
+  /** The timeline keeps the vote that counted, not every change of mind before it. */
+  private forgetVoteEvent(voterId: string) {
+    const isOpening = (e: RoundEvent) => e.kind === 'phase' && e.phase === 'voting'
+    const start = this.roundEvents.map(isOpening).lastIndexOf(true)
+    this.roundEvents = this.roundEvents.filter(
+      (e, i) => i < start || e.kind !== 'vote' || e.playerId !== voterId
+    )
+  }
+
+  /** Back to undecided. Only while the vote is open; the last vote in closes it. */
+  private clearVote(voterId: string | undefined) {
+    const voter = this.state.players[voterId ?? '']
+    if (this.state.phase !== 'voting' || !voter?.hasVoted) return
+    delete this.state.votes[voter.id]
+    delete this.state.wagers[voter.id]
+    voter.hasVoted = false
+    voter.votedFor = null
+    this.forgetVoteEvent(voter.id)
+    this.broadcast()
+  }
+
   handleVote(voterId: string, targetId: string, wager?: unknown) {
     const rethinking = this.state.phase === 'defence'
     if (this.state.phase !== 'voting' && !rethinking) return
     const voter = this.state.players[voterId]
-    if (!voter || voter.isSpectator || (voter.hasVoted && !rethinking)) return
+    if (!voter || voter.isSpectator) return
     if (targetId !== VOTE_SKIP) {
       const target = this.state.players[targetId]
       if (!target || target.isSpectator || targetId === voterId) return
@@ -2229,7 +2304,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       const changes = this.voteChanges.get(voterId) ?? 0
       if (this.state.votes[voterId] === targetId || changes >= MAX_VOTE_CHANGES) return
       this.voteChanges.set(voterId, changes + 1)
-    }
+    } else this.forgetVoteEvent(voterId)
 
     this.state.votes[voterId] = targetId
     delete this.state.wagers[voterId]
@@ -2314,6 +2389,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     const { votes, wagers, accusedId, scores } = this.state
     const players = Object.values(this.state.players)
     this.state.roundPoints = scoreRound({ reason, players, votes, wagers, accusedId })
+    this.scorePredictions()
     for (const [id, points] of Object.entries(this.state.roundPoints)) {
       scores[id] = Math.max(0, (scores[id] ?? 0) + totalPoints(points))
       const mine = (this.state.tally[id] ??= { wins: 0, votes: 0 })
@@ -2519,6 +2595,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   /** Back to a clean lobby: clear the round and the match, and stop the timers. */
   private resetRound() {
     this.clearReady()
+    this.predictions = {}
     void this.sendPairFeedback()
     this.state.pairRatings = {}
     this.state.pairPackId = null
@@ -2576,6 +2653,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.resetRound()
     this.nextCustomPair = null
     this.state.hasCustomNextRound = false
+    this.state.seers = {}
     this.state.round = 1
     void this.persistMeta()
     this.broadcast()

@@ -82,6 +82,17 @@ The host's browser remembers the last rules it used and applies them when it ope
 - Anyone playing can go to the vote early.
 - Six ready-made lines work without voice. Each player can send six per discussion.
 
+## Voting
+
+- You can change or take back a vote until everyone has voted. The last vote in closes the round at once.
+- When the timer runs out, the votes on the server count. Anyone without one counts as a skip, including someone who took theirs back.
+- A choice only counts once you press Confirm vote. The screen always says in words which vote the server holds.
+- The round timeline shows each player's final vote, not the changes before it.
+
+## Spectators' guesses
+
+People who join mid-round can pick a suspect until someone is caught. Only they see the pick until the reveal; then everyone does. Rounds that score points also count towards the "Best spectators" table, which lasts until the game ends. It never affects players' points.
+
 ## Accused's last words
 
 - When all votes are in, whoever leads gets 15 seconds for one line of up to 80 characters. A line with their own word in it is refused.

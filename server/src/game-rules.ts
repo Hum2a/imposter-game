@@ -76,6 +76,15 @@ export function spinWheel(
 }
 
 export const DEFENCE_MAX_LENGTH = 80
+/** The accused gets this long to speak, then the table gets this long to rethink. Once per vote. */
+export const DEFENCE_SPEAK_SECONDS = 15
+export const DEFENCE_RETHINK_SECONDS = 10
+/** Changed minds per player during a defence. */
+export const MAX_VOTE_CHANGES = 3
+/** How long a caught imposter has to name the crew word. */
+export const FINAL_GUESS_SECONDS = 20
+/** Each player may call this many votes per round, so one player cannot loop the table. */
+export const MAX_VOTE_CALLS_PER_ROUND = 2
 
 /** A defence on one line, or null when it says the speaker's own word. */
 export function cleanDefence(raw: string, ownWord: string): string | null {
