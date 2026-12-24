@@ -2,6 +2,7 @@
 /**
  * Deploy orchestration: Discord OAuth Worker, PartyServer worker, Cloudflare Pages.
  *
+ * In GitHub Actions `DEPLOY_FROM_ENV=true` reads the environment instead of a file.
  * Reads `.env.deploy` from the repo root (override with `DEPLOY_ENV_FILE`, e.g. `.env.deploy.staging`).
  * Requires `wrangler login` once (or `CLOUDFLARE_API_TOKEN`). Humza has more than one
  * Cloudflare account, so set `CLOUDFLARE_ACCOUNT_ID` in `.env.deploy`. The script passes
@@ -79,6 +80,13 @@ function parseEnvFile(content) {
 }
 
 function loadDeployEnv() {
+  // GitHub Actions passes repo secrets as environment variables. Unset ones arrive empty.
+  if (process.env.DEPLOY_FROM_ENV === 'true') {
+    const vars = Object.fromEntries(
+      Object.entries(process.env).filter(([, value]) => value?.trim())
+    )
+    return { file: 'environment', vars }
+  }
   const file = process.env.DEPLOY_ENV_FILE || resolve(root, '.env.deploy')
   if (!existsSync(file)) {
     console.error(`[deploy] Missing ${file}`)
