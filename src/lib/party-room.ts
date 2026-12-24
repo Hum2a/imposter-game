@@ -86,8 +86,21 @@ export function syncWebUrlToLobbyCode(normalizedCode: string): void {
   window.history.replaceState({}, '', url.toString())
 }
 
+/** The code in `/play/CODE`, or null when it cannot be one. */
+export function lobbyCodeFromPath(pathname: string): string | null {
+  const raw = pathname.replace(/^\/play\//, '').replace(/\/+$/, '')
+  try {
+    return normalizeLobbyCode(decodeURIComponent(raw))
+  } catch {
+    return null
+  }
+}
+
+/** Straight into the game. `/play/CODE` shows who is there first. */
+export const playPath = (code: string) => `/play?${PARTY_ROOM_QUERY}=${encodeURIComponent(code)}`
+
 /** Invite link for a lobby code. Nothing else from the address bar goes into it. */
 export function buildWebInviteUrl(normalizedCode: string): string {
   if (typeof window === 'undefined') return ''
-  return `${window.location.origin}/play?${PARTY_ROOM_QUERY}=${encodeURIComponent(normalizedCode)}`
+  return `${window.location.origin}/play/${encodeURIComponent(normalizedCode)}`
 }

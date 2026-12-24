@@ -852,5 +852,59 @@
     "right": "¡Lo viste! {{name}} era impostor.",
     "wrong": "Esta vez no. {{name}} no era impostor.",
     "record": "{{right}} de {{total}} aciertos"
+  },
+  "clock": {
+    "label": "Reloj de la mesa",
+    "pause": "Pausar",
+    "resume": "Seguir",
+    "extend": "+30 segundos",
+    "paused": "La mesa está en pausa",
+    "auto": "El reloj vuelve a correr solo en"
+  },
+  "connection": {
+    "here": "Con conexión",
+    "away": "Reconectando",
+    "awayNotice": "{{name}} ha perdido la conexión e intenta volver.",
+    "goneNotice": "{{name}} se ha quedado fuera de esta ronda."
+  },
+  "plan": {
+    "title": "Siguiente ronda",
+    "words": "Palabras",
+    "write": "{{seconds}} s para escribir",
+    "rounds_one": "{{count}} ronda de pistas",
+    "rounds_other": "hasta {{count}} rondas de pistas",
+    "vote": "{{seconds}} s para votar",
+    "rules": "Reglas activas"
+  },
+  "join": {
+    "title": "Te han invitado",
+    "hostTable": "La mesa de {{name}}",
+    "checking": "Mirando quién hay…",
+    "open": "La mesa está abierta.",
+    "empty": "Ahora mismo no hay nadie. Llegarías antes que nadie.",
+    "unknown": "No hemos podido ver quién hay. Puedes probar igualmente.",
+    "players_one": "Hay {{count}} jugador,",
+    "players_other": "Hay {{count}} jugadores,",
+    "lobby": "a la espera de empezar.",
+    "playing": "en plena partida. Puedes mirar y jugar la siguiente ronda.",
+    "join": "Unirme a la mesa",
+    "openTable": "Abrir la mesa",
+    "badTitle": "Ese código no parece correcto",
+    "badBody": "Los códigos tienen de 4 a 16 letras y números. Compruébalo con quien te invitó.",
+    "codeLabel": "Código de sala",
+    "codeRule": "Usa de 4 a 16 letras y números.",
+    "go": "Ir",
+    "newTable": "O abre tu propia mesa",
+    "previewSetting": "Los enlaces de invitación muestran mi nombre y cuántos somos"
+  },
+  "recent": {
+    "title": "Mesas recientes",
+    "rejoin": "Volver",
+    "rejoinAria": "Volver a {{code}}",
+    "checking": "Comprobando…",
+    "empty": "Ya no hay nadie en {{code}}.",
+    "unknown": "No hemos podido comprobar {{code}}.",
+    "openAnyway": "Abrirla igualmente",
+    "clear": "Borrar esta lista"
   }
 }

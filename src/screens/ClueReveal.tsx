@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AlertTriangle, ThumbsDown } from 'lucide-react'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { ConnectionBadge } from '../components/Connection'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -107,7 +108,10 @@ export default function ClueReveal({
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={44} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-foreground">{p.name}</p>
+                      <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+                        {p.name}
+                        <ConnectionBadge player={p} />
+                      </p>
                       <p className="text-lg font-semibold text-primary">
                         {clue || t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
                       </p>

@@ -34,6 +34,11 @@ export default {
       onBeforeConnect(req) {
         return rejectForbiddenOrigin(req, env)
       },
+      onBeforeRequest(req) {
+        return rejectForbiddenOrigin(req, env)
+      },
+      // Invite previews: read-only, and nothing here depends on cookies.
+      cors: true,
     })
     return routed ?? new Response('Not Found', { status: 404 })
   },

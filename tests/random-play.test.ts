@@ -208,6 +208,8 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
             { type: 'MOVE_SEAT' },
             { type: 'PREDICT', targetId: pick(IDS) },
             { type: 'CLEAR_VOTE' },
+            ...(random() < 0.5 ? [{ type: 'PAUSE' }, { type: 'RESUME' }, { type: 'EXTEND_CLOCK' }] : []),
+            { type: 'SET_WORD_PACK', packId: 'food' },
             ...(random() < 0.15 ? [{ type: 'END_GAME' }, { type: 'BACK_TO_LOBBY' }] : []),
             randomSettings(),
           ])
@@ -270,6 +272,19 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
         if (room.state.defenceText) reached.add('defence spoken')
         if (room.state.voteTied) reached.add('tied vote')
         if (room.state.phrases.length) reached.add('phrase')
+        if (room.state.pausedAt !== null) {
+          reached.add('paused')
+          assert.ok(room.pauseTimer, 'a pause always ends')
+        } else {
+          // A phase with a clock always has something that will end it.
+          const running = { clue_write: room.clueTimer, voting: room.voteEndTimer, discussion: room.voteEndTimer, defence: room.voteEndTimer, final_guess: room.guessTimer }[room.state.phase as string]
+          assert.notEqual(running, null, `${room.state.phase} has a running clock`)
+        }
+        for (const p of Object.values(room.state.players) as { id: string; isBot?: boolean; awayUntil?: number }[]) {
+          if (p.isBot) continue
+          const here = [...room.connToUser.values()].includes(p.id)
+          assert.equal(p.awayUntil === undefined, here, 'away exactly while disconnected')
+        }
         if (Object.keys(room.state.seers).length) reached.add('prediction scored')
         for (const [seer, target] of Object.entries(room.predictions as Record<string, string>)) {
           assert.ok(room.state.players[seer] && room.state.players[target], 'picks point at people here')
@@ -297,6 +312,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'voting',
       'final_guess',
       'prediction scored',
+      'paused',
       'reveal:caught_imposter',
       'reveal:imposter_stole',
       'reveal:wrong_accusation',

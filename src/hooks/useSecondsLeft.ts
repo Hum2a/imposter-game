@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
-/** The time now, twice a second, for countdowns. */
-export function useNow(): number {
+/** The time now, twice a second, for countdowns. Stands still at `pausedAt`. */
+export function useNow(pausedAt?: number | null): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 500)
     return () => window.clearInterval(id)
   }, [])
-  return now
+  return pausedAt ?? now
 }
 
 export const secondsLeft = (endsAt: number | null | undefined, now: number) =>

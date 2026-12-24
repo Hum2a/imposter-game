@@ -1067,5 +1067,59 @@
     "right": "You spotted it: {{name}} was an imposter.",
     "wrong": "Not this time. {{name}} wasn’t an imposter.",
     "record": "{{right}} of {{total}} right"
+  },
+  "clock": {
+    "label": "Table clock",
+    "pause": "Pause",
+    "resume": "Carry on",
+    "extend": "+30 seconds",
+    "paused": "The table is paused",
+    "auto": "The clock restarts by itself in"
+  },
+  "connection": {
+    "here": "Connected",
+    "away": "Reconnecting",
+    "awayNotice": "{{name}} lost connection and is trying to get back.",
+    "goneNotice": "{{name}} dropped out of this round."
+  },
+  "plan": {
+    "title": "Next round",
+    "words": "Words",
+    "write": "{{seconds}}s to write",
+    "rounds_one": "{{count}} clue round",
+    "rounds_other": "up to {{count}} clue rounds",
+    "vote": "{{seconds}}s to vote",
+    "rules": "Rules that are on"
+  },
+  "join": {
+    "title": "You’re invited",
+    "hostTable": "{{name}}’s table",
+    "checking": "Seeing who’s there…",
+    "open": "The table is open.",
+    "empty": "Nobody’s there right now. You’d be first.",
+    "unknown": "We couldn’t check who’s there. You can still try.",
+    "players_one": "{{count}} player there,",
+    "players_other": "{{count}} players there,",
+    "lobby": "waiting to start.",
+    "playing": "mid-game. You can watch, then play the next round.",
+    "join": "Join the table",
+    "openTable": "Open the table",
+    "badTitle": "That code doesn’t look right",
+    "badBody": "Room codes have 4 to 16 letters and numbers. Check it with whoever invited you.",
+    "codeLabel": "Room code",
+    "codeRule": "Use 4 to 16 letters and numbers.",
+    "go": "Go",
+    "newTable": "Or start a table of your own",
+    "previewSetting": "Invite links show my name and how many of us are here"
+  },
+  "recent": {
+    "title": "Recent tables",
+    "rejoin": "Rejoin",
+    "rejoinAria": "Rejoin {{code}}",
+    "checking": "Checking…",
+    "empty": "Nobody’s at {{code}} any more.",
+    "unknown": "We couldn’t check {{code}}.",
+    "openAnyway": "Open it anyway",
+    "clear": "Clear this list"
   }
 }

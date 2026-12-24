@@ -171,6 +171,8 @@ interface Player {
   ready?: boolean
   /** The host hides this player's clues, phrases and last words. */
   muted?: boolean
+  /** Connection lost: when the seat is given up. Absent while connected. */
+  awayUntil?: number
 }
 
 /** What a host did, shown to the whole table. */
@@ -282,6 +284,20 @@ interface GameState {
   /** The guess made this round; null text means time ran out. */
   finalGuess: { name: string; text: string | null } | null
   modLog: ModEntry[]
+  /** While the host has paused: when that was. Deadlines are measured from here. */
+  pausedAt: number | null
+  /** The clock restarts by itself at this time. */
+  pauseEndsAt: number | null
+  /** Pause time spent this round. */
+  pauseUsedMs: number
+  /** The phase that already had its extra time. */
+  extendedIn: string | null
+  /** Players who dropped out of this round and lost their seat. */
+  gone: { id: string; name: string }[]
+  /** Picked at reveal, used from the next round. */
+  nextPackId: string | null
+  /** Invite links may show the host's name and how many are here. */
+  invitePreview: boolean
   /** Spectators' record of spotting the imposter, by player id, oldest first. */
   seers: Record<string, { name: string; right: number; total: number }>
 }
@@ -319,6 +335,29 @@ const BAN_MS = 24 * 60 * 60_000
 const MAX_BANS = 100
 const MOD_LOG_SIZE = 20
 const MAX_SEERS = 50
+/** However often the host pauses, a round is held up by this much at most. */
+const PAUSE_MS_PER_ROUND = 5 * 60_000
+const EXTEND_MS = 30_000
+/** Phases with a clock, and where it is kept. */
+const CLOCKS = {
+  clue_write: 'clueEndsAt',
+  discussion: 'talkEndsAt',
+  voting: 'voteEndsAt',
+  defence: 'talkEndsAt',
+  final_guess: 'guessEndsAt',
+} as const
+/** The defence and the final guess are short on purpose. */
+const EXTENDABLE: Phase[] = ['clue_write', 'discussion', 'voting']
+/** Moves that wait while the table is paused. */
+const PLAY_MOVES = new Set([
+  'SUBMIT_CLUE',
+  'CALL_VOTE',
+  'CAST_VOTE',
+  'CLEAR_VOTE',
+  'SAY',
+  'DEFEND',
+  'SUBMIT_GUESS',
+])
 /** From the final guess on, the table knows who was caught. */
 const PREDICT_PHASES: Phase[] = ['clue_write', 'clue_reveal', 'discussion', 'voting', 'defence']
 const SEAT_KEY_RE = /^[A-Za-z0-9_-]{16,128}$/
@@ -496,6 +535,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private roundEvents: RoundEvent[] = []
   /** Changed minds during this defence, per player. */
   private voteChanges = new Map<string, number>()
+  private pauseTimer: ReturnType<typeof setTimeout> | null = null
   /** Each spectator's suspect. Only they see it until reveal. */
   private predictions: Record<string, string> = {}
   /** Banned players. Never sent to anyone. */
@@ -576,7 +616,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       snap.state.clueEndsAt ?? 0,
       snap.state.voteEndsAt ?? 0,
       snap.state.guessEndsAt ?? 0,
-      snap.state.talkEndsAt ?? 0
+      snap.state.talkEndsAt ?? 0,
+      snap.state.pauseEndsAt ?? 0
     )
     if (!(now - lastActive <= SNAPSHOT_MAX_AGE_MS)) return
 
@@ -604,21 +645,121 @@ export class ImposterRoom extends Server<PartyEnv> {
       p.ready = false
       if (!p.isBot) this.scheduleDisconnectGrace(p.id)
     }
+    this.endPause()
     const atLeast = now + RESTORE_MIN_REMAINING_MS
     if (this.state.phase === 'clue_write') {
       this.state.clueEndsAt = Math.max(this.state.clueEndsAt ?? 0, atLeast)
-      this.scheduleClueEnd()
     } else if (this.state.phase === 'voting') {
       this.state.voteEndsAt = Math.max(this.state.voteEndsAt ?? 0, atLeast)
-      this.scheduleVoteEnd()
     } else if (this.state.phase === 'final_guess') {
       this.state.guessEndsAt = Math.max(this.state.guessEndsAt ?? 0, atLeast)
-      this.scheduleGuessEnd()
     } else if (this.state.phase === 'discussion' || this.state.phase === 'defence') {
       this.state.talkEndsAt = Math.max(this.state.talkEndsAt ?? 0, atLeast)
-      this.scheduleTalkEnd()
     }
+    this.runClock()
     this.planBots()
+  }
+
+  /** Start the timer for whatever deadline this phase has. */
+  private runClock() {
+    const { phase } = this.state
+    if (phase === 'clue_write') this.scheduleClueEnd()
+    else if (phase === 'voting') this.scheduleVoteEnd()
+    else if (phase === 'final_guess') this.scheduleGuessEnd()
+    else if (phase === 'discussion' || phase === 'defence') this.scheduleTalkEnd()
+  }
+
+  private clockField() {
+    const { phase } = this.state
+    return Object.hasOwn(CLOCKS, phase) ? CLOCKS[phase as keyof typeof CLOCKS] : null
+  }
+
+  private pause() {
+    const field = this.clockField()
+    const left = PAUSE_MS_PER_ROUND - this.state.pauseUsedMs
+    if (!field || this.state.pausedAt !== null || !this.state[field] || left <= 0) return
+    this.state.pausedAt = Date.now()
+    this.state.pauseEndsAt = this.state.pausedAt + left
+    this.clearClueScheduling()
+    this.clearVoteScheduling()
+    if (this.guessTimer) clearTimeout(this.guessTimer)
+    this.guessTimer = null
+    // Nobody loses their seat while the table waits.
+    for (const timer of this.disconnectGrace.values()) clearTimeout(timer)
+    this.disconnectGrace.clear()
+    this.pauseTimer = setTimeout(() => this.resume(), left)
+    this.broadcast()
+  }
+
+  /** Move the deadline on by the time spent paused. Starts no timers. */
+  private endPause(): boolean {
+    if (this.pauseTimer) clearTimeout(this.pauseTimer)
+    this.pauseTimer = null
+    const { pausedAt } = this.state
+    if (pausedAt === null) return false
+    const spent = Date.now() - pausedAt
+    const field = this.clockField()
+    if (field && this.state[field]) this.state[field] += spent
+    this.state.pauseUsedMs += spent
+    this.state.pausedAt = null
+    this.state.pauseEndsAt = null
+    return true
+  }
+
+  private resume() {
+    if (!this.endPause()) return
+    this.runClock()
+    this.restartGrace()
+    this.broadcast()
+  }
+
+  /** Seats held during a pause get their full countdown now. */
+  private restartGrace() {
+    for (const p of Object.values(this.state.players)) {
+      if (p.awayUntil) this.scheduleDisconnectGrace(p.id)
+    }
+  }
+
+  /** Names this spell of this phase, so each gets extra time once. */
+  private clockKey() {
+    const { round, phase, clueCycle, voteSession } = this.state
+    return [round, phase, clueCycle, voteSession].join('|')
+  }
+
+  private canExtend() {
+    const field = this.clockField()
+    return (
+      field !== null &&
+      EXTENDABLE.includes(this.state.phase) &&
+      this.state[field] !== null &&
+      this.state.extendedIn !== this.clockKey()
+    )
+  }
+
+  private extendClock() {
+    const field = this.clockField()
+    if (!field || !this.canExtend()) return
+    this.state[field] = (this.state[field] ?? Date.now()) + EXTEND_MS
+    this.state.extendedIn = this.clockKey()
+    if (this.state.pausedAt === null) this.runClock()
+    this.broadcast()
+  }
+
+  /** What an invite link may show before joining. */
+  onRequest(request: Request): Response {
+    if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 })
+    const people = Object.values(this.state.players).filter((p) => !p.isBot)
+    const open = people.length > 0
+    const body =
+      open && this.state.invitePreview
+        ? {
+            open,
+            players: people.length,
+            host: this.state.players[this.state.hostId]?.name ?? null,
+            playing: this.state.phase !== 'lobby',
+          }
+        : { open }
+    return Response.json(body, { headers: { 'Cache-Control': 'no-store' } })
   }
 
   private userForConn(sender: Connection): string | undefined {
@@ -702,6 +843,13 @@ export class ImposterRoom extends Server<PartyEnv> {
       guessEndsAt: null,
       finalGuess: null,
       modLog: [],
+      pausedAt: null,
+      pauseEndsAt: null,
+      pauseUsedMs: 0,
+      extendedIn: null,
+      gone: [],
+      nextPackId: null,
+      invitePreview: true,
       seers: {},
     }
   }
@@ -811,7 +959,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     const { phase, players, accusedId, currentTurnId, defendantId, defenceText, gameSettings } =
       this.state
     const bot = players[id]
-    if (!bot?.isBot || bot.isSpectator) return false
+    if (!bot?.isBot || bot.isSpectator || this.state.pausedAt !== null) return false
     if (phase === 'voting') return !bot.hasVoted
     if (phase === 'defence') return defendantId === id && defenceText === null
     if (phase === 'final_guess') return accusedId === id
@@ -1166,6 +1314,8 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (p.id !== viewerId) p.votedFor = null
       }
     }
+    base.canExtend = this.canExtend()
+    base.canPause = this.state.pauseUsedMs < PAUSE_MS_PER_ROUND
     // Spectators' suspects are theirs alone until the round is over.
     if (this.state.phase === 'reveal') base.predictions = this.predictions
     else if (viewerId && this.predictions[viewerId]) base.myPrediction = this.predictions[viewerId]
@@ -1236,6 +1386,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       name?: string
       avatar?: string
       targetId?: string
+      on?: unknown
       wager?: unknown
       phrase?: unknown
       rating?: unknown
@@ -1252,6 +1403,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       writeSeconds?: number
       maxClueRounds?: number
     }
+
+    if (this.state.pausedAt !== null && PLAY_MOVES.has(msg.type)) return
 
     switch (msg.type) {
       case 'JOIN':
@@ -1284,6 +1437,21 @@ export class ImposterRoom extends Server<PartyEnv> {
             }
           }
           this.startGame()
+        }
+        break
+      case 'PAUSE':
+        if (this.userForConn(sender) === this.state.hostId) this.pause()
+        break
+      case 'RESUME':
+        if (this.userForConn(sender) === this.state.hostId) this.resume()
+        break
+      case 'EXTEND_CLOCK':
+        if (this.userForConn(sender) === this.state.hostId) this.extendClock()
+        break
+      case 'SET_INVITE_PREVIEW':
+        if (this.userForConn(sender) === this.state.hostId) {
+          this.state.invitePreview = msg.on === true
+          this.broadcast()
         }
         break
       case 'PREDICT':
@@ -1383,6 +1551,15 @@ export class ImposterRoom extends Server<PartyEnv> {
         break
       case 'SET_WORD_PACK':
         if (
+          this.userForConn(sender) === this.state.hostId &&
+          this.state.phase === 'reveal' &&
+          typeof msg.packId === 'string' &&
+          isValidPackId(msg.packId)
+        ) {
+          // This round's results still belong to the old pack.
+          this.state.nextPackId = msg.packId === this.state.wordPackId ? null : msg.packId
+          this.broadcast()
+        } else if (
           this.userForConn(sender) === this.state.hostId &&
           this.state.phase === 'lobby' &&
           typeof msg.packId === 'string'
@@ -1798,6 +1975,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       clearTimeout(t)
       this.disconnectGrace.delete(userId)
     }
+    delete this.state.players[userId]?.awayUntil
   }
 
   private userHasOpenConnection(userId: string): boolean {
@@ -1809,6 +1987,8 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   private finalizePlayerDisconnect(userId: string) {
     if (this.userHasOpenConnection(userId)) return
+    // Someone leaving can end the phase, so the clock has to be running.
+    this.resume()
     const leaving = this.state.players[userId]
     if (!leaving) return
 
@@ -1919,10 +2099,19 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   private scheduleDisconnectGrace(userId: string) {
     this.cancelGraceForUser(userId)
+    const player = this.state.players[userId]
+    if (player) player.awayUntil = Date.now() + DISCONNECT_GRACE_MS
+    // Paused: they keep the seat, and the countdown starts when play does.
+    if (this.state.pausedAt !== null) return
     this.disconnectGrace.set(
       userId,
       setTimeout(() => {
         this.disconnectGrace.delete(userId)
+        const { phase, players } = this.state
+        const leaving = players[userId]
+        if (leaving && !leaving.isSpectator && phase !== 'lobby') {
+          this.state.gone.push({ id: userId, name: leaving.name })
+        }
         this.finalizePlayerDisconnect(userId)
       }, DISCONNECT_GRACE_MS)
     )
@@ -2193,6 +2382,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   startGame() {
     this.clearReady()
+    this.startClean()
     this.predictions = {}
     for (const p of Object.values(this.state.players)) {
       p.isSpectator = false
@@ -2592,9 +2782,20 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.startGame()
   }
 
+  /** Nothing about pauses, departures or the pack choice carries into the next round. */
+  private startClean() {
+    if (this.endPause()) this.restartGrace()
+    this.state.pauseUsedMs = 0
+    this.state.extendedIn = null
+    this.state.gone = []
+    if (this.state.nextPackId) this.state.wordPackId = this.state.nextPackId
+    this.state.nextPackId = null
+  }
+
   /** Back to a clean lobby: clear the round and the match, and stop the timers. */
   private resetRound() {
     this.clearReady()
+    this.startClean()
     this.predictions = {}
     void this.sendPairFeedback()
     this.state.pairRatings = {}
@@ -2691,6 +2892,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       if (!stillConnected && this.state.players[userId]) {
         this.state.players[userId]!.ready = false
         this.stopWatchingReady(userId)
+        // Only the host can restart the clock, so it cannot wait for them.
+        if (userId === this.state.hostId) this.resume()
         this.scheduleDisconnectGrace(userId)
       }
     }

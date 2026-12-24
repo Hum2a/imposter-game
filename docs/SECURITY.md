@@ -31,6 +31,10 @@ The room keeps the full assignment in memory. `serializeForViewer` sends each co
 
 This stops a modified client from reading other players' roles off the socket. It does not stop a player from saying their word out loud.
 
+## Invite previews
+
+`GET /parties/main/<room>` says whether anyone is in a room. Unless the host turns it off, it also gives the host's name, the player count and whether a game is on. Anyone with the code could see the same by joining. It never includes words, roles or other names. Room codes are left out of analytics.
+
 ## Host tools and moving a seat
 
 - **Host tools** (`TRANSFER_HOST`, `KICK_PLAYER`, `BAN_PLAYER`, `MUTE_PLAYER`) are checked on the server: only the seated host, only on another person. Each one is added to `modLog`, which the whole table can read.

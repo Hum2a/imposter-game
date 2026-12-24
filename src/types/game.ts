@@ -133,6 +133,8 @@ export interface Player {
   ready?: boolean
   /** The host hides their clues, phrases and last words. */
   muted?: boolean
+  /** Connection lost: when the seat is given up. */
+  awayUntil?: number
 }
 
 /** What a host did, shown to the whole table. */
@@ -169,6 +171,18 @@ export interface GameState {
   phase: Phase
   /** Newest last. */
   modLog?: ModEntry[]
+  /** Set while the host has paused. Countdowns are measured from here. */
+  pausedAt?: number | null
+  pauseEndsAt?: number | null
+  canPause?: boolean
+  canExtend?: boolean
+  /** Dropped out of this round and lost their seat. */
+  gone?: { id: string; name: string }[]
+  /** Pack picked at reveal for the next round. */
+  nextPackId?: string | null
+  /** The table's own settings while the wheel lends it a rule. */
+  ownSettings?: GameSettings | null
+  invitePreview?: boolean
   /** Spectators' record of spotting the imposter, by player id. */
   seers?: Record<string, { name: string; right: number; total: number }>
   /** At reveal: who each spectator suspected. */
@@ -296,6 +310,13 @@ export type ClientMessage =
       /** Takes over the seat that made this code. */
       seatCode?: string
     }
+  /** Host only, in phases with a clock. Restarts by itself after five minutes a round. */
+  | { type: 'PAUSE' }
+  | { type: 'RESUME' }
+  /** Host only: 30 more seconds, once per phase. */
+  | { type: 'EXTEND_CLOCK' }
+  /** Host only: may invite links show the host's name and the player count? */
+  | { type: 'SET_INVITE_PREVIEW'; on: boolean }
   /** Spectators only, before anyone is caught. Can be changed. */
   | { type: 'PREDICT'; targetId: string }
   /** Take your vote back while voting is open. */

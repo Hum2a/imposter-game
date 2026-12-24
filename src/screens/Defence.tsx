@@ -30,7 +30,7 @@ export default function Defence({
   onDismissPartyError,
 }: DefenceProps) {
   const { t } = useTranslation()
-  const now = useNow()
+  const now = useNow(gameState.pausedAt)
   const [draft, setDraft] = useState('')
   const defendant = gameState.players[gameState.defendantId ?? '']
   const spoken = gameState.defenceText ?? null

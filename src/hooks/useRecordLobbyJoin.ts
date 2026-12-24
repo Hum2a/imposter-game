@@ -28,7 +28,6 @@ export function useRecordLobbyJoin({
     recordedKeyRef.current = key
 
     void recordPlayerUsageEvent(USAGE_EVENT_LOBBY_JOINED, {
-      party_room_id: partyRoomId.slice(0, 120),
       phase: gameState.phase,
       is_spectator: me.isSpectator === true,
     })

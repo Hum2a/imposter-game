@@ -1,4 +1,4 @@
-export type SiteRoute = 'play' | 'landing' | 'about' | 'how-to-play' | 'tutorial' | 'daily' | 'terms' | 'privacy' | 'not-found'
+export type SiteRoute = 'play' | 'invite' | 'landing' | 'about' | 'how-to-play' | 'tutorial' | 'daily' | 'terms' | 'privacy' | 'not-found'
 
 export function normalizeSitePath(pathname: string): string {
   const trimmed = pathname.replace(/\/+$/, '')
@@ -16,6 +16,7 @@ export function resolveSiteRoute(
 ): SiteRoute {
   const path = normalizeSitePath(pathname)
   if (path === '/play') return 'play'
+  if (path.startsWith('/play/')) return 'invite'
   if (path === '/about') return 'about'
   if (path === '/how-to-play') return 'how-to-play'
   if (path === '/tutorial') return 'tutorial'

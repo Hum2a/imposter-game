@@ -5,6 +5,7 @@ import FuzzyText from '@/components/FuzzyText'
 import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
 import { Avatar } from '../components/Avatar'
+import { NextRoundPlan } from '../components/NextRoundPlan'
 import { SeerTable } from '../components/SpectatorPick'
 import { Standings } from '../components/Standings'
 import { PairRating } from '../components/PairRating'
@@ -443,6 +444,8 @@ export default function Reveal({
           onRespin={isHost ? () => send({ type: 'RESPIN_WHEEL' }) : undefined}
         />
       ) : null}
+
+      <NextRoundPlan gameState={gameState} isHost={isHost} send={send} />
 
       {isHost ? (
         <Card className="transition-shadow duration-200 motion-reduce:transition-none">
