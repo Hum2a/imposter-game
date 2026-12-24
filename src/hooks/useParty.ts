@@ -3,7 +3,7 @@ import PartySocket from 'partysocket'
 import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
-import type { ClientMessage, GameSettings, GameState, RoomStats } from '../types/game'
+import type { ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats } from '../types/game'
 
 const defaultStats = (): RoomStats => ({
   roundsCompleted: 0,
@@ -52,6 +52,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
   const [socketPhase, setSocketPhase] = useState<'connecting' | 'open' | 'closed'>('connecting')
   const [socketOpenNonce, setSocketOpenNonce] = useState(0)
   const [partyErrorCode, setPartyErrorCode] = useState<string | null>(null)
+  const [roundReceipt, setRoundReceipt] = useState<RoundReceipt | null>(null)
 
   const connection: PartyConnectionState =
     roomId && userId ? socketPhase : 'idle'
@@ -104,8 +105,15 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
           console.warn('[party]', raw)
           return
         }
+        if (raw.type === 'ROUND_RECEIPT') {
+          if (typeof raw.payload === 'string' && typeof raw.signature === 'string') {
+            setRoundReceipt({ payload: raw.payload, signature: raw.signature })
+          }
+          return
+        }
         const g = raw as Partial<GameState>
         if (typeof g.phase !== 'string') return
+        if (g.phase !== 'reveal') setRoundReceipt(null)
         // Refused sockets still receive table broadcasts; stay refused until seated.
         setPartyErrorCode((prev) =>
           prev === 'SEAT_TAKEN' && g.viewerId !== userId ? prev : null
@@ -189,5 +197,13 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
 
   const clearPartyError = useCallback(() => setPartyErrorCode(null), [])
 
-  return { gameState, send, connection, socketOpenNonce, partyErrorCode, clearPartyError }
+  return {
+    gameState,
+    send,
+    connection,
+    socketOpenNonce,
+    partyErrorCode,
+    clearPartyError,
+    roundReceipt,
+  }
 }

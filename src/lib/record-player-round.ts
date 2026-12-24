@@ -1,9 +1,10 @@
 import { getSupabase } from '@/lib/supabase-client'
 import { recordPlayerUsageEvent, USAGE_EVENT_ROUND_RECORDED } from '@/lib/player-usage-events'
-import type { RevealReason } from '@/types/game'
+import type { RevealReason, RoundReceipt } from '@/types/game'
 
-function storageKey(partyRoomId: string, roundIndex: number): string {
-  return `imposter:round_saved:${partyRoomId}:${roundIndex}`
+/** End game restarts the round number, so the room's running total keeps rounds apart. */
+function storageKey(partyRoomId: string, roundIndex: number, completed: number): string {
+  return `imposter:round_saved:${partyRoomId}:${roundIndex}:${completed}`
 }
 
 export type PlayerRoundRow = {
@@ -28,13 +29,17 @@ export type PlayerRoundRow = {
   room_crew_wins: number | null
   room_imposter_wins: number | null
   room_rounds_completed: number | null
+  /** Missing until migration 011 is applied. */
+  verified?: boolean
 }
 
-const ROUND_COLUMNS =
-  'id, created_at, round_index, winner, was_imposter, voted_for, party_room_id, reveal_reason, was_host, player_count, word_pack_id, clue_cycle, max_clue_rounds, write_seconds, vote_was_skip, imposter_player_id, imposter_display_name, voted_target_name, room_crew_wins, room_imposter_wins, room_rounds_completed'
+/** Rounds being saved now; the reveal effect can run again before the first save ends. */
+const inFlight = new Set<string>()
 
 /** After reveal: one insert per room+round per tab (sessionStorage dedupe). */
 export async function recordPlayerRoundIfNeeded(opts: {
+  /** Signed by the room; null when the server has no signing secret. */
+  receipt: RoundReceipt | null
   partyRoomId: string
   roundIndex: number
   winner: 'crew' | 'imposter' | null
@@ -62,11 +67,14 @@ export async function recordPlayerRoundIfNeeded(opts: {
   const uid = sessionData.session?.user?.id
   if (!uid) return
 
+  const saveKey = storageKey(opts.partyRoomId, opts.roundIndex, opts.roomRoundsCompleted)
+  if (inFlight.has(saveKey)) return
   try {
-    if (sessionStorage.getItem(storageKey(opts.partyRoomId, opts.roundIndex))) return
+    if (sessionStorage.getItem(saveKey)) return
   } catch {
     /* private mode */
   }
+  inFlight.add(saveKey)
 
   const winner =
     opts.winner === 'crew' || opts.winner === 'imposter' ? opts.winner : 'none'
@@ -78,7 +86,16 @@ export async function recordPlayerRoundIfNeeded(opts: {
 
   const packId = opts.wordPackId.trim().slice(0, 120) || null
 
-  const { error } = await supabase.from('player_rounds').insert({
+  let verified = false
+  if (opts.receipt) {
+    const { data } = await supabase.rpc('record_verified_round', {
+      p_payload: opts.receipt.payload,
+      p_signature: opts.receipt.signature,
+    })
+    verified = data === true
+  }
+
+  const { error } = verified ? { error: null } : await supabase.from('player_rounds').insert({
     user_id: uid,
     round_index: opts.roundIndex,
     winner,
@@ -103,6 +120,7 @@ export async function recordPlayerRoundIfNeeded(opts: {
 
   if (error) {
     console.warn('[player_rounds]', error.message)
+    inFlight.delete(saveKey)
     return
   }
 
@@ -114,7 +132,7 @@ export async function recordPlayerRoundIfNeeded(opts: {
   })
 
   try {
-    sessionStorage.setItem(storageKey(opts.partyRoomId, opts.roundIndex), '1')
+    sessionStorage.setItem(saveKey, '1')
   } catch {
     /* ignore */
   }
@@ -139,7 +157,8 @@ export async function fetchPlayerRoundsPage(opts: {
   const fetchLimit = opts.limit + 1
   const { data, error } = await supabase
     .from('player_rounds')
-    .select(ROUND_COLUMNS)
+    // All columns: naming `verified` would fail on a database without migration 011.
+    .select('*')
     .eq('user_id', uid)
     .order('created_at', { ascending: false })
     .range(opts.offset, opts.offset + fetchLimit - 1)

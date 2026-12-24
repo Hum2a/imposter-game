@@ -296,7 +296,11 @@
     "roundRoleImposter": "Impostor",
     "roundVote": " · votó",
     "roundTagWrong": " · acusación incorrecta",
-    "roundTagCaught": " · atraparon al impostor"
+    "roundTagCaught": " · atraparon al impostor",
+    "historyChecked": "Resultado",
+    "historyCheckedYes": "Confirmado por la sala",
+    "historyCheckedNo": "Enviado por tu navegador",
+    "historyVerifiedBadge": "Verificada"
   },
   "wordPacks": {
     "classic": "Clásico",
