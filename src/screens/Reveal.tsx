@@ -66,6 +66,7 @@ function timelineLabel(
       return t('reveal.timelineSkipReturn')
     case 'reveal':
       if (event.voided) return t('reveal.timelineRevealVoid')
+      if (event.twist) return t('reveal.timelineRevealTwist')
       return event.winner === 'crew'
         ? t('reveal.timelineRevealCrew')
         : t('reveal.timelineRevealImposter')
@@ -153,6 +154,8 @@ export default function Reveal({
           : gameState.revealReason === 'imposter_stole'
             ? t('reveal.imposterStole')
             : t('reveal.imposterWins')
+        : gameState.revealReason === 'twist'
+          ? t(gameState.twist === 'no_imposter' ? 'reveal.twistNone' : 'reveal.twistAll')
         : gameState.revealReason === 'imposter_left'
           ? t('reveal.imposterLeft', { name: gameState.departedName ?? '' })
           : gameState.revealReason === 'too_few_players'
@@ -178,6 +181,18 @@ export default function Reveal({
               {winnerLabel}
             </FuzzyText>
           </CardDescription>
+          {gameState.revealReason === 'twist' ? (
+            <p className="text-sm text-muted-foreground">
+              {gameState.twist === 'all_imposters'
+                ? t('reveal.twistAllDesc')
+                : gameState.accusedId
+                  ? t('reveal.twistNoneAccused', {
+                      name: gameState.players[gameState.accusedId]?.name ?? '',
+                    })
+                  : t('reveal.twistNoneSkipped')}{' '}
+              {t('reveal.twistNoScore')}
+            </p>
+          ) : null}
           {gameState.finalGuess ? (
             <p className="text-sm text-muted-foreground">
               {gameState.finalGuess.text

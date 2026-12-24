@@ -15,6 +15,24 @@ export function imposterCountFor(playerCount: number, twoImposters: boolean): nu
   return twoImposters && playerCount >= TWO_IMPOSTER_MIN_PLAYERS ? 2 : 1
 }
 
+/** Secret until reveal: nobody is the imposter, or everybody is. */
+export type Twist = 'no_imposter' | 'all_imposters'
+
+/** Normal rounds that must be dealt before a twist, from the start and after each one. */
+export const TWIST_MIN_GAP = 3
+const TWIST_CHANCE = 0.25
+
+export function pickTwist(
+  table: { enabled: boolean; players: number; normalRounds: number; roundsCompleted: number },
+  random: () => number = Math.random
+): Twist | null {
+  if (!table.enabled || table.players < RECOMMENDED_MIN_PLAYERS) return null
+  if (table.normalRounds < TWIST_MIN_GAP || table.roundsCompleted < 1) return null
+  const roll = random()
+  if (roll >= TWIST_CHANCE) return null
+  return roll < TWIST_CHANCE / 2 ? 'no_imposter' : 'all_imposters'
+}
+
 /** `count` different ids, each equally likely. */
 export function pickImposters(
   ids: string[],
