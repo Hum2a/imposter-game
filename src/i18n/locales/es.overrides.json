@@ -14,7 +14,9 @@
     "partyHostHintProduction": "Este build no incluye el host del servidor. Define <code0>VITE_PARTYKIT_HOST</code0> solo con el hostname del worker (sin <code1>https://</code1>), en <code3>.env.deploy</code3> y en <code0>[vars]</code0> de wrangler.toml si Pages compila desde Git, y vuelve a desplegar.",
     "mockModeBanner": "Tienes <code0>VITE_DISCORD_MOCK=1</code0> — la barra de perfil web (nombre, inicio de sesión, nube) está desactivada y verás el jugador fijo «Local dev». Quita o desactiva esa variable en <code1>.env</code1> y reinicia el servidor de desarrollo.",
     "joinRateLimited": "Demasiados intentos de entrada",
-    "joinRateLimitedBody": "Esta sala limita por un momento cuántas veces se puede unir alguien. Espera unos segundos y recarga la página, o inténtalo de nuevo con una conexión estable."
+    "joinRateLimitedBody": "Esta sala limita por un momento cuántas veces se puede unir alguien. Espera unos segundos y recarga la página, o inténtalo de nuevo con una conexión estable.",
+    "seatTaken": "Ese asiento está ocupado",
+    "seatTakenBody": "Ya hay alguien sentado aquí con tu id de jugador. Si acabas de cambiar de navegador o borrar tus datos, espera: el asiento se libera en menos de un minuto y seguiremos intentándolo."
   },
   "common": {
     "cancel": "Cancelar",
@@ -74,7 +76,9 @@
     "endGameModalTitle": "¿Terminar la partida?",
     "endGameConfirm": "Se acaba la partida y la sala vuelve al lobby. Las estadísticas de esta sesión siguen en el marcador.",
     "tabHidden": "Pestaña en segundo plano — el temporizador sigue en el servidor. Vuelve antes de que se acabe el tiempo.",
-    "timerSyncing": "Sincronizando temporizador…"
+    "timerSyncing": "Sincronizando temporizador…",
+    "callVoteNeedsClue": "Escribe tu propia pista antes de pedir votación.",
+    "callVoteLimit": "Ya has pedido dos votaciones esta ronda. Deja que otro señale."
   },
   "clueReveal": {
     "badge": "Pistas reveladas",
@@ -145,7 +149,10 @@
     "nextRoundAria": "Empezar otra ronda con palabras nuevas",
     "nextRoundRotatesHostHint": "Con anfitrión rotativo, el siguiente jugador en orden será anfitrión para los controles (siguiente ronda de pistas, votación, etc.).",
     "backLobbyAria": "Devolver a todos al lobby",
-    "waitingHost": "Esperando al anfitrión para otra ronda o volver al lobby."
+    "waitingHost": "Esperando al anfitrión para otra ronda o volver al lobby.",
+    "imposterLeft": "{{name}} era el impostor y ha huido de la mesa. No gana nadie",
+    "tooFewPlayers": "{{name}} se ha ido y la mesa es demasiado pequeña. No gana nadie",
+    "timelineRevealVoid": "Ronda abandonada, no gana nadie"
   },
   "lobby": {
     "badge": "Lobby",

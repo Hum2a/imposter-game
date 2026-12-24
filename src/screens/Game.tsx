@@ -101,6 +101,10 @@ export default function Game({
         return t('game.invalidClueStrict')
       case 'NOT_YOUR_TURN':
         return t('game.notYourTurn')
+      case 'CALL_VOTE_NEEDS_CLUE':
+        return t('game.callVoteNeedsClue')
+      case 'CALL_VOTE_LIMIT':
+        return t('game.callVoteLimit')
       default:
         return null
     }
@@ -268,10 +272,17 @@ export default function Game({
             type="button"
             variant="outline"
             className="min-h-11 w-full sm:w-auto"
+            disabled={!submitted}
+            aria-describedby={submitted ? undefined : 'call-vote-hint'}
             onClick={() => send({ type: 'CALL_VOTE' })}
           >
             {t('game.callVote')}
           </Button>
+          {!submitted ? (
+            <p id="call-vote-hint" className="text-xs text-muted-foreground sm:self-center">
+              {t('game.callVoteNeedsClue')}
+            </p>
+          ) : null}
           {isHost ? (
             <Button
               type="button"

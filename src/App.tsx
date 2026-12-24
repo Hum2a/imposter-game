@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   AppConfigWarning,
@@ -11,6 +11,7 @@ import { WebProfileControls } from './components/WebProfileControls'
 import { useDiscord } from './hooks/useDiscord'
 import { useGameAnalytics } from './hooks/useGameAnalytics'
 import { trackEvent } from './lib/analytics'
+import { readSeatKey } from './lib/seat-key'
 import { isSupabaseConfigured } from './lib/supabase-client'
 import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
@@ -101,6 +102,16 @@ export default function App() {
     if (joinLobbyError) trackEvent('JoinLobbyError', { reason: 'invalid_code' })
   }, [joinLobbyError])
 
+  const seatTaken = partyErrorCode === 'SEAT_TAKEN'
+  const [joinRetry, setJoinRetry] = useState(0)
+
+  // The old connection may still hold the seat for its 45s grace; keep asking.
+  useEffect(() => {
+    if (!seatTaken) return
+    const id = window.setInterval(() => setJoinRetry((n) => n + 1), 8_000)
+    return () => window.clearInterval(id)
+  }, [seatTaken])
+
   useEffect(() => {
     if (connection !== 'open' || !auth) return
     let cancelled = false
@@ -124,6 +135,7 @@ export default function App() {
         userId: auth.user.id,
         name: auth.user.global_name ?? auth.user.username,
         avatar: auth.user.avatar ?? '',
+        seatKey: readSeatKey(),
         ...(partyJwt ? { partyJwt } : {}),
         ...(isDiscordActivity &&
         hasRealDiscordToken &&
@@ -149,6 +161,7 @@ export default function App() {
     auth?.user.avatar,
     auth?.access_token,
     partyJwtMode,
+    joinRetry,
   ])
 
   if (error) {
@@ -217,7 +230,8 @@ export default function App() {
     return <AppLoadingState label={t('app.connectingGameServer')} />
   }
 
-  const me = gameState.players[auth.user.id]
+  // `null` means the server refused or has not seated this socket, even if the id is in play.
+  const me = gameState.viewerId === null ? undefined : gameState.players[auth.user.id]
   if (!me) {
     if (partyErrorCode === 'JOIN_VERIFY_FAILED') {
       return (
@@ -249,6 +263,9 @@ export default function App() {
       return (
         <AppConfigWarning title={t('app.partyJwtMisconfig')} body={t('app.partyJwtMisconfigBody')} />
       )
+    }
+    if (seatTaken) {
+      return <AppConfigWarning title={t('app.seatTaken')} body={t('app.seatTakenBody')} />
     }
     if (partyErrorCode === 'JOIN_RATE_LIMITED') {
       return (

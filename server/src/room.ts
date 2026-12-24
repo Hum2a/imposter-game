@@ -7,6 +7,7 @@ import {
   nextClueTurnId,
   nextRotatedHostId,
   normalizeWordPair,
+  RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
   resolveVoteOutcome,
   validateClueText,
@@ -32,7 +33,13 @@ interface GameSettings {
   strictTurnOrder: boolean
 }
 
-type RevealReason = 'wrong_accusation' | 'caught_imposter' | null
+type RevealReason =
+  | 'wrong_accusation'
+  | 'caught_imposter'
+  /** Void rounds: no winner and no stats. */
+  | 'imposter_left'
+  | 'too_few_players'
+  | null
 
 /**
  * One entry in the per-round event log. Kept server-side only and released
@@ -48,6 +55,8 @@ export interface RoundEvent {
   clue?: string
   cycle?: number
   winner?: 'crew' | 'imposter'
+  /** `reveal` only: the round was abandoned, nobody won. */
+  voided?: boolean
 }
 
 interface Player {
@@ -86,6 +95,8 @@ interface GameState {
   turnOrder: string[]
   /** Strict turn order only: whose clue turn it is (null when not applicable). */
   currentTurnId: string | null
+  /** Name of the player whose exit voided the round (reveal only, else null). */
+  departedName: string | null
 }
 
 const STORAGE_STATS = 'imposter:stats:v1'
@@ -106,6 +117,9 @@ const MAX_VOTE_SECONDS = 180
 /** Re-broadcast during clue_write so clients resync `clueEndsAt` after tab sleep / skew. */
 const CLUE_RESYNC_MS = 25_000
 const DISCONNECT_GRACE_MS = 45_000
+/** Each player may call this many votes per round, so one player cannot loop the table. */
+const MAX_VOTE_CALLS_PER_ROUND = 2
+const SEAT_KEY_RE = /^[A-Za-z0-9_-]{16,128}$/
 
 function defaultStats(): RoomStats {
   return { roundsCompleted: 0, crewWins: 0, imposterWins: 0 }
@@ -217,6 +231,13 @@ export class ImposterRoom extends Server<PartyEnv> {
   private readonly disconnectGrace = new Map<string, ReturnType<typeof setTimeout>>()
   /** Server-only during clue_write; copied to `revealedClues` on reveal. */
   private privateClues: Record<string, string> = {}
+  /**
+   * Seat owner secrets by player id. Player ids are public to the table, so an id
+   * alone must not be enough to take a seat. Never serialised or logged.
+   */
+  private readonly seatKeys = new Map<string, string>()
+  private readonly voteCalls = new Map<string, number>()
+  private roundStartPlayers = 0
   /** Per-round event log; only serialised in the reveal phase. */
   private roundEvents: RoundEvent[] = []
 
@@ -299,6 +320,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       voteEndsAt: null,
       turnOrder: [],
       currentTurnId: null,
+      departedName: null,
     }
   }
 
@@ -422,7 +444,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   /** Merge private clues into broadcast state and open reveal phase. */
-  private finishClueWritePhase(reason: 'submitted' | 'timeout' = 'submitted') {
+  private finishClueWritePhase(reason: 'submitted' | 'timeout' | 'vote_called' = 'submitted') {
     this.clearClueScheduling()
     if (reason === 'timeout') {
       this.logEvent({ kind: 'timeout', phase: 'clue_write', cycle: this.state.clueCycle })
@@ -442,6 +464,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.revealedClues = revealed
     this.state.clueEndsAt = null
     this.state.currentTurnId = null
+    // A called vote goes straight on to voting; the clues travel with it.
+    if (reason === 'vote_called') return
     this.state.phase = 'clue_reveal'
     this.logEvent({ kind: 'phase', phase: 'clue_reveal', cycle: this.state.clueCycle })
   }
@@ -543,6 +567,16 @@ export class ImposterRoom extends Server<PartyEnv> {
       word: secrets.word,
       imposterWord: secrets.imposterWord,
       players: secrets.players,
+      // The seat this socket really holds; null for refused or not-yet-joined sockets.
+      viewerId: viewerId ?? null,
+    }
+    if (this.state.phase === 'voting') {
+      // Ballots are secret until reveal: who has voted is public, for whom is not.
+      const mine = viewerId ? this.state.votes[viewerId] : undefined
+      base.votes = viewerId && mine !== undefined ? { [viewerId]: mine } : {}
+      for (const p of Object.values(secrets.players)) {
+        if (p.id !== viewerId) p.votedFor = null
+      }
     }
     if (this.state.phase === 'clue_write') {
       const cluesSubmitted: Record<string, boolean> = {}
@@ -609,6 +643,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       skip?: boolean
       accessToken?: string
       partyJwt?: string
+      seatKey?: string
       word?: string
       imposterWord?: string
       packId?: string
@@ -631,6 +666,7 @@ export class ImposterRoom extends Server<PartyEnv> {
               avatar: msg.avatar ?? '',
               accessToken: msg.accessToken,
               partyJwt: msg.partyJwt,
+              seatKey: msg.seatKey,
             },
             sender
           )
@@ -850,6 +886,17 @@ export class ImposterRoom extends Server<PartyEnv> {
         const pl = this.state.players[uid]
         if (!pl || pl.isSpectator) break
         if (this.state.phase !== 'clue_write' && this.state.phase !== 'clue_reveal') break
+        if (this.state.phase === 'clue_write' && !this.privateClues[uid]) {
+          sender.send(JSON.stringify({ type: 'ERROR', code: 'CALL_VOTE_NEEDS_CLUE' }))
+          break
+        }
+        const calls = this.voteCalls.get(uid) ?? 0
+        if (calls >= MAX_VOTE_CALLS_PER_ROUND) {
+          sender.send(JSON.stringify({ type: 'ERROR', code: 'CALL_VOTE_LIMIT' }))
+          break
+        }
+        this.voteCalls.set(uid, calls + 1)
+        if (this.state.phase === 'clue_write') this.finishClueWritePhase('vote_called')
         this.logEvent({ kind: 'call_vote', playerId: uid, cycle: this.state.clueCycle })
         this.startVotingPhase()
         break
@@ -865,13 +912,6 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
   }
 
-  private clearAllDisconnectGrace() {
-    for (const t of this.disconnectGrace.values()) {
-      clearTimeout(t)
-    }
-    this.disconnectGrace.clear()
-  }
-
   private userHasOpenConnection(userId: string): boolean {
     for (const u of this.connToUser.values()) {
       if (u === userId) return true
@@ -881,18 +921,22 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   private finalizePlayerDisconnect(userId: string) {
     if (this.userHasOpenConnection(userId)) return
-    if (!this.state.players[userId]) return
+    const leaving = this.state.players[userId]
+    if (!leaving) return
 
     if (this.state.phase === 'voting') {
       this.cleanupVotesForDepartedUser(userId)
     }
     delete this.privateClues[userId]
     delete this.state.players[userId]
+    this.seatKeys.delete(userId)
+    this.joinRateByUser.delete(userId)
     if (this.state.hostId === userId) {
       const remaining = Object.keys(this.state.players)
       const preferred = remaining.find((id) => !this.state.players[id]!.isSpectator)
       this.state.hostId = preferred ?? remaining[0] ?? ''
     }
+    if (this.recoverAfterDeparture(leaving)) return
     if (this.state.phase === 'voting') {
       this.tryCompleteVotingIfReady()
       return
@@ -907,6 +951,56 @@ export class ImposterRoom extends Server<PartyEnv> {
       }
       this.tryEarlyClueReveal()
     }
+    this.broadcast()
+  }
+
+  /**
+   * A player is gone for good. Returns true when that ended the round:
+   * nobody left to play → clean lobby; last imposter gone, or a real table
+   * fell below three → void reveal with no winner and no stats.
+   */
+  private recoverAfterDeparture(leaving: Player): boolean {
+    const phase = this.state.phase
+    const players = Object.values(this.state.players)
+    if (players.length === 0) {
+      const { stats, round } = this.state
+      this.resetRound()
+      this.nextCustomPair = null
+      this.state = { ...this.defaultState(), stats, round }
+      return true
+    }
+    if (phase === 'lobby') return false
+    const active = players.filter((p) => !p.isSpectator)
+    if (active.length === 0) {
+      this.backToLobby()
+      return true
+    }
+    if (phase === 'reveal' || leaving.isSpectator) return false
+    if (!active.some((p) => p.isImposter)) {
+      this.voidRound('imposter_left', leaving.name)
+      return true
+    }
+    if (
+      this.roundStartPlayers >= RECOMMENDED_MIN_PLAYERS &&
+      active.length < RECOMMENDED_MIN_PLAYERS
+    ) {
+      this.voidRound('too_few_players', leaving.name)
+      return true
+    }
+    return false
+  }
+
+  private voidRound(reason: 'imposter_left' | 'too_few_players', departedName: string) {
+    this.clearClueScheduling()
+    this.clearVoteScheduling()
+    this.state.clueEndsAt = null
+    this.state.voteEndsAt = null
+    this.state.currentTurnId = null
+    this.state.winner = null
+    this.state.revealReason = reason
+    this.state.departedName = departedName
+    this.state.phase = 'reveal'
+    this.logEvent({ kind: 'reveal', voided: true })
     this.broadcast()
   }
 
@@ -928,6 +1022,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       avatar: string
       accessToken?: string
       partyJwt?: string
+      seatKey?: string
     },
     sender: Connection
   ) {
@@ -941,6 +1036,13 @@ export class ImposterRoom extends Server<PartyEnv> {
       return
     }
 
+    const boundTo = this.connToUser.get(sender.id)
+    if (boundTo && boundTo !== userId) {
+      sender.send(JSON.stringify({ type: 'ERROR', code: 'ALREADY_JOINED' }))
+      return
+    }
+
+    let identityVerified = false
     if (joinJwtRequired(this.env)) {
       const secret = joinJwtSecret(this.env)
       if (!secret) {
@@ -957,6 +1059,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_PARTY_JWT_INVALID' }))
         return
       }
+      identityVerified = true
     } else if (joinVerifyEnabled(this.env)) {
       const token = msg.accessToken
       if (!token) {
@@ -968,7 +1071,19 @@ export class ImposterRoom extends Server<PartyEnv> {
         sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_VERIFY_FAILED' }))
         return
       }
+      identityVerified = true
     }
+
+    const seatKey =
+      typeof msg.seatKey === 'string' && SEAT_KEY_RE.test(msg.seatKey) ? msg.seatKey : null
+    if (this.state.players[userId] && !identityVerified) {
+      // A seat taken without a key cannot be reclaimed until its grace ends.
+      if (!seatKey || this.seatKeys.get(userId) !== seatKey) {
+        sender.send(JSON.stringify({ type: 'ERROR', code: 'SEAT_TAKEN' }))
+        return
+      }
+    }
+    if (seatKey) this.seatKeys.set(userId, seatKey)
 
     const existing = this.state.players[userId]
     const phase = this.state.phase
@@ -987,9 +1102,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           eliminated: false,
           isSpectator: false,
         }
-        if (Object.keys(this.state.players).length === 1) {
-          this.state.hostId = userId
-        }
+        if (!this.state.players[this.state.hostId]) this.state.hostId = userId
       } else {
         existing.name = name
         existing.avatar = avatar
@@ -1093,6 +1206,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.revealedClues = {}
     this.state.suspicion = {}
     this.state.clueCycle = 1
+    this.state.departedName = null
+    this.voteCalls.clear()
+    this.roundStartPlayers = ids.length
     this.roundEvents = []
     this.enterClueWrite()
     this.broadcast()
@@ -1178,8 +1294,12 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.startGame()
   }
 
-  backToLobby() {
+  /** Clear everything belonging to the current round and stop its timers. */
+  private resetRound() {
     this.roundEvents = []
+    this.voteCalls.clear()
+    this.roundStartPlayers = 0
+    this.state.departedName = null
     this.clearVoteScheduling()
     this.state.voteEndsAt = null
     this.clearClueScheduling()
@@ -1203,19 +1323,19 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.turnOrder = []
     this.state.currentTurnId = null
     this.state.phase = 'lobby'
+  }
+
+  backToLobby() {
+    this.resetRound()
     this.broadcast()
   }
 
   endGame() {
-    this.roundEvents = []
-    this.clearVoteScheduling()
-    this.clearClueScheduling()
-    this.clearAllDisconnectGrace()
+    // Players stay seated: clients only send JOIN when a socket opens.
+    this.resetRound()
     this.nextCustomPair = null
-    this.privateClues = {}
-    const { stats } = this.state
-    this.state = this.defaultState()
-    this.state.stats = stats
+    this.state.hasCustomNextRound = false
+    this.state.round = 1
     void this.persistMeta()
     this.broadcast()
   }

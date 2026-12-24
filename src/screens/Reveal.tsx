@@ -58,6 +58,7 @@ function timelineLabel(
     case 'skip_return':
       return t('reveal.timelineSkipReturn')
     case 'reveal':
+      if (event.voided) return t('reveal.timelineRevealVoid')
       return event.winner === 'crew'
         ? t('reveal.timelineRevealCrew')
         : t('reveal.timelineRevealImposter')
@@ -71,7 +72,8 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
   const imposter = Object.values(gameState.players).find((p) => p.isImposter)
 
   useEffect(() => {
-    if (!me || me.isSpectator) return
+    // Abandoned rounds have no winner and do not count.
+    if (!me || me.isSpectator || gameState.winner === null) return
     const activePlayers = Object.values(gameState.players).filter((p) => !p.isSpectator)
     const playerCount = activePlayers.length
     const imposterPlayer = activePlayers.find((p) => p.isImposter)
@@ -125,7 +127,11 @@ export default function Reveal({ gameState, isHost, send, auth, partyRoomId }: R
         ? gameState.revealReason === 'wrong_accusation'
           ? t('reveal.wrongAccusation')
           : t('reveal.imposterWins')
-        : t('reveal.noVotes')
+        : gameState.revealReason === 'imposter_left'
+          ? t('reveal.imposterLeft', { name: gameState.departedName ?? '' })
+          : gameState.revealReason === 'too_few_players'
+            ? t('reveal.tooFewPlayers', { name: gameState.departedName ?? '' })
+            : t('reveal.noVotes')
 
   return (
     <GameScreen>
