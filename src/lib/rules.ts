@@ -23,6 +23,24 @@ const EXTRAS = [
   'rotateHostEachRound',
 ] as const
 
+/** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
+export const RULE_SWITCHES = [
+  'finalGuess',
+  'defence',
+  'categoryOnly',
+  'clueMutators',
+  'twoImposters',
+  'wagers',
+  'wheel',
+  'chaosRounds',
+  'roleDetective',
+  'roleJester',
+  'roleDecoy',
+  'strictTurnOrder',
+  'newWordPairEachClueCycle',
+  'rotateHostEachRound',
+] as const
+
 export type RuleLine = { key: string; values?: Record<string, number> }
 
 /** The rules in play, in the order a round meets them, as i18n keys and numbers. */

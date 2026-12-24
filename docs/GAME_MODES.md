@@ -82,6 +82,13 @@ The host's browser remembers the last rules it used and applies them when it ope
 - Anyone playing can go to the vote early.
 - Six ready-made lines work without voice. Each player can send six per discussion.
 
+## Pausing and extra time
+
+- The host can pause any phase with a clock. Clues, votes and guesses wait, the time left stays as it was, and everyone sees that the table is paused.
+- Pauses add up to at most five minutes a round; then the clock restarts by itself. It also restarts if the host's connection drops, because nobody else could.
+- The host can add 30 seconds once per clue, talk and vote phase. In turn order it goes to whoever is writing. The defence and the final guess stay short.
+- Players who drop keep their seat for 45 seconds. During a pause they keep it, and the 45 seconds start again afterwards.
+
 ## Voting
 
 - You can change or take back a vote until everyone has voted. The last vote in closes the round at once.

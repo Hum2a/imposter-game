@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Clock } from 'lucide-react'
 
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useNow } from '../hooks/useSecondsLeft'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
 import type { ClientMessage, Player } from '../types/game'
@@ -20,14 +21,10 @@ type FinalGuessProps = AuthUserProps & {
 /** The caught imposter gets one guess at the crew word; everyone else sweats. */
 export default function FinalGuess({ gameState, me, send }: FinalGuessProps) {
   const { t } = useTranslation()
-  const [now, setNow] = useState(() => Date.now())
+  const now = useNow(gameState.pausedAt)
   const [draft, setDraft] = useState('')
   const [sent, setSent] = useState(false)
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500)
-    return () => window.clearInterval(id)
-  }, [])
 
   const guessing = me.id === gameState.accusedId
   const accused = gameState.players[gameState.accusedId ?? '']

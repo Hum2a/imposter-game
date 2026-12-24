@@ -1,8 +1,10 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, CircleDot, Clock } from 'lucide-react'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { ConnectionBadge } from '../components/Connection'
+import { useNow } from '../hooks/useSecondsLeft'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Badge } from '@/components/ui/badge'
@@ -46,7 +48,7 @@ function VoteMark() {
 export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const { t } = useTranslation()
   const { play } = useSfx()
-  const [now, setNow] = useState(() => Date.now())
+  const now = useNow(gameState.pausedAt)
   const myVote: Selection | null = !me.hasVoted
     ? null
     : me.votedFor === VOTE_SKIP_VALUE
@@ -61,10 +63,6 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const balance = gameState.scores?.[me.id] ?? 0
   const maxWager = gameState.gameSettings.wagers ? Math.min(3, balance) : 0
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500)
-    return () => window.clearInterval(id)
-  }, [])
   const isSpectator = me.isSpectator === true
   const votingPlayers = players.filter((p) => !p.isSpectator)
   const votedCount = votingPlayers.filter((p) => p.hasVoted).length
@@ -119,6 +117,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                   <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
                   <span className="font-medium text-foreground">{p.name}</span>
                   <span>— {voteLine(p)}</span>
+                <ConnectionBadge player={p} pausedAt={gameState.pausedAt} />
                 </li>
               ))}
             </ul>
@@ -301,6 +300,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                 )}
                 <span className="font-medium text-foreground">{p.name}</span>
                 <span>— {voteLine(p)}</span>
+                <ConnectionBadge player={p} pausedAt={gameState.pausedAt} />
               </li>
             ))}
           </ul>

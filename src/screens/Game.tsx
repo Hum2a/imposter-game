@@ -21,6 +21,7 @@ import { categoryLabel } from '@/lib/category-label'
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { WheelRule } from '../components/WheelRule'
 import { clueWarning, draftSlot, readClueDraft, saveClueDraft } from '@/lib/clue-draft'
+import { useNow } from '@/hooks/useSecondsLeft'
 import { sanitizeClueDraft } from '@/lib/clue-input'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
@@ -44,7 +45,7 @@ export default function Game({
   onDismissPartyError,
 }: GameProps) {
   const { t } = useTranslation()
-  const [now, setNow] = useState(() => Date.now())
+  const now = useNow(gameState.pausedAt)
   const slot = draftSlot(partyRoomId, gameState)
   const [draft, setDraft] = useState(() => readClueDraft(slot))
   /** Why the last keystroke did not all make it in. */
@@ -55,10 +56,6 @@ export default function Game({
   )
   const [endGameModalOpen, setEndGameModalOpen] = useState(false)
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500)
-    return () => window.clearInterval(id)
-  }, [])
 
   useEffect(() => {
     const onVis = () => setTabHidden(document.visibilityState === 'hidden')

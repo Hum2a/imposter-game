@@ -29,6 +29,8 @@ import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
 import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
+import { ConnectionBadge } from '../components/Connection'
+import { RULE_SWITCHES } from '../lib/rules'
 import { ReadyCheck } from '../components/ReadyCheck'
 import { TutorialRound } from '../components/TutorialRound'
 import { PairCheck } from '../components/PairCheck'
@@ -42,26 +44,8 @@ import { Standings } from '../components/Standings'
 import { DISCUSSION_SECONDS, MATCH_TARGETS, WORD_LEVELS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
 import { loadHostRules, saveHostRules } from '../lib/host-rules'
 
-/** On/off rules, in lobby order. Each needs `lobby.<key>Label`, `Help` and `GuestHint`. */
 /** Must match `MAX_BOTS` in server/src/bots.ts. */
 const MAX_BOTS = 5
-
-const RULE_SWITCHES = [
-  'finalGuess',
-  'defence',
-  'categoryOnly',
-  'clueMutators',
-  'twoImposters',
-  'wagers',
-  'wheel',
-  'chaosRounds',
-  'roleDetective',
-  'roleJester',
-  'roleDecoy',
-  'strictTurnOrder',
-  'newWordPairEachClueCycle',
-  'rotateHostEachRound',
-] as const
 
 type LobbyProps = {
   gameState: GameState
@@ -328,6 +312,17 @@ export default function Lobby({
                     </Button>
                   </div>
                   <InviteQr url={inviteUrl} code={webShareCode} />
+                  {isHost ? (
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 accent-primary"
+                        checked={gameState.invitePreview !== false}
+                        onChange={(e) => send({ type: 'SET_INVITE_PREVIEW', on: e.target.checked })}
+                      />
+                      {t('join.previewSetting')}
+                    </label>
+                  ) : null}
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground font-mono break-all">
@@ -490,6 +485,7 @@ export default function Lobby({
                     <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={40} />
                     <span className="font-medium text-foreground">{p.name}</span>
                     <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                      <ConnectionBadge player={p} />
                       {p.isSpectator ? (
                         <Badge variant="outline" className="shrink-0">
                           {t('lobby.spectator')}

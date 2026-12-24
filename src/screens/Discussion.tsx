@@ -20,7 +20,7 @@ const MAX_PHRASES = 6
 /** Timed talk before a vote. Taking turns is a guide, not a lock, so nobody is ever muted. */
 export default function Discussion({ gameState, me, send }: DiscussionProps) {
   const { t } = useTranslation()
-  const now = useNow()
+  const now = useNow(gameState.pausedAt)
   const order = (gameState.speakingOrder ?? []).flatMap((id) => gameState.players[id] ?? [])
   const phrases = gameState.phrases ?? []
   const others = order.filter((p) => p.id !== me.id)

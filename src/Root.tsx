@@ -8,6 +8,7 @@ import { PrivacyPage } from './legal/PrivacyPage'
 import { TermsPage } from './legal/TermsPage'
 import { AboutPage } from './screens/site/AboutPage'
 import { HowToPlayPage } from './screens/site/HowToPlayPage'
+import { InvitePage } from './screens/site/InvitePage'
 import { LandingPage } from './screens/site/LandingPage'
 import { NotFoundPage } from './screens/site/NotFoundPage'
 
@@ -32,6 +33,9 @@ export function Root() {
   switch (route) {
     case 'play':
       page = <App />
+      break
+    case 'invite':
+      page = <InvitePage />
       break
     case 'landing':
       page = <LandingPage />

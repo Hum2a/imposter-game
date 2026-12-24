@@ -12,8 +12,9 @@ import TrueFocus from '@/components/TrueFocus'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
 import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
+import { RecentTables } from '@/components/RecentTables'
 import { InviteQr } from '@/components/InviteQr'
-import { buildWebInviteUrl } from '@/lib/party-room'
+import { buildWebInviteUrl, playPath } from '@/lib/party-room'
 import { peekStoredWebLobbyCode } from '@/lib/web-session'
 
 export function LandingPage() {
@@ -75,7 +76,7 @@ export function LandingPage() {
             {t('tutorial.open')}
           </a>
           {resume ? (
-            <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={`/?room=${resume}`}>
+            <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={playPath(resume)}>
               {t('site.landingResume', { code: resume })}
             </a>
           ) : null}
@@ -88,6 +89,7 @@ export function LandingPage() {
             onOpenChange={setQrOpen}
           />
         ) : null}
+        <RecentTables className="mt-6 max-w-md" />
         <p className="mt-8 flex items-baseline gap-2 text-sm text-muted-foreground">
           <CountUp to={3} duration={1.2} className="text-3xl font-semibold text-foreground" />
           <span>{t('site.playerSweetSpot')}</span>

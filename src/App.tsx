@@ -19,6 +19,9 @@ import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
+import { ConnectionNotices } from './components/Connection'
+import { TableClock } from './components/TableClock'
+import { useRememberRoom } from './hooks/useRememberRoom'
 import { PhaseHint } from './components/PhaseHint'
 import { RulesDrawer } from './components/RulesDrawer'
 import { SpectatorPick } from './components/SpectatorPick'
@@ -104,6 +107,8 @@ export default function App() {
     useParty(partyRoomId ?? undefined, auth?.user.id)
 
   useGameAnalytics(gameState, auth?.user.id)
+
+  useRememberRoom(partyRoomId, gameState, auth?.user.id)
 
   useRecordLobbyJoin({
     partyRoomId: partyRoomId ?? undefined,
@@ -518,8 +523,13 @@ export default function App() {
     <PhaseScreenTransition phase={gameState.phase}>
       {(p) => (
         <>
+          <TableClock gameState={gameState} isHost={isHost} send={send} />
+          <ConnectionNotices gameState={gameState} myId={me.id} />
           {me.isSpectator ? null : <PhaseHint key={p} phase={p} />}
-          {phaseBody(p)}
+          {/* Nothing counts while paused, so nothing can be pressed. */}
+          <div className={gameState.pausedAt ? 'opacity-50' : 'contents'} inert={gameState.pausedAt != null}>
+            {phaseBody(p)}
+          </div>
           {me.isSpectator && p === gameState.phase ? (
             <SpectatorPick gameState={gameState} send={send} />
           ) : null}
