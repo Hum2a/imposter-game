@@ -203,7 +203,11 @@
     "imposterLeft": "{{name}} was the imposter and fled the table. Nobody wins",
     "tooFewPlayers": "{{name}} left and the table is too small. Nobody wins",
     "timelineRevealVoid": "Round abandoned, nobody wins",
-    "imposterCardTitleMany": "The imposters"
+    "imposterCardTitleMany": "The imposters",
+    "imposterStole": "Caught, then stole the win",
+    "finalGuessMade": "{{name}} guessed “{{guess}}”",
+    "finalGuessTimeout": "{{name}} ran out of time to guess",
+    "timelinePhaseFinalGuess": "Final guess"
   },
   "lobby": {
     "badge": "Lobby",
@@ -321,7 +325,11 @@
     "twoImpostersLabel": "Two imposters",
     "twoImpostersHelp": "With seven or more players, two imposters share a decoy word but don’t know about each other. Catch either one to win.",
     "twoImpostersTooSmall": "You have {{count}} now, so you’d play with one.",
-    "twoImpostersGuestHint": "Two imposters are on for tables of seven or more. Catch either one to win."
+    "twoImpostersGuestHint": "Two imposters are on for tables of seven or more. Catch either one to win.",
+    "finalGuessLabel": "Final guess",
+    "finalGuessHelp": "A caught imposter gets 20 seconds and one guess at the crew word. Get it right and they steal the win.",
+    "finalGuessGuestHint": "Final guess is on. A caught imposter can still steal the win by naming the crew word.",
+    "steals": "Stolen: {{count}}"
   },
   "profile": {
     "title": "Profile",
@@ -449,7 +457,8 @@
     "historyChecked": "Result",
     "historyCheckedYes": "Confirmed by the game room",
     "historyCheckedNo": "Reported by your browser",
-    "historyVerifiedBadge": "Verified"
+    "historyVerifiedBadge": "Verified",
+    "historyReasonStoleShort": "Win stolen"
   },
   "wordPacks": {
     "classic": "Classic mix",
@@ -545,5 +554,17 @@
     "userNotFound": "That player could not be found. They need a signed-in account.",
     "notFriends": "You can only invite friends to your lobby.",
     "unavailable": "Friends are unavailable right now."
+  },
+  "finalGuess": {
+    "badge": "Final guess",
+    "timeLeft": "Time left",
+    "titleYou": "Busted! One guess to steal it",
+    "descYou": "What was the crew’s word? You only get one go.",
+    "label": "Crew word",
+    "submit": "Lock in guess",
+    "sent": "Guess sent. Fingers crossed.",
+    "titleOther": "{{name}} was an imposter!",
+    "descOther": "They get one guess at the crew word. No hints, no gasps.",
+    "yourWord": "The crew word is {{word}}"
   }
 }

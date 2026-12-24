@@ -15,7 +15,7 @@ export function PhaseSfxListener({ phase }: { phase: Phase }) {
       if (phase === 'clue_write' && was === 'lobby') play('round')
       if (phase === 'clue_write' && was === 'voting') play('round')
       if (phase === 'clue_write' && was === 'reveal') play('round')
-      if (phase === 'reveal' && was === 'voting') play('reveal')
+      if (phase === 'reveal' && (was === 'voting' || was === 'final_guess')) play('reveal')
     }
     prev.current = phase
   }, [phase, play])

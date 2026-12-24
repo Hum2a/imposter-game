@@ -37,13 +37,16 @@ function checkRoom(room: Room) {
   if (players.length > 0) assert.ok(s.players[s.hostId], 'host is at the table')
   else assert.equal(s.phase, 'lobby', 'an empty room is a lobby')
   if (s.phase !== 'lobby') assert.ok(active.length > 0, 'a round has players')
-  if (['clue_write', 'clue_reveal', 'voting'].includes(s.phase)) {
+  if (['clue_write', 'clue_reveal', 'voting', 'final_guess'].includes(s.phase)) {
     const imposters = active.filter((p) => p.isImposter).length
     assert.ok(imposters >= 1 && imposters <= s.imposterCount, 'imposters match the deal')
   }
   assert.equal(s.clueEndsAt !== null, s.phase === 'clue_write', 'clue deadline matches phase')
   assert.equal(s.voteEndsAt !== null, s.phase === 'voting', 'vote deadline matches phase')
+  assert.equal(s.guessEndsAt !== null, s.phase === 'final_guess', 'guess deadline matches phase')
+  if (s.phase === 'final_guess') assert.ok(s.players[s.accusedId]?.isImposter, 'an imposter guesses')
   assert.equal(s.stats.crewWins + s.stats.imposterWins, s.stats.roundsCompleted)
+  assert.ok(s.stats.steals <= s.stats.imposterWins)
 }
 
 function checkView(room: Room, conn: FakeConnection, from: number) {
@@ -97,6 +100,10 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
               clue_write: [{ type: 'SUBMIT_CLUE', text: 'thing' }],
               clue_reveal: [{ type: 'CALL_VOTE' }, { type: 'CONTINUE_CLUE_REVEAL' }],
               voting: [vote, vote, vote, { type: 'CAST_VOTE', skip: true }],
+              final_guess: [
+                { type: 'SUBMIT_GUESS', text: 'nope' },
+                { type: 'SUBMIT_GUESS', text: room.state.word.toUpperCase() },
+              ],
               reveal: [{ type: 'NEXT_ROUND' }],
             }[room.state.phase as string]!
           )
@@ -113,12 +120,14 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
             { type: 'START_GAME' },
             { type: 'NEXT_ROUND' },
             { type: 'BUMP_SUSPICION', targetId: pick(IDS) },
+            { type: 'SUBMIT_GUESS', text: 'nope' },
             ...(random() < 0.15 ? [{ type: 'END_GAME' }, { type: 'BACK_TO_LOBBY' }] : []),
             {
               type: 'SET_GAME_SETTINGS',
               strictTurnOrder: random() < 0.5,
               rotateHostEachRound: random() < 0.5,
               twoImposters: random() < 0.8,
+              finalGuess: random() < 0.7,
               maxClueRounds: pick([1, 2, 5]),
             },
           ])
@@ -161,7 +170,9 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'clue_write',
       'clue_reveal',
       'voting',
+      'final_guess',
       'reveal:caught_imposter',
+      'reveal:imposter_stole',
       'reveal:wrong_accusation',
       'reveal:imposter_left',
       'reveal:too_few_players',

@@ -9,6 +9,8 @@ import {
   nextRotatedHostId,
   normalizeWordPair,
   imposterCountFor,
+  isCorrectGuess,
+  WORD_MAX_LEN,
   pickImposters,
   RECOMMENDED_MIN_PLAYERS,
   redactSecretsForViewer,
@@ -18,11 +20,16 @@ import {
   type NextRoundWords,
 } from './game-rules'
 
-type Phase = 'lobby' | 'clue_write' | 'clue_reveal' | 'voting' | 'reveal'
+type Phase = 'lobby' | 'clue_write' | 'clue_reveal' | 'voting' | 'final_guess' | 'reveal'
+
+/** How long a caught imposter has to name the crew word. */
+const FINAL_GUESS_SECONDS = 20
 
 interface RoomStats {
   roundsCompleted: number
   crewWins: number
+  /** Wins a caught imposter stole with the final guess. Also counted in imposterWins. */
+  steals: number
   imposterWins: number
 }
 
@@ -36,11 +43,14 @@ interface GameSettings {
   strictTurnOrder: boolean
   /** Two imposters when the table is big enough. Default off. */
   twoImposters: boolean
+  /** A caught imposter gets one timed guess at the crew word. Default on. */
+  finalGuess: boolean
 }
 
 type RevealReason =
   | 'wrong_accusation'
   | 'caught_imposter'
+  | 'imposter_stole'
   /** Void rounds: no winner and no stats. */
   | 'imposter_left'
   | 'too_few_players'
@@ -53,7 +63,7 @@ type RevealReason =
  */
 export interface RoundEvent {
   seq: number
-  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'reveal'
+  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'final_guess' | 'reveal'
   phase?: Phase
   playerId?: string
   targetId?: string
@@ -117,6 +127,11 @@ interface GameState {
   departedName: string | null
   /** Imposters dealt this round. Public: the table knows how many to look for. */
   imposterCount: number
+  /** Who was voted out and is guessing. Public from final_guess on. */
+  accusedId: string | null
+  guessEndsAt: number | null
+  /** The guess made this round; null text means time ran out. */
+  finalGuess: { name: string; text: string | null } | null
 }
 
 const STORAGE_STATS = 'imposter:stats:v1'
@@ -147,7 +162,7 @@ const RESTORE_MIN_REMAINING_MS = 20_000
 const SEAT_KEY_RE = /^[A-Za-z0-9_-]{16,128}$/
 
 function defaultStats(): RoomStats {
-  return { roundsCompleted: 0, crewWins: 0, imposterWins: 0 }
+  return { roundsCompleted: 0, crewWins: 0, imposterWins: 0, steals: 0 }
 }
 
 function defaultGameSettings(): GameSettings {
@@ -159,6 +174,7 @@ function defaultGameSettings(): GameSettings {
     rotateHostEachRound: false,
     strictTurnOrder: false,
     twoImposters: false,
+    finalGuess: true,
   }
 }
 
@@ -261,6 +277,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private clueTimer: ReturnType<typeof setTimeout> | null = null
   private clueResync: ReturnType<typeof setInterval> | null = null
   private voteEndTimer: ReturnType<typeof setTimeout> | null = null
+  private guessTimer: ReturnType<typeof setTimeout> | null = null
   private nextCustomPair: NextRoundWords | null = null
   private readonly disconnectGrace = new Map<string, ReturnType<typeof setTimeout>>()
   /** Server-only during clue_write; copied to `revealedClues` on reveal. */
@@ -344,7 +361,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     const lastActive = Math.max(
       snap.savedAt,
       snap.state.clueEndsAt ?? 0,
-      snap.state.voteEndsAt ?? 0
+      snap.state.voteEndsAt ?? 0,
+      snap.state.guessEndsAt ?? 0
     )
     if (!(now - lastActive <= SNAPSHOT_MAX_AGE_MS)) return
 
@@ -373,6 +391,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     } else if (this.state.phase === 'voting') {
       this.state.voteEndsAt = Math.max(this.state.voteEndsAt ?? 0, atLeast)
       this.scheduleVoteEnd()
+    } else if (this.state.phase === 'final_guess') {
+      this.state.guessEndsAt = Math.max(this.state.guessEndsAt ?? 0, atLeast)
+      this.scheduleGuessEnd()
     }
   }
 
@@ -431,6 +452,9 @@ export class ImposterRoom extends Server<PartyEnv> {
       currentTurnId: null,
       departedName: null,
       imposterCount: 1,
+      accusedId: null,
+      guessEndsAt: null,
+      finalGuess: null,
     }
   }
 
@@ -684,7 +708,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       // Tells the client to wait for its receipt instead of saving an unverified row.
       base.signedResults = roundResultSecret(this.env) !== null
     }
-    if (this.state.phase === 'voting') {
+    if (this.state.phase === 'voting' || this.state.phase === 'final_guess') {
       // Ballots are secret until reveal: who has voted is public, for whom is not.
       const mine = viewerId ? this.state.votes[viewerId] : undefined
       base.votes = viewerId && mine !== undefined ? { [viewerId]: mine } : {}
@@ -808,6 +832,9 @@ export class ImposterRoom extends Server<PartyEnv> {
         }
         break
       }
+      case 'SUBMIT_GUESS':
+        if (typeof msg.text === 'string') this.handleGuess(this.userForConn(sender), msg.text)
+        break
       case 'NEXT_ROUND':
         if (this.userForConn(sender) === this.state.hostId) await this.nextRound()
         break
@@ -883,6 +910,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           rotateHostEachRound?: boolean
           strictTurnOrder?: boolean
           twoImposters?: boolean
+          finalGuess?: boolean
         }
         if (this.userForConn(sender) === this.state.hostId && this.state.phase === 'lobby') {
           if (typeof settings.writeSeconds === 'number' && Number.isFinite(settings.writeSeconds)) {
@@ -917,6 +945,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           }
           if (typeof settings.twoImposters === 'boolean') {
             this.state.gameSettings.twoImposters = settings.twoImposters
+          }
+          if (typeof settings.finalGuess === 'boolean') {
+            this.state.gameSettings.finalGuess = settings.finalGuess
           }
           this.broadcast()
         }
@@ -1095,6 +1126,12 @@ export class ImposterRoom extends Server<PartyEnv> {
       return true
     }
     if (phase === 'reveal' || leaving.isSpectator) return false
+    if (phase === 'final_guess') {
+      // The vote already settled who was caught; walking out cannot undo it.
+      if (leaving.id !== this.state.accusedId) return false
+      this.finishRound('crew', 'caught_imposter')
+      return true
+    }
     if (!active.some((p) => p.isImposter)) {
       this.voidRound('imposter_left', leaving.name)
       return true
@@ -1293,6 +1330,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.clearVoteScheduling()
     this.state.voteEndsAt = null
     this.clearClueScheduling()
+    this.clearGuess()
 
     this.state.imposterCount = imposterCountFor(ids.length, this.state.gameSettings.twoImposters)
     const imposters = pickImposters(ids, this.state.imposterCount)
@@ -1385,14 +1423,66 @@ export class ImposterRoom extends Server<PartyEnv> {
       return
     }
 
-    const wasImposter = outcome.wasImposter
-    this.state.winner = wasImposter ? 'crew' : 'imposter'
-    this.state.revealReason = wasImposter ? 'caught_imposter' : 'wrong_accusation'
-    this.state.phase = 'reveal'
-    this.logEvent({ kind: 'reveal', winner: this.state.winner ?? undefined })
+    if (!outcome.wasImposter) this.finishRound('imposter', 'wrong_accusation')
+    else if (this.state.gameSettings.finalGuess) this.enterFinalGuess(outcome.targetId)
+    else this.finishRound('crew', 'caught_imposter')
+  }
 
-    if (this.state.winner === 'crew') this.state.stats.crewWins += 1
-    else if (this.state.winner === 'imposter') this.state.stats.imposterWins += 1
+  private enterFinalGuess(accusedId: string) {
+    this.state.accusedId = accusedId
+    this.state.guessEndsAt = Date.now() + FINAL_GUESS_SECONDS * 1000
+    this.state.phase = 'final_guess'
+    this.logEvent({ kind: 'phase', phase: 'final_guess' })
+    this.scheduleGuessEnd()
+    this.broadcast()
+  }
+
+  private scheduleGuessEnd() {
+    if (this.guessTimer) clearTimeout(this.guessTimer)
+    const ms = Math.max(0, (this.state.guessEndsAt ?? 0) - Date.now())
+    this.guessTimer = setTimeout(() => this.settleGuess(null), ms)
+  }
+
+  private handleGuess(userId: string | undefined, raw: string) {
+    if (this.state.phase !== 'final_guess' || !userId || userId !== this.state.accusedId) return
+    const text = raw.trim().slice(0, WORD_MAX_LEN)
+    if (text) this.settleGuess(text)
+  }
+
+  /** One guess decides it; null means time ran out. */
+  private settleGuess(text: string | null) {
+    if (this.state.phase !== 'final_guess') return
+    const accused = this.state.players[this.state.accusedId ?? '']
+    this.state.finalGuess = { name: accused?.name ?? '', text }
+    this.logEvent({ kind: 'final_guess', playerId: accused?.id, clue: text ?? undefined })
+    if (text !== null && isCorrectGuess(text, this.state.word)) {
+      this.state.stats.steals += 1
+      this.finishRound('imposter', 'imposter_stole')
+    } else this.finishRound('crew', 'caught_imposter')
+  }
+
+  private clearGuess() {
+    if (this.guessTimer) clearTimeout(this.guessTimer)
+    this.guessTimer = null
+    this.state.accusedId = null
+    this.state.guessEndsAt = null
+    this.state.finalGuess = null
+  }
+
+  private finishRound(
+    winner: 'crew' | 'imposter',
+    reason: 'caught_imposter' | 'wrong_accusation' | 'imposter_stole'
+  ) {
+    if (this.guessTimer) clearTimeout(this.guessTimer)
+    this.guessTimer = null
+    this.state.guessEndsAt = null
+    this.state.winner = winner
+    this.state.revealReason = reason
+    this.state.phase = 'reveal'
+    this.logEvent({ kind: 'reveal', winner })
+
+    if (winner === 'crew') this.state.stats.crewWins += 1
+    else this.state.stats.imposterWins += 1
     this.state.stats.roundsCompleted += 1
 
     void this.persistMeta()
@@ -1480,6 +1570,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.receipts.clear()
     this.roundStartPlayers = 0
     this.state.departedName = null
+    this.clearGuess()
     this.clearVoteScheduling()
     this.state.voteEndsAt = null
     this.clearClueScheduling()

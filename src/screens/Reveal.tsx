@@ -38,6 +38,7 @@ function timelineLabel(
         return t('reveal.timelinePhaseClueWrite', { cycle: event.cycle ?? 1 })
       if (event.phase === 'clue_reveal')
         return t('reveal.timelinePhaseClueReveal', { cycle: event.cycle ?? 1 })
+      if (event.phase === 'final_guess') return t('reveal.timelinePhaseFinalGuess')
       return t('reveal.timelinePhaseVoting')
     case 'clue':
       return event.clue
@@ -56,6 +57,10 @@ function timelineLabel(
       return event.phase === 'voting'
         ? t('reveal.timelineTimeoutVote')
         : t('reveal.timelineTimeoutClue')
+    case 'final_guess':
+      return event.clue
+        ? t('reveal.finalGuessMade', { name: nameOf(event.playerId), guess: event.clue })
+        : t('reveal.finalGuessTimeout', { name: nameOf(event.playerId) })
     case 'skip_return':
       return t('reveal.timelineSkipReturn')
     case 'reveal':
@@ -143,7 +148,9 @@ export default function Reveal({
       : gameState.winner === 'imposter'
         ? gameState.revealReason === 'wrong_accusation'
           ? t('reveal.wrongAccusation')
-          : t('reveal.imposterWins')
+          : gameState.revealReason === 'imposter_stole'
+            ? t('reveal.imposterStole')
+            : t('reveal.imposterWins')
         : gameState.revealReason === 'imposter_left'
           ? t('reveal.imposterLeft', { name: gameState.departedName ?? '' })
           : gameState.revealReason === 'too_few_players'
@@ -169,6 +176,16 @@ export default function Reveal({
               {winnerLabel}
             </FuzzyText>
           </CardDescription>
+          {gameState.finalGuess ? (
+            <p className="text-sm text-muted-foreground">
+              {gameState.finalGuess.text
+                ? t('reveal.finalGuessMade', {
+                    name: gameState.finalGuess.name,
+                    guess: gameState.finalGuess.text,
+                  })
+                : t('reveal.finalGuessTimeout', { name: gameState.finalGuess.name })}
+            </p>
+          ) : null}
         </CardHeader>
       </Card>
 

@@ -120,10 +120,13 @@ export async function startWithWords(
   room: Room,
   conns: Map<string, FakeConnection>,
   word = 'apple',
-  imposterWord = 'orange'
+  imposterWord = 'orange',
+  /** Off by default so vote tests end at the vote; final-guess tests turn it on. */
+  finalGuess = false
 ): Promise<{ imposterId: string; crewIds: string[] }> {
   const hostId = room.state.hostId as string
   const host = conns.get(hostId)!
+  await send(room, host, { type: 'SET_GAME_SETTINGS', finalGuess })
   await send(room, host, { type: 'SET_NEXT_WORDS', word, imposterWord })
   await send(room, host, { type: 'START_GAME' })
   const players = Object.values(room.state.players) as { id: string; isImposter: boolean }[]

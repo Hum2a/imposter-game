@@ -30,6 +30,22 @@ export function pickImposters(
   return picked
 }
 
+/** Case, accents, spaces, punctuation and a leading English article do not matter in a guess. */
+function normalizeGuess(raw: string): string {
+  const base = raw
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+  const bare = base.replace(/^(the|an|a)\s+/, '').replace(/[^\p{L}\p{M}\p{N}]/gu, '')
+  return bare || base
+}
+
+export function isCorrectGuess(guess: string, word: string): boolean {
+  const g = normalizeGuess(guess)
+  return g.length > 0 && g === normalizeGuess(word)
+}
+
 const STRICT_CLUE_LETTERS_ONLY = /^[\p{L}]+$/u
 
 export type ClueValidation = { ok: string } | { err: 'INVALID_CLUE' | 'CLUE_STRICT_REJECTED' }

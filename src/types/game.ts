@@ -1,12 +1,14 @@
 /** Server stores this in `votes` and `Player.votedFor` when the player votes to skip. */
 export const VOTE_SKIP_VALUE = '__SKIP__' as const
 
-export type Phase = 'lobby' | 'clue_write' | 'clue_reveal' | 'voting' | 'reveal'
+export type Phase = 'lobby' | 'clue_write' | 'clue_reveal' | 'voting' | 'final_guess' | 'reveal'
 
 export interface RoomStats {
   roundsCompleted: number
   crewWins: number
   imposterWins: number
+  /** Rounds a caught imposter stole; also counted in imposterWins. */
+  steals: number
 }
 
 export interface GameSettings {
@@ -31,6 +33,8 @@ export interface GameSettings {
   strictTurnOrder: boolean
   /** Two imposters when at least TWO_IMPOSTER_MIN_PLAYERS start the round. Default off. */
   twoImposters: boolean
+  /** A caught imposter gets one timed guess at the crew word. Default on. */
+  finalGuess: boolean
 }
 
 /** `imposter_left` and `too_few_players` void the round: no winner, no stats. */
@@ -39,6 +43,7 @@ export type RoundReceipt = { payload: string; signature: string }
 export type RevealReason =
   | 'wrong_accusation'
   | 'caught_imposter'
+  | 'imposter_stole'
   | 'imposter_left'
   | 'too_few_players'
   | null
@@ -59,7 +64,7 @@ export interface Player {
 /** One entry in the reveal-only round timeline (server event log). */
 export interface RoundEvent {
   seq: number
-  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'reveal'
+  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'final_guess' | 'reveal'
   phase?: Phase
   playerId?: string
   targetId?: string
@@ -132,6 +137,11 @@ export interface GameState {
   viewerId?: string | null
   /** Imposters dealt this round (1 or 2). Who they are stays secret until reveal. */
   imposterCount?: number
+  /** The caught imposter who is guessing (final_guess on). */
+  accusedId?: string | null
+  guessEndsAt?: number | null
+  /** This round's guess; null text means time ran out. */
+  finalGuess?: { name: string; text: string | null } | null
   /** Name of the player whose exit voided the round. */
   departedName?: string | null
 }
@@ -151,6 +161,8 @@ export type ClientMessage =
     }
   | { type: 'START_GAME' }
   | { type: 'CAST_VOTE'; skip?: boolean; targetId?: string }
+  /** Caught imposter only, final_guess: one shot at the crew word. */
+  | { type: 'SUBMIT_GUESS'; text: string }
   | { type: 'NEXT_ROUND' }
   | { type: 'BACK_TO_LOBBY' }
   | { type: 'END_GAME' }
@@ -172,6 +184,7 @@ export type ClientMessage =
       rotateHostEachRound?: boolean
       strictTurnOrder?: boolean
       twoImposters?: boolean
+      finalGuess?: boolean
     }
   /** Non-spectator, clue_write — one submission per cycle (overwrite until deadline). */
   | { type: 'SUBMIT_CLUE'; text: string }

@@ -80,7 +80,9 @@ export async function recordPlayerRoundIfNeeded(opts: {
     opts.winner === 'crew' || opts.winner === 'imposter' ? opts.winner : 'none'
   const roomKey = opts.partyRoomId.slice(0, 120)
   const revealReason =
-    opts.revealReason === 'wrong_accusation' || opts.revealReason === 'caught_imposter'
+    opts.revealReason === 'wrong_accusation' ||
+    opts.revealReason === 'caught_imposter' ||
+    opts.revealReason === 'imposter_stole'
       ? opts.revealReason
       : null
 

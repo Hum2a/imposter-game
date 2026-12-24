@@ -87,8 +87,19 @@ test('four browsers play lobby to reveal, rematch and end the game', async ({ br
     await seat.page.getByRole('radio', { name: `Select ${target} to vote for` }).click()
     await seat.page.getByRole('button', { name: /^Confirm vote/ }).click()
   }
+  // The caught imposter gets one guess; the others wait and nobody leaks the word to them.
+  const caught = seats[imposterAt]!.page
+  const guess = caught.getByRole('textbox', { name: 'Crew word' })
+  await expect(guess).toBeVisible()
+  await expect(caught.getByText(crewWord, { exact: true })).toHaveCount(0)
+  for (const seat of seats.filter((_, i) => i !== imposterAt)) {
+    await expect(seat.page.getByText(`${imposterName} was an imposter!`)).toBeVisible()
+  }
+  await guess.fill('nope')
+  await caught.getByRole('button', { name: 'Lock in guess' }).click()
   await everyone(seats, async (page) => {
     await expect(page.getByText('Reveal — crew wins')).toBeVisible()
+    await expect(page.getByText(`${imposterName} guessed “nope”`).first()).toBeVisible()
     await expect(page.getByText(crewWord, { exact: true }).first()).toBeVisible()
     await expect(page.getByText(imposterWord, { exact: true }).first()).toBeVisible()
   })

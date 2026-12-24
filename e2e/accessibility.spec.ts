@@ -79,7 +79,7 @@ for (const theme of ['light', 'dark'] as const) {
         party: 'main',
         room: roomId,
       })
-      const guestStates: { phase?: string; players?: Record<string, unknown> }[] = []
+      const guestStates: { phase?: string; players?: Record<string, { isImposter?: boolean }> }[] = []
       guest.addEventListener('message', (event) => {
         try {
           guestStates.push(JSON.parse(String(event.data)))
@@ -141,10 +141,20 @@ for (const theme of ['light', 'dark'] as const) {
         await waitGuestPhase('voting')
         await expectNoSeriousViolations(page, `voting (${theme})`)
 
-        // 1-1 tie still reveals, whichever side the imposter is on.
-        guestSend({ type: 'CAST_VOTE', targetId: 'mock-user' })
-        await page.getByRole('radio', { name: /Guest/i }).click()
-        await page.getByRole('button', { name: /Confirm vote/i }).click()
+        // The imposter skips and the crew accuses, so the imposter is always caught.
+        const guestIsImposter = guestStates.at(-1)?.players?.['axe-guest']?.isImposter === true
+        guestSend(
+          guestIsImposter
+            ? { type: 'CAST_VOTE', skip: true }
+            : { type: 'CAST_VOTE', targetId: 'mock-user' }
+        )
+        await page.getByRole('radio', { name: guestIsImposter ? /Guest/i : /Vote to skip/i }).click()
+        await page.getByRole('button', { name: /^Confirm/i }).click()
+        await waitGuestPhase('final_guess')
+        await expect(page.getByText('Final guess', { exact: true })).toBeVisible()
+        await expectNoSeriousViolations(page, `final_guess (${theme})`)
+        // The scan may outlast the 20s guess timer; either way the crew wins.
+        if (guestIsImposter) guestSend({ type: 'SUBMIT_GUESS', text: 'nope' })
         await waitGuestPhase('reveal')
         await expect(page.getByText(/How the round unfolded/i)).toBeVisible({
           timeout: 30_000,

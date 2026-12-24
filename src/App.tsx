@@ -25,6 +25,7 @@ import Lobby from './screens/Lobby'
 import Game from './screens/Game'
 import ClueReveal from './screens/ClueReveal'
 import Voting from './screens/Voting'
+import FinalGuess from './screens/FinalGuess'
 import Reveal from './screens/Reveal'
 import type { Phase } from './types/game'
 
@@ -424,6 +425,8 @@ export default function App() {
         )
       case 'voting':
         return <Voting key={gameState.voteSession} {...props} />
+      case 'final_guess':
+        return <FinalGuess {...props} />
       case 'reveal':
         return <Reveal {...props} partyRoomId={partyRoomId ?? ''} roundReceipt={roundReceipt} />
       default:

@@ -390,6 +390,9 @@ export default function Lobby({
             <Badge variant="outline">
               {t('lobby.imposterWins', { count: gameState.stats.imposterWins })}
             </Badge>
+            {gameState.stats.steals > 0 ? (
+              <Badge variant="outline">{t('lobby.steals', { count: gameState.stats.steals })}</Badge>
+            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -454,6 +457,9 @@ export default function Lobby({
               ) : null}
               {gameState.gameSettings.twoImposters ? (
                 <p className="text-xs">{t('lobby.twoImpostersGuestHint')}</p>
+              ) : null}
+              {gameState.gameSettings.finalGuess ? (
+                <p className="text-xs">{t('lobby.finalGuessGuestHint')}</p>
               ) : null}
             </div>
           ) : null}
@@ -773,6 +779,37 @@ export default function Lobby({
                     send({ type: 'SET_GAME_SETTINGS', strictTurnOrder: next })
                   }}
                   aria-describedby="lobby-setting-turn-order-desc"
+                  className="mt-0.5"
+                />
+              </div>
+              <div
+                className={cn(
+                  'flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors',
+                  'hover:border-primary/25 hover:bg-muted/20'
+                )}
+              >
+                <div className="min-w-0 flex-1 space-y-1 pr-1">
+                  <Label
+                    htmlFor="lobby-setting-final-guess"
+                    className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
+                  >
+                    {t('lobby.finalGuessLabel')}
+                  </Label>
+                  <p
+                    id="lobby-setting-final-guess-desc"
+                    className="text-xs leading-relaxed text-muted-foreground"
+                  >
+                    {t('lobby.finalGuessHelp')}
+                  </p>
+                </div>
+                <Switch
+                  id="lobby-setting-final-guess"
+                  checked={gameState.gameSettings.finalGuess}
+                  onCheckedChange={(next) => {
+                    onDismissPartyError?.()
+                    send({ type: 'SET_GAME_SETTINGS', finalGuess: next })
+                  }}
+                  aria-describedby="lobby-setting-final-guess-desc"
                   className="mt-0.5"
                 />
               </div>
