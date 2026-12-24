@@ -23,6 +23,9 @@ const defaultGameSettings = (): GameSettings => ({
   finalGuess: true,
   categoryOnly: false,
   chaosRounds: false,
+  roleDetective: false,
+  roleJester: false,
+  roleDecoy: false,
 })
 
 function mergeGameSettings(raw: unknown): GameSettings {
@@ -54,6 +57,9 @@ function mergeGameSettings(raw: unknown): GameSettings {
     finalGuess: typeof fg === 'boolean' ? fg : d.finalGuess,
     categoryOnly: typeof co === 'boolean' ? co : d.categoryOnly,
     chaosRounds: typeof cr === 'boolean' ? cr : d.chaosRounds,
+    roleDetective: g.roleDetective === true,
+    roleJester: g.roleJester === true,
+    roleDecoy: g.roleDecoy === true,
   }
 }
 
@@ -138,6 +144,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
           rr === 'caught_imposter' ||
           rr === 'imposter_stole' ||
           rr === 'twist' ||
+          rr === 'jester_won' ||
           rr === 'imposter_left' ||
           rr === 'too_few_players'
             ? rr

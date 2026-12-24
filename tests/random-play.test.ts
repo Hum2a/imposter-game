@@ -59,12 +59,15 @@ function checkView(room: Room, conn: FakeConnection, from: number) {
     if (v.phase === 'lobby') continue
     assert.equal(v.twist, null, 'the twist leaked')
     const me = v.viewerId ? v.players[v.viewerId] : undefined
+    if (me?.role !== 'detective') assert.equal(v.innocentId, null, 'the tip leaked')
     const role = !me || me.isSpectator ? 'none' : me.isImposter ? 'imposter' : 'crew'
     if (role !== 'imposter') assert.equal(v.category, null, `${role} saw the category`)
     if (role !== 'crew') assert.ok(!raw.includes(CREW), `${role} saw the crew word`)
     if (role !== 'imposter') assert.ok(!raw.includes(IMPOSTER), `${role} saw the imposter word`)
-    for (const p of Object.values(v.players) as { id: string; isImposter: boolean }[]) {
-      if (p.id !== v.viewerId) assert.equal(p.isImposter, false, 'role leaked')
+    for (const p of Object.values(v.players) as { id: string; isImposter: boolean; role: string | null }[]) {
+      if (p.id === v.viewerId) continue
+      assert.equal(p.isImposter, false, 'role leaked')
+      assert.equal(p.role, null, 'special role leaked')
     }
     for (const voter of Object.keys(v.votes)) assert.equal(voter, v.viewerId, 'ballot leaked')
   }
@@ -85,7 +88,10 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       twoImposters: random() < 0.8,
       finalGuess: random() < 0.7,
       categoryOnly: random() < 0.4,
-      chaosRounds: random() < 0.8,
+      chaosRounds: random() < 0.6,
+      roleDetective: random() < 0.5,
+      roleJester: random() < 0.5,
+      roleDecoy: random() < 0.5,
       maxClueRounds: pick([1, 2, 5]),
     })
     const conns = new Map<string, FakeConnection>()
@@ -197,6 +203,7 @@ test('random play keeps the rules and never leaks a secret', async (t) => {
       'imposters:2',
       'no_imposter',
       'all_imposters',
+      'reveal:jester_won',
     ]) {
       assert.ok(reached.has(state), `random play never reached ${state}`)
     }

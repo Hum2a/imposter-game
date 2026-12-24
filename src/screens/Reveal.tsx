@@ -66,7 +66,8 @@ function timelineLabel(
       return t('reveal.timelineSkipReturn')
     case 'reveal':
       if (event.voided) return t('reveal.timelineRevealVoid')
-      if (event.twist) return t('reveal.timelineRevealTwist')
+      if (event.special === 'twist') return t('reveal.timelineRevealTwist')
+      if (event.special === 'jester_won') return t('reveal.jesterWon')
       return event.winner === 'crew'
         ? t('reveal.timelineRevealCrew')
         : t('reveal.timelineRevealImposter')
@@ -86,6 +87,7 @@ export default function Reveal({
   const isSpectator = me?.isSpectator === true
   const categoryOnly = gameState.gameSettings.categoryOnly
   const imposters = Object.values(gameState.players).filter((p) => p.isImposter)
+  const roles = Object.values(gameState.players).filter((p) => p.role)
 
   useEffect(() => {
     // Abandoned rounds have no winner and do not count.
@@ -104,7 +106,8 @@ export default function Reveal({
       partyRoomId,
       roundIndex: gameState.round,
       winner: gameState.winner,
-      wasImposter: me.isImposter,
+      // The side they played for: the decoy wins and loses with the imposters.
+      wasImposter: me.isImposter || me.role === 'decoy',
       votedFor: me.votedFor,
       revealReason: gameState.revealReason,
       wasHost: isHost,
@@ -156,6 +159,8 @@ export default function Reveal({
             : t('reveal.imposterWins')
         : gameState.revealReason === 'twist'
           ? t(gameState.twist === 'no_imposter' ? 'reveal.twistNone' : 'reveal.twistAll')
+        : gameState.revealReason === 'jester_won'
+          ? t('reveal.jesterWon')
         : gameState.revealReason === 'imposter_left'
           ? t('reveal.imposterLeft', { name: gameState.departedName ?? '' })
           : gameState.revealReason === 'too_few_players'
@@ -228,6 +233,24 @@ export default function Reveal({
               ))}
             </ul>
             <PlaygroundFrame id="suspect-card-reveal" />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {roles.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">{t('reveal.rolesTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2 text-sm">
+              {roles.map((p) => (
+                <li key={p.id} className="rounded-md border border-border/60 px-3 py-2">
+                  <span className="font-medium text-foreground">{p.name}</span>{' '}
+                  <span className="text-muted-foreground">{t(`roles.${p.role}`)}</span>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       ) : null}
