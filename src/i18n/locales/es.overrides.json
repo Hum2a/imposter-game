@@ -98,8 +98,6 @@
     "noClue": "(sin pista)",
     "suspicion": "Sospecha",
     "suspicionCount": "{{count}}× sospecha",
-    "reduceSuspicion": "Quitar una",
-    "reduceSuspicionAria": "Quitar una marca de sospecha de esta pista",
     "callVote": "Ir a votación",
     "nextClueRound": "Siguiente ronda de pistas",
     "continueToVoting": "Continuar a votación",
@@ -926,5 +924,14 @@
     "unknown": "No hemos podido comprobar {{code}}.",
     "openAnyway": "Abrirla igualmente",
     "clear": "Borrar esta lista"
+  },
+  "seats": {
+    "seated": "En la mesa",
+    "watching": "Mirando",
+    "centreLobby": "Acerca una silla",
+    "centreClues": "¿Quién huele raro?",
+    "pointsAt": "Mira de reojo a {{name}}",
+    "suspectAria": "Añadir sospecha a {{name}}",
+    "unsuspectAria": "Quitar una marca de sospecha a {{name}}"
   }
 }

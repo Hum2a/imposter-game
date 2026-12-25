@@ -1,10 +1,11 @@
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, ThumbsDown } from 'lucide-react'
+import { AlertTriangle, Minus, ThumbsDown } from 'lucide-react'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { ConnectionBadge } from '../components/Connection'
+import { SeatedTable } from '@/components/SeatedTable'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -95,73 +96,83 @@ export default function ClueReveal({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <ClueMutatorRule mutator={gameState.mutator} />
-          <ul className="flex flex-col gap-3">
-            {players.map((p) => {
+          <SeatedTable
+            label={t('clueReveal.title')}
+            centre={t('seats.centreClues')}
+            meId={me.id}
+            pointing={gameState.pointing}
+            seats={players.map((p) => {
               const clue = gameState.revealedClues[p.id] ?? ''
               const marks = gameState.suspicion[p.id] ?? 0
-              return (
-                <li
-                  key={p.id}
-                  className="flex flex-col gap-2 rounded-lg border border-border/80 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={44} />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
-                        {p.name}
+              const target = gameState.players[gameState.pointing?.[p.id] ?? '']
+              return {
+                id: p.id,
+                className: marks > 0 ? 'border-stamp' : undefined,
+                content: (
+                  <>
+                    <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1 @3xl:group-data-[ring]/table:w-full @3xl:group-data-[ring]/table:items-center">
+                      <p className="flex max-w-full flex-wrap items-center gap-x-1.5 font-medium text-foreground @3xl:group-data-[ring]/table:justify-center">
+                        <span className="truncate">{p.name}</span>
                         <ConnectionBadge player={p} />
                       </p>
-                      <p className="mt-1 text-lg">
-                        <span className="evidence-tag">
+                      <p className="max-w-full">
+                        <span className="evidence-tag max-w-full break-words">
                           {clue || t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
                         </span>
                       </p>
+                      {target ? (
+                        <p className="max-w-full truncate text-xs text-muted-foreground @3xl:group-data-[ring]/table:sr-only">
+                          {t('seats.pointsAt', { name: target.name })}
+                        </p>
+                      ) : null}
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    {marks > 0 ? (
-                      <Badge variant="outline" className="gap-1 tabular-nums">
-                        <AlertTriangle className="size-3.5 text-amber-600" aria-hidden />
-                        {t('clueReveal.suspicionCount', { count: marks })}
-                      </Badge>
-                    ) : null}
-                    {!isSpectator && p.id !== me.id ? (
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          className="min-h-11"
-                          onClick={() => {
-                            onDismissPartyError?.()
-                            send({ type: 'BUMP_SUSPICION', targetId: p.id })
-                          }}
-                        >
-                          <ThumbsDown className="size-4" aria-hidden />
-                          {t('clueReveal.suspicion')}
-                        </Button>
-                        {marks > 0 ? (
+                    <div className="flex w-full flex-wrap items-center justify-end gap-2 empty:hidden @3xl:group-data-[ring]/table:justify-center">
+                      {marks > 0 ? (
+                        <Badge variant="outline" className="mr-auto gap-1 bg-card tabular-nums @3xl:group-data-[ring]/table:absolute @3xl:group-data-[ring]/table:-top-3 @3xl:group-data-[ring]/table:right-2 @3xl:group-data-[ring]/table:mr-0 @3xl:group-data-[ring]/table:border-stamp">
+                          <AlertTriangle className="size-3.5 text-amber-600" aria-hidden />
+                          {t('clueReveal.suspicionCount', { count: marks })}
+                        </Badge>
+                      ) : null}
+                      {!isSpectator && p.id !== me.id ? (
+                        <>
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="secondary"
                             size="sm"
                             className="min-h-11"
-                            aria-label={t('clueReveal.reduceSuspicionAria')}
+                            aria-label={t('seats.suspectAria', { name: p.name })}
                             onClick={() => {
                               onDismissPartyError?.()
-                              send({ type: 'REDUCE_SUSPICION', targetId: p.id })
+                              send({ type: 'BUMP_SUSPICION', targetId: p.id })
                             }}
                           >
-                            {t('clueReveal.reduceSuspicion')}
+                            <ThumbsDown className="size-4" aria-hidden />
+                            {t('clueReveal.suspicion')}
                           </Button>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                </li>
-              )
+                          {marks > 0 ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="size-11"
+                              aria-label={t('seats.unsuspectAria', { name: p.name })}
+                              onClick={() => {
+                                onDismissPartyError?.()
+                                send({ type: 'REDUCE_SUSPICION', targetId: p.id })
+                              }}
+                            >
+                              <Minus className="size-4" aria-hidden />
+                            </Button>
+                          ) : null}
+                        </>
+                      ) : null}
+                    </div>
+                  </>
+                ),
+              }
             })}
-          </ul>
+          />
         </CardContent>
       </Card>
 

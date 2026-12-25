@@ -222,6 +222,8 @@ export interface GameState {
   revealedClues: Record<string, string>
   /** Suspicion marks per player id (clue_reveal+; unlimited bumps). */
   suspicion: Record<string, number>
+  /** Who each player last put a mark on (accuser id to target id). Absent from older servers. */
+  pointing?: Record<string, string>
   /** Why the round ended (reveal phase). */
   revealReason: RevealReason
   /** Bumps when a new voting session starts. */
