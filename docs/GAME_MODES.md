@@ -15,7 +15,37 @@ Rules as the server plays them. The server decides everything here; the lobby on
 | Talk before voting | `discussionSeconds` | Nothing | Off |
 | Accused's last words | `defence` | Nothing | Off |
 | Wheel of rules | `wheel` | Nothing | Off |
+| Clues one at a time | `strictTurnOrder` | Nothing | Off |
+| New pair each clue round | `newWordPairEachClueCycle` | 2+ clue rounds | Off |
+| Next player hosts | `rotateHostEachRound` | Nothing | Off |
 | Stakes | `wagers` | Points to stake | Off |
+
+## Together
+
+Everything may be on at once, with one exception: a match runs to a number of points **or** for a number of rounds. The server switches one off when the other is set. `tests/mode-matrix.test.ts` plays every pair of rules to a result, and `tests/random-play.test.ts` plays hundreds of random mixes and looks for leaks.
+
+| Together | What happens |
+| --- | --- |
+| Two imposters + final guess | The one who was caught guesses. The other stays hidden until the reveal |
+| Two imposters + category only | Both get the same category |
+| Two imposters + special roles | All fit: seven players are enough for two imposters, three roles and two ordinary crew |
+| Chaos rounds + special roles | A twisted round has no roles |
+| Chaos rounds + final guess | A twisted round has no guess |
+| Chaos rounds + points, series, stakes | A twisted round scores nothing, does not use up a round, and stakes come back |
+| Jester + final guess | A jester voted out ends the round. Nobody guesses |
+| Jester + stakes | Stakes come back when the jester wins |
+| New pair each clue round + anything | Words, imposters and roles are dealt again |
+| Clue twists + letters-only clues | Emoji only wins over letters only, for that clue round |
+| Wheel + a rule that is on | The wheel never picks it |
+
+**When a rule cannot work at this table**, the lobby says so next to its switch (`ruleNotes` in `src/lib/rules.ts`). The switch stays on, because more people may still come.
+
+| Rule | Does nothing |
+| --- | --- |
+| Two imposters | Below 7 players: one imposter |
+| Chaos rounds | Below 3 players |
+| Special roles | Below 4 players. If more are on than fit, they are picked at random |
+| New pair each clue round | With only one clue round |
 
 ## Two imposters
 

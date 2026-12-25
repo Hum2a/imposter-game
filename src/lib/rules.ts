@@ -1,6 +1,6 @@
-import type { GameSettings } from '../types/game'
+import { TWO_IMPOSTER_MIN_PLAYERS, type GameSettings } from '../types/game.ts'
 
-/** Must match server/src/game-rules.ts; tests/rules.test.ts compares them. */
+/** Must match server/src/game-rules.ts; tests/in-round-help.test.ts compares them. */
 export const RULE_NUMBERS = {
   callsPerRound: 2,
   defenceSpeak: 15,
@@ -40,6 +40,27 @@ export const RULE_SWITCHES = [
   'newWordPairEachClueCycle',
   'rotateHostEachRound',
 ] as const
+
+/** Must match server/src/game-rules.ts; tests/mode-matrix.test.ts compares what comes out. */
+const CHAOS_MIN_PLAYERS = 3
+const PLAIN_CREW = 2
+
+export type RuleNote = { key: string; count?: number }
+
+/** Why a rule does nothing, or less than it says, at this table. All rules may be on together (docs/GAME_MODES.md). */
+export function ruleNotes(s: GameSettings, players: number): Partial<Record<(typeof RULE_SWITCHES)[number], RuleNote>> {
+  const roles = (['roleDetective', 'roleJester', 'roleDecoy'] as const).filter((id) => s[id])
+  const imposters = s.twoImposters && players >= TWO_IMPOSTER_MIN_PLAYERS ? 2 : 1
+  const seats = Math.max(0, players - imposters - PLAIN_CREW)
+  const roleNote: RuleNote | null =
+    seats === 0 ? { key: 'lobby.rolesTooSmall' } : seats < roles.length ? { key: 'lobby.rolesSome', count: seats } : null
+  return {
+    ...(players < TWO_IMPOSTER_MIN_PLAYERS && { twoImposters: { key: 'lobby.twoImpostersTooSmall', count: players } }),
+    ...(players < CHAOS_MIN_PLAYERS && { chaosRounds: { key: 'lobby.chaosTooSmall' } }),
+    ...(roleNote && Object.fromEntries(roles.map((id) => [id, roleNote]))),
+    ...(s.maxClueRounds === 1 && { newWordPairEachClueCycle: { key: 'lobby.newPairOneRound' } }),
+  }
+}
 
 export type RuleLine = { key: string; values?: Record<string, number> }
 

@@ -402,7 +402,12 @@
     "switchRoom": "Join or make another room",
     "gameSettingsDescGuest": "What the host has picked.",
     "roundsBadge_one": "{{count}} round",
-    "roundsBadge_other": "{{count}} rounds"
+    "roundsBadge_other": "{{count}} rounds",
+    "chaosTooSmall": "Needs three players. Until then, rounds are normal.",
+    "rolesTooSmall": "Needs four players. Until then, nobody gets a role.",
+    "rolesSome_one": "Your table has room for one role. We’ll pick it at random.",
+    "rolesSome_other": "Your table has room for {{count}} roles. We’ll pick them at random.",
+    "newPairOneRound": "With one clue round there’s no second pair to draw."
   },
   "profile": {
     "title": "Profile",

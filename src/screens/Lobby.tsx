@@ -41,7 +41,6 @@ import { LobbyWords } from '../components/LobbyWords'
 import { canShare, shareInvite } from '../lib/share-invite'
 import { cn } from '@/lib/utils'
 import type { GameSettings, ClientMessage, GameState, Player } from '../types/game'
-import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
 import { Standings } from '../components/Standings'
 import { PRESETS, PRESET_IDS, presetFor } from '../data/presets'
@@ -732,7 +731,7 @@ export default function Lobby({
               />
               <LobbyRules
                 settings={gameState.gameSettings}
-                tooFewForTwo={players.length < TWO_IMPOSTER_MIN_PLAYERS ? players.length : null}
+                players={players.length}
                 send={send}
                 onDismissPartyError={onDismissPartyError}
               />

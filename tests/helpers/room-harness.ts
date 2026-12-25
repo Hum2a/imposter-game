@@ -53,7 +53,7 @@ export function makeRoom(
   const later = room.later.bind(room)
   room.later = (work: () => void, ms: number) => {
     const timer = later(work, ms)
-    if (ms > 4 * 60_000) timer.unref?.()
+    if (ms > 30_000) timer.unref?.()
     return timer
   }
   return room
