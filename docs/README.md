@@ -8,6 +8,9 @@ Start here when you need depth beyond the root [README](../README.md).
 | [ART_DIRECTION.md](./ART_DIRECTION.md) | The look: colours, fonts, spacing and motion, and what each is for. |
 | [SOUND.md](./SOUND.md) | Music, sound effects and vibration: what plays when, and how to change it. |
 | [EFFECTS.md](./EFFECTS.md) | Which visual effects are used, which were removed, and why. |
+| [CAPACITY.md](./CAPACITY.md) | How many tables the free plan holds, and the load test. |
+| [FUNNEL.md](./FUNNEL.md) | The Monday look: how far tables and visits get, and drop alerts. |
+| [RUNBOOK_ERRORS.md](./RUNBOOK_ERRORS.md) | What to do when an error alert arrives. |
 | [ROADMAP.md](./ROADMAP.md) | Audit of what works, what was unfinished, and the checklist for this pass. |
 | [POST_LAUNCH.md](./POST_LAUNCH.md) | Short post-deploy checklist and follow-ups. |
 | [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) | Deploys and database migrations from GitHub Actions, and the secrets they need. |
