@@ -15,6 +15,15 @@ test.use({ reducedMotion: 'reduce' })
 const findings: string[] = []
 
 async function expectNoSeriousViolations(page: Page, screen: string) {
+  // A colour caught halfway through a change is not one anybody reads.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished)
+    )
+  )
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     // Deferred: @hum2a/playground specimen iframes are upstream sandboxed

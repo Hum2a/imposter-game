@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import BlurText from '@/components/BlurText'
-import CountUp from '@/components/CountUp'
 import Magnet from '@/components/Magnet'
 import SpotlightCard from '@/components/SpotlightCard'
 import StarBorder from '@/components/StarBorder'
@@ -16,7 +14,6 @@ import { peekStoredWebLobbyCode } from '@/lib/web-session'
 export function LandingPage() {
   const { t } = useTranslation()
   const resume = peekStoredWebLobbyCode()
-  const [qrOpen, setQrOpen] = useState(false)
 
   useEffect(() => {
     document.title = t('site.landingTitle')
@@ -29,7 +26,7 @@ export function LandingPage() {
   ]
 
   return (
-    <GameAtmosphere splash={!qrOpen /* it paints over the code */} particles>
+    <GameAtmosphere>
       <a
         href="#site-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
@@ -52,9 +49,7 @@ export function LandingPage() {
       <main id="site-main" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10">
         <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr]">
           <div>
-        <h1 className="!m-0 max-w-3xl">
-          <BlurText text={t('site.landingTitle')} animateBy="words" className="text-4xl sm:text-5xl" />
-        </h1>
+        <h1 className="!m-0 max-w-3xl !text-4xl sm:!text-5xl">{t('site.landingTitle')}</h1>
         <p className="max-w-xl pt-4 text-base">
           {t('site.landingLead')}
         </p>
@@ -78,7 +73,6 @@ export function LandingPage() {
             className="mt-4"
             url={buildWebInviteUrl(resume)}
             code={resume}
-            onOpenChange={setQrOpen}
           />
         ) : null}
           </div>
@@ -86,7 +80,7 @@ export function LandingPage() {
         </div>
         <RecentTables className="mt-6 max-w-md" />
         <p className="mt-8 flex items-baseline gap-2 text-sm text-muted-foreground">
-          <CountUp to={3} duration={1.2} className="font-display text-3xl text-foreground" />
+          <span className="font-display text-3xl text-foreground">3</span>
           <span>{t('site.playerSweetSpot')}</span>
         </p>
         <section className="mt-8 grid gap-4 md:grid-cols-3" aria-label={t('site.stepsLabel')}>

@@ -1,12 +1,13 @@
 import { Fragment, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, CircleDot, Clock } from 'lucide-react'
+import { Check, CircleDot } from 'lucide-react'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { ConnectionBadge } from '../components/Connection'
-import { useNow } from '../hooks/useSecondsLeft'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
+import { useNow } from '@/hooks/useSecondsLeft'
+import { TimerRing } from '@/components/TimerRing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,7 +50,6 @@ function VoteStamp({ className }: { className: string }) {
 export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const { t } = useTranslation()
   const { play } = useSfx()
-  const now = useNow(gameState.pausedAt)
   const myVote: Selection | null = !me.hasVoted
     ? null
     : me.votedFor === VOTE_SKIP_VALUE
@@ -72,8 +72,8 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
     myVote !== null && selected === myVote && (selected === 'skip' || Math.min(wager, maxWager) === myWager)
   const nameOf = (choice: Selection) => gameState.players[choice]?.name ?? ''
   const voteEnds = gameState.voteEndsAt
-  const voteRemaining =
-    voteEnds != null ? Math.max(0, Math.ceil((voteEnds - now) / 1000)) : null
+  const now = useNow(gameState.pausedAt)
+  const expired = voteEnds != null && now >= voteEnds
 
   // One tab stop for the whole ballot; arrow keys move between names, then skip.
   const ballot = useRef<HTMLDivElement>(null)
@@ -117,12 +117,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <Badge variant="secondary">{t('voting.voting')}</Badge>
               <Badge variant="outline">{t('voting.spectator')}</Badge>
-              {voteRemaining != null ? (
-                <Badge variant="outline" className="gap-1.5 font-mono tabular-nums">
-                  <Clock className="size-3.5" aria-hidden />
-                  {t('voting.timeLeft')} {voteRemaining}s
-                </Badge>
-              ) : null}
+              <TimerRing label={t('voting.timeLeft')} endsAt={voteEnds} pausedAt={gameState.pausedAt} total={gameState.gameSettings.voteSeconds} />
             </div>
             <CardTitle className="text-2xl">{t('voting.watchingTitle')}</CardTitle>
             <CardDescription>{t('voting.watchingDesc')}</CardDescription>
@@ -154,23 +149,20 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             <Badge variant="outline" className="tabular-nums">
               {t('voting.countVoted', { count: votedCount, total: votingPlayers.length })}
             </Badge>
-            {voteRemaining != null ? (
-              <Badge
-                variant="outline"
-                className="gap-1.5 font-mono tabular-nums"
-                aria-live="polite"
-              >
-                <Clock className="size-3.5" aria-hidden />
-                {t('voting.timeLeft')} {voteRemaining}s
-              </Badge>
-            ) : null}
+            <TimerRing
+              label={t('voting.timeLeft')}
+              endsAt={voteEnds}
+              pausedAt={gameState.pausedAt}
+              total={gameState.gameSettings.voteSeconds}
+              mine={myVote === null}
+            />
           </div>
           <CardTitle id="voting-heading" className="text-2xl">
               {t(gameState.imposterCount === 2 ? 'voting.whoImposterTwo' : 'voting.whoImposter')}
           </CardTitle>
           <CardDescription>
             {t('voting.instructionsV2')}
-            {voteRemaining === 0 && !me.hasVoted ? ` ${t('voting.timeExpired')}` : ''}
+            {expired && !me.hasVoted ? ` ${t('voting.timeExpired')}` : ''}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

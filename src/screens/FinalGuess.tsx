@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Clock } from 'lucide-react'
 
+import { TimerRing } from '@/components/TimerRing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useNow } from '../hooks/useSecondsLeft'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
 import type { ClientMessage, Player } from '../types/game'
@@ -21,17 +20,12 @@ type FinalGuessProps = AuthUserProps & {
 /** The caught imposter gets one guess at the crew word; everyone else sweats. */
 export default function FinalGuess({ gameState, me, send }: FinalGuessProps) {
   const { t } = useTranslation()
-  const now = useNow(gameState.pausedAt)
   const [draft, setDraft] = useState('')
   const [sent, setSent] = useState(false)
 
 
   const guessing = me.id === gameState.accusedId
   const accused = gameState.players[gameState.accusedId ?? '']
-  const remaining =
-    gameState.guessEndsAt != null
-      ? Math.max(0, Math.ceil((gameState.guessEndsAt - now) / 1000))
-      : null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -47,12 +41,7 @@ export default function FinalGuess({ gameState, me, send }: FinalGuessProps) {
         <CardHeader className="text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
             <Badge variant="secondary">{t('finalGuess.badge')}</Badge>
-            {remaining != null ? (
-              <Badge variant="outline" className="gap-1.5 font-mono tabular-nums" role="timer">
-                <Clock className="size-3.5" aria-hidden />
-                {t('finalGuess.timeLeft')} {remaining}s
-              </Badge>
-            ) : null}
+            <TimerRing label={t('finalGuess.timeLeft')} endsAt={gameState.guessEndsAt} pausedAt={gameState.pausedAt} mine={guessing && !sent} />
           </div>
           <CardTitle className="text-2xl" role="status">
             {guessing

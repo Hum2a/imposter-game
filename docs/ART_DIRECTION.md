@@ -55,6 +55,22 @@ Alfa Slab One has a single weight, so do not add `font-bold` to it.
 
 `ease-deal` overshoots a little, like a card sliding across felt. One big movement at a time. Put `motion-safe:` on every animation; with reduced motion the final state shows at once.
 
+### Between phases
+
+Every change of phase is the same: the old screen lifts away, a strip of felt (`PhaseBanner`) names what is next, and the new screen is dealt from below.
+
+### Countdowns
+
+Use `TimerRing` for every clock. It is calm until ten seconds. Then it turns red and beats once a second. A player who still has something to do also gets a sound and a buzz, once at ten and on each of the last five seconds, if their sound is on.
+
+## Shifty, the mascot
+
+A playing card in a hat, looking sideways at somebody. Every logo and icon is drawn from one shape in `scripts/rasterize-brand-assets.mjs`; run `npm run assets:brand` after changing it, and never edit the pictures by hand.
+
+- The logo carries its own felt, so it works on every theme. Do not recolour it or put it on a second panel.
+- Small sizes use thicker lines and no heart, so the face still reads at 16 pixels.
+- `brand/` holds the two pictures that go into the Discord developer portal by hand: the app icon and the activity cover.
+
 ## Pieces
 
 - `.stamp`: the result of a round.

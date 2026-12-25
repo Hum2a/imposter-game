@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Clock } from 'lucide-react'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { TimerRing } from '@/components/TimerRing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,7 +22,6 @@ import { WheelRule } from '../components/WheelRule'
 import { PeekCard } from '@/components/PeekCard'
 import { cn } from '@/lib/utils'
 import { clueWarning, draftSlot, readClueDraft, saveClueDraft } from '@/lib/clue-draft'
-import { useNow } from '@/hooks/useSecondsLeft'
 import { sanitizeClueDraft } from '@/lib/clue-input'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
@@ -46,7 +45,6 @@ export default function Game({
   onDismissPartyError,
 }: GameProps) {
   const { t } = useTranslation()
-  const now = useNow(gameState.pausedAt)
   const slot = draftSlot(partyRoomId, gameState)
   const [draft, setDraft] = useState(() => readClueDraft(slot))
   /** Why the last keystroke did not all make it in. */
@@ -73,8 +71,6 @@ export default function Game({
       ? gameState.imposterWord
       : gameState.word
   const ends = gameState.clueEndsAt
-  const remaining =
-    ends != null ? Math.max(0, Math.ceil((ends - now) / 1000)) : null
   const submitted = gameState.cluesSubmitted?.[me.id] === true
   const strictTurnOrder = gameState.gameSettings.strictTurnOrder === true
   const currentTurnId = strictTurnOrder ? (gameState.currentTurnId ?? null) : null
@@ -158,14 +154,12 @@ export default function Game({
                 {nextTurnName ? ` · ${t('game.nextUp', { name: nextTurnName })}` : ''}
               </p>
             ) : null}
-            {remaining != null ? (
-              <p className="text-sm text-muted-foreground">
-                {t('game.clueTimerOther')}{' '}
-                <span className="font-mono font-medium tabular-nums">{remaining}s</span>.
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t('game.timerSyncing')}</p>
-            )}
+            <TimerRing
+              label={t('game.clueTimeLeft')}
+              endsAt={ends}
+              pausedAt={gameState.pausedAt}
+              total={gameState.gameSettings.writeSeconds}
+            />
           </CardContent>
         </Card>
       </GameScreen>
@@ -183,27 +177,13 @@ export default function Game({
             max: gameState.gameSettings.maxClueRounds,
           })}
         </Badge>
-        {remaining != null ? (
-          <Badge
-            variant="outline"
-            className="gap-1.5 font-mono text-sm tabular-nums"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <Clock className="size-3.5" aria-hidden />
-            {t('game.clueTimeLeft')} {remaining}s
-          </Badge>
-        ) : (
-          <Badge
-            variant="outline"
-            className="gap-1.5 text-sm text-muted-foreground"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <Clock className="size-3.5" aria-hidden />
-            {t('game.timerSyncing')}
-          </Badge>
-        )}
+        <TimerRing
+          label={t('game.clueTimeLeft')}
+          endsAt={ends}
+          pausedAt={gameState.pausedAt}
+          total={gameState.gameSettings.writeSeconds}
+          mine={!submitted && myTurn}
+        />
       </div>
 
       {partyErr ? (

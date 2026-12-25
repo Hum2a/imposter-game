@@ -1,16 +1,33 @@
 import { lazy, Suspense } from 'react'
 
 import { AppErrorBoundary } from './components/AppErrorBoundary'
-import App from './App.tsx'
 import { isDiscordActivity } from './lib/discord-context'
 import { resolveSiteRoute } from './lib/site-routes'
-import { PrivacyPage } from './legal/PrivacyPage'
-import { TermsPage } from './legal/TermsPage'
-import { AboutPage } from './screens/site/AboutPage'
-import { HowToPlayPage } from './screens/site/HowToPlayPage'
-import { InvitePage } from './screens/site/InvitePage'
 import { LandingPage } from './screens/site/LandingPage'
 import { NotFoundPage } from './screens/site/NotFoundPage'
+
+// Each page is fetched when it is opened, so the front page does not carry the whole game.
+const App = lazy(() => import('./App.tsx'))
+
+const PrivacyPage = lazy(() =>
+  import('./legal/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+)
+
+const TermsPage = lazy(() =>
+  import('./legal/TermsPage').then((m) => ({ default: m.TermsPage }))
+)
+
+const AboutPage = lazy(() =>
+  import('./screens/site/AboutPage').then((m) => ({ default: m.AboutPage }))
+)
+
+const HowToPlayPage = lazy(() =>
+  import('./screens/site/HowToPlayPage').then((m) => ({ default: m.HowToPlayPage }))
+)
+
+const InvitePage = lazy(() =>
+  import('./screens/site/InvitePage').then((m) => ({ default: m.InvitePage }))
+)
 
 const DailyPage = lazy(() =>
   import('./screens/site/DailyPage').then((m) => ({ default: m.DailyPage }))
@@ -47,18 +64,10 @@ export function Root() {
       page = <HowToPlayPage />
       break
     case 'tutorial':
-      page = (
-        <Suspense fallback={null}>
-          <TutorialPage />
-        </Suspense>
-      )
+      page = <TutorialPage />
       break
     case 'daily':
-      page = (
-        <Suspense fallback={null}>
-          <DailyPage />
-        </Suspense>
-      )
+      page = <DailyPage />
       break
     case 'terms':
       page = <TermsPage />
@@ -70,5 +79,9 @@ export function Root() {
       page = <NotFoundPage />
   }
 
-  return <AppErrorBoundary>{page}</AppErrorBoundary>
+  return (
+    <AppErrorBoundary>
+      <Suspense fallback={null}>{page}</Suspense>
+    </AppErrorBoundary>
+  )
 }

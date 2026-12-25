@@ -737,6 +737,56 @@ html.dark #social .button-icon {
   }
 }
 
+/* The last ten seconds: one beat a second, by size only, so nothing flashes. */
+@media (prefers-reduced-motion: no-preference) {
+  .timer-urgent {
+    animation: timer-beat 1s ease-in-out infinite;
+  }
+}
+@keyframes timer-beat {
+  25% {
+    transform: scale(1.12);
+  }
+  60% {
+    transform: scale(1);
+  }
+}
+
+/* Names the next part of the round while the screens change over. */
+.phase-banner {
+  position: fixed;
+  inset-inline: 0;
+  top: 32%;
+  z-index: 40;
+  padding: 1.25rem 1rem;
+  border-block: 6px solid var(--rail);
+  background: var(--felt);
+  text-align: center;
+  pointer-events: none;
+  animation: phase-banner 1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phase-banner {
+    display: none;
+  }
+}
+@keyframes phase-banner {
+  from {
+    transform: translateX(-100%) skewX(-6deg);
+  }
+  30%,
+  70% {
+    transform: none;
+  }
+  99% {
+    visibility: visible;
+  }
+  to {
+    transform: translateX(100%) skewX(-6deg);
+    visibility: hidden;
+  }
+}
+
 /* A clue still face down: the tag keeps its size, so nothing jumps when it turns. */
 .evidence-tag.evidence-tag-back {
   background: repeating-linear-gradient(45deg, var(--felt) 0 6px, var(--felt-dark) 6px 12px);
@@ -787,9 +837,11 @@ html.dark #social .button-icon {
 .poster-back {
   background: repeating-linear-gradient(45deg, var(--felt) 0 14px, var(--felt-dark) 14px 28px);
 }
-.table-cloth {
-  background-image: var(--table-cloth);
-  background-size: var(--table-cloth-size);
+.table-lamp {
+  background-image:
+    radial-gradient(ellipse 75% 60% at 50% -8%, color-mix(in oklab, var(--felt) 16%, transparent), transparent),
+    var(--table-cloth);
+  background-size: auto, var(--table-cloth-size);
 }
 .poster:disabled {
   opacity: 0.55;

@@ -82,7 +82,6 @@
     "votingIn": "Time left",
     "votingSoon": "Reveal in",
     "clueTimeLeft": "Time left",
-    "clueTimerOther": "Time left for players to submit",
     "clueCycle": "Clue round {{current}} / {{max}}",
     "yourWord": "Your word",
     "yourWordImposter": "Your word (imposter)",
@@ -106,7 +105,6 @@
     "endGameConfirm": "End the match and reset the room to lobby? Stats for this session stay in the scoreboard.",
     "tabHidden": "Tab in background — the timer still runs on the server. Come back before time runs out.",
     "tipTitle": "Tip: give clues that only someone who knows the real word would understand.",
-    "timerSyncing": "Timer syncing…",
     "yourTurn": "Your turn — write your clue",
     "waitingTurn": "Waiting for {{name}} to write their clue",
     "nextUp": "Next up: {{name}}",
@@ -611,7 +609,6 @@
     "aboutP3": "The same room works on the open web and as a Discord Activity, so a voice channel can play together without installing anything extra.",
     "howTitle": "How to play",
     "howLead": "Three or more people is the sweet spot. One player can still start a round to see the screens.",
-    "howPixelLabel": "One word. Make it count.",
     "howRule1": "The host starts the round. One player is the imposter and sees a different word. Everyone else shares the crew word.",
     "howRule2": "During clue time, each player submits one word. In the default rules it is letters only, no spaces. You can edit it until the timer ends or everyone has submitted.",
     "howRule3": "On the reveal, read the clues and pile suspicion on anyone who sounds off. Once your own clue is in, you can call a vote early, up to twice a round.",
@@ -1105,7 +1102,8 @@
     "resume": "Carry on",
     "extend": "+30 seconds",
     "paused": "The table is paused",
-    "auto": "The clock restarts by itself in"
+    "auto": "The clock restarts by itself in",
+    "hurry": "{{count}} seconds left"
   },
   "connection": {
     "here": "Connected",
@@ -1199,5 +1197,15 @@
     "q10": "Whose suspect looks guiltiest?",
     "q11": "Who never remembers the rules?",
     "q12": "What’s a word you’d hate to get?"
+  },
+  "phaseBanner": {
+    "lobby": "Take your seats",
+    "clue_write": "Pens out",
+    "clue_reveal": "Cards on the table",
+    "discussion": "Talk it out",
+    "voting": "Point the finger",
+    "defence": "Last words",
+    "final_guess": "One last chance",
+    "reveal": "The verdict"
   }
 }
