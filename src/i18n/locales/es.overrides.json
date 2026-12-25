@@ -307,7 +307,7 @@
     "collapsedHint": "Abre Cuenta y perfil para cambiar cómo te ven (nombre, avatar, cuenta).",
     "collapsedBarAria": "Resumen de tu perfil web",
     "whereRoundControls": "Debajo de este panel, en el lobby, la tarjeta <gs>Ajustes de partida</gs> tiene paquetes, temporizadores, opción de palabras nuevas por ronda de pista, e iniciar partida (anfitrión). En pantallas anchas, <gs>Jugadores</gs> y <gs>Ajustes de partida</gs> van en columnas. Otros modos (turnos, anfitrión rotativo, etc.) siguen en la hoja de ruta.",
-    "avatarPresetLabel": "Avatar",
+    "avatarPresetLabel": "O elige un emoji",
     "useDiscordProfilePicture": "Usar foto de perfil de Discord",
     "usingDiscordProfilePicture": "Estás usando tu avatar de Discord en la partida.",
     "discordAvatarUnavailable": "No se pudo obtener un avatar de Discord en tu cuenta. Si usas el avatar por defecto de Discord, elige un emoji arriba.",
@@ -955,5 +955,19 @@
     "back": "No mires",
     "hold": "Mantén pulsado para mirar",
     "help": "Se da la vuelta al soltar. Con teclado, pulsa Intro para girarla."
+  },
+  "suspect": {
+    "title": "Tu sospechoso",
+    "random": "Sorpréndeme",
+    "skin": "Piel",
+    "face": "Cara",
+    "hat": "Sombrero",
+    "extra": "Detalle",
+    "coat": "Abrigo",
+    "previous": "Anterior: {{part}}",
+    "next": "Siguiente: {{part}}",
+    "count": "{{n}} de {{total}}",
+    "save": "Usar este sospechoso",
+    "saved": "Así eres tú"
   }
 }

@@ -28,6 +28,7 @@ import { SpectatorPick } from './components/SpectatorPick'
 import { TableMenu } from './components/TableMenu'
 import { Button } from './components/ui/button'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
+import { isWebAvatarId } from '@/data/avatar-presets'
 import { ThemeToggle } from './components/ThemeToggle'
 import { PhaseSfxListener, SfxProvider, SfxToggle } from './sfx'
 import { GameAtmosphere } from './components/fun/GameAtmosphere'
@@ -136,7 +137,8 @@ export default function App() {
   useEffect(() => {
     if (!seatClaim?.ok || !webMode || webIdentityMode !== 'guest') return
     if (seatClaim.name) setWebDisplayName(seatClaim.name)
-    if (seatClaim.avatar.startsWith('p:')) setWebAvatarPreset(seatClaim.avatar.slice(2))
+    const avatarId = seatClaim.avatar.replace(/^p:/, '')
+    if (isWebAvatarId(avatarId)) setWebAvatarPreset(avatarId)
   }, [seatClaim, webMode, webIdentityMode, setWebDisplayName, setWebAvatarPreset])
 
   const seatTaken = partyErrorCode === 'SEAT_TAKEN'

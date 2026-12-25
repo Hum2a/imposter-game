@@ -1,4 +1,5 @@
-import { AVATAR_PRESETS, DEFAULT_AVATAR_PRESET_ID, webAvatarTokenFromPresetId } from '@/data/avatar-presets'
+import { isWebAvatarId, webAvatarTokenFromPresetId } from '@/data/avatar-presets'
+import { randomSuspect, suspectToken } from '@/lib/suspect-avatar'
 
 const STORAGE_KEY = 'imposter-web-avatar-preset'
 const SOURCE_KEY = 'imposter-web-avatar-source'
@@ -23,18 +24,21 @@ export function writeWebAvatarSource(source: WebAvatarSource): void {
   }
 }
 
+/** First-time players get a random suspect, which is then theirs until they change it. */
 export function readWebAvatarPresetId(): string {
   try {
     const v = localStorage.getItem(STORAGE_KEY)?.trim()
-    if (v && AVATAR_PRESETS.some((p) => p.id === v)) return v
+    if (isWebAvatarId(v)) return v
   } catch {
     /* private mode */
   }
-  return DEFAULT_AVATAR_PRESET_ID
+  const fresh = suspectToken(randomSuspect())
+  writeWebAvatarPresetId(fresh)
+  return fresh
 }
 
 export function writeWebAvatarPresetId(id: string): void {
-  if (!AVATAR_PRESETS.some((p) => p.id === id)) return
+  if (!isWebAvatarId(id)) return
   try {
     localStorage.setItem(STORAGE_KEY, id)
   } catch {

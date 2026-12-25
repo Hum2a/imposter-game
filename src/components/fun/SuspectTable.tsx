@@ -2,14 +2,16 @@ import { RotateCcw, ThumbsDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SuspectAvatar } from '@/components/SuspectAvatar'
 import { Button } from '@/components/ui/button'
+import { parseSuspect } from '@/lib/suspect-avatar'
 import { cn } from '@/lib/utils'
 
 const SEATS = [
-  { key: 'one', face: '🦊', place: 'left-[2%] top-[3%]' },
-  { key: 'two', face: '🤖', place: 'right-[2%] top-[3%]' },
-  { key: 'three', face: '👻', place: 'left-[2%] bottom-[3%]' },
-  { key: 'four', face: '👽', place: 'right-[2%] bottom-[3%]' },
+  { key: 'one', face: 's:01131', place: 'left-[2%] top-[3%]' },
+  { key: 'two', face: 's:52212', place: 'right-[2%] top-[3%]' },
+  { key: 'three', face: 's:35563', place: 'left-[2%] bottom-[3%]' },
+  { key: 'four', face: 's:23354', place: 'right-[2%] bottom-[3%]' },
 ] as const
 
 const SUSPECT = 3
@@ -54,7 +56,7 @@ export function SuspectTable({ className }: { className?: string }) {
                 suspect && marks > 0 && 'border-stamp'
               )}
             >
-              <span className="text-3xl leading-none">{seat.face}</span>
+              <SuspectAvatar suspect={parseSuspect(seat.face)!} size={44} />
               <span className="text-sm font-medium">{t(`site.heroName.${seat.key}`)}</span>
               <span className="flex h-8 items-center">
                 {step > i ? (

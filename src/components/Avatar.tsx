@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
 import { presetEmojiFromAvatarToken } from '@/data/avatar-presets'
+import { SuspectAvatar } from '@/components/SuspectAvatar'
+import { parseSuspect, suspectFor } from '@/lib/suspect-avatar'
 import { discordLinkedAvatarUrl, parseDiscordLinkedAvatar } from '@/lib/discord-avatar-token'
 
 export type AvatarSubject = {
@@ -17,17 +19,19 @@ type AvatarProps = {
 
 /**
  * Discord CDN avatars can fail to load in the Activity iframe (CORS / embedding).
- * Fall back to a Discord-style initial circle.
+ * Fall back to a suspect drawn from the player's id.
  */
 export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
   const [errored, setErrored] = useState(false)
 
   const presetEmoji = presetEmojiFromAvatarToken(user.avatar)
+  const suspect = parseSuspect(user.avatar)
   const linked = parseDiscordLinkedAvatar(user.avatar)
   const px = Math.min(256, Math.max(64, size * 2))
 
   const url =
     !presetEmoji &&
+    !suspect &&
     !errored
       ? linked
         ? discordLinkedAvatarUrl(linked.snowflake, linked.hash, px)
@@ -35,8 +39,6 @@ export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
           ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=${px}`
           : null
       : null
-
-  const initial = (user.name?.[0] ?? '?').toUpperCase()
 
   if (presetEmoji) {
     return (
@@ -51,15 +53,7 @@ export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
   }
 
   if (!url) {
-    return (
-      <div
-        className={`grid shrink-0 place-items-center rounded-full bg-[#5865F2] font-semibold text-white ${className}`}
-        style={{ width: size, height: size, fontSize: size * 0.42 }}
-        aria-hidden
-      >
-        {initial}
-      </div>
-    )
+    return <SuspectAvatar suspect={suspect ?? suspectFor(user.id)} size={size} className={className} />
   }
 
   return (

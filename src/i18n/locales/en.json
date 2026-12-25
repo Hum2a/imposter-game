@@ -434,7 +434,7 @@
     "player": "Player",
     "roundHistoryLoading": "Loading…",
     "supabaseHint": "Add Supabase env vars for optional online profiles.",
-    "avatarPresetLabel": "Avatar",
+    "avatarPresetLabel": "Or pick an emoji",
     "useDiscordProfilePicture": "Use Discord profile picture",
     "usingDiscordProfilePicture": "You’re using your Discord avatar in-game.",
     "discordAvatarUnavailable": "Couldn’t load a Discord avatar from your account. If you use Discord’s default avatar, pick an emoji avatar above instead.",
@@ -1168,5 +1168,19 @@
     "back": "No peeking",
     "hold": "Hold to peek",
     "help": "It flips back when you let go. On a keyboard, press Enter to turn it over."
+  },
+  "suspect": {
+    "title": "Your suspect",
+    "random": "Surprise me",
+    "skin": "Skin",
+    "face": "Face",
+    "hat": "Hat",
+    "extra": "Extra",
+    "coat": "Coat",
+    "previous": "Previous: {{part}}",
+    "next": "Next: {{part}}",
+    "count": "{{n}} of {{total}}",
+    "save": "Use this suspect",
+    "saved": "This is you"
   }
 }

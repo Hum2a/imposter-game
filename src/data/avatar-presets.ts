@@ -1,3 +1,5 @@
+import { parseSuspect } from '../lib/suspect-avatar.ts'
+
 /** Curated emoji avatars (web / guest). Stored on the wire as `p:${id}`. */
 export type AvatarPreset = { id: string; emoji: string }
 
@@ -16,7 +18,10 @@ export const AVATAR_PRESETS: AvatarPreset[] = [
   { id: 'star', emoji: '⭐' },
 ]
 
-export const DEFAULT_AVATAR_PRESET_ID = AVATAR_PRESETS[0]!.id
+/** What a web player can pick: the id of an emoji, or a suspect token (`s:20314`). */
+export function isWebAvatarId(id: string | null | undefined): id is string {
+  return getAvatarPresetById(id ?? '') !== undefined || parseSuspect(id) !== null
+}
 
 export function getAvatarPresetById(id: string): AvatarPreset | undefined {
   return AVATAR_PRESETS.find((p) => p.id === id)
@@ -30,5 +35,5 @@ export function presetEmojiFromAvatarToken(avatar: string | null | undefined): s
 }
 
 export function webAvatarTokenFromPresetId(id: string): string {
-  return `p:${id}`
+  return parseSuspect(id) ? id : `p:${id}`
 }
