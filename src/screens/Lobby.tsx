@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { packInSeason, WORD_PACK_OPTIONS } from '../data/word-pack-options'
 import Magnet from '@/components/Magnet'
+import { UserPlus } from 'lucide-react'
 import StarBorder from '@/components/StarBorder'
 import { wordPackHint, wordPackLabel } from '@/lib/word-pack-i18n'
 import { buildWebInviteUrl, displayInviteCodeFromPartyRoomId } from '../lib/party-room'
@@ -30,6 +31,8 @@ import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
 import { ConnectionBadge } from '../components/Connection'
 import { SeatedTable } from '@/components/SeatedTable'
+import { TableTalk } from '@/components/TableTalk'
+import { emptySeats } from '@/lib/table-talk'
 import { RULE_SWITCHES } from '../lib/rules'
 import { ReadyCheck } from '../components/ReadyCheck'
 import { TutorialRound } from '../components/TutorialRound'
@@ -100,6 +103,7 @@ export default function Lobby({
   const [joinInput, setJoinInput] = useState('')
   const [customCreateCode, setCustomCreateCode] = useState('')
   const [copied, setCopied] = useState<'link' | 'code' | null>(null)
+  const [discordInviteFailed, setDiscordInviteFailed] = useState(false)
   const [crewWord, setCrewWord] = useState('')
   const [imposterWord, setImposterWord] = useState('')
   const [category, setCategory] = useState('')
@@ -208,9 +212,42 @@ export default function Lobby({
 
   const seated = players.filter((p) => !p.isSpectator)
   const watching = players.filter((p) => p.isSpectator)
-  const playerSeat = (p: Player) => (
+  const shareLink = async () => {
+    const count = players.filter((p) => !p.isBot).length
+    const text = t('invite.shareText', { code: webShareCode, count })
+    if ((await shareInvite(text, inviteUrl)) === 'failed') void copyText('link', inviteUrl)
+  }
+  const inviteSomebody = onDiscordInvite
+    ? () => {
+        setDiscordInviteFailed(false)
+        onDiscordInvite().catch(() => setDiscordInviteFailed(true))
+      }
+    : webMode && webShareCode
+      ? () => void shareLink()
+      : null
+  // One chair does the inviting; the others are only there to look empty.
+  const emptyChairs = Array.from({ length: emptySeats(seated.length) }, (_, i) => ({
+    id: `empty-${i}`,
+    empty: true,
+    className: i > 0 || !inviteSomebody ? 'hidden @3xl:flex @3xl:min-h-24' : '@3xl:min-h-24 !p-0',
+    content:
+      i === 0 && inviteSomebody ? (
+        <button
+          type="button"
+          className="flex min-h-16 w-full flex-1 items-center justify-center gap-2 rounded-md px-3 @3xl:flex-col @3xl:gap-1 py-3 font-medium text-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
+          onClick={inviteSomebody}
+        >
+          <UserPlus aria-hidden className="size-5 shrink-0" />
+          {copied === 'link' ? t('lobby.copied') : t('seats.invite')}
+        </button>
+      ) : null,
+  }))
+
+  const playerSeat = (p: Player, i = 0) => (
     <>
-      <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+      <span className="idle-sway shrink-0" style={{ animationDelay: `${i * -1.7}s` }}>
+        <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+      </span>
       <span className="min-w-0 max-w-full truncate font-medium text-foreground">{p.name}</span>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-1 @3xl:group-data-[ring]/table:ml-0 @3xl:group-data-[ring]/table:justify-center">
         <ConnectionBadge player={p} />
@@ -318,13 +355,7 @@ export default function Lobby({
                         type="button"
                         size="sm"
                         className="min-h-11"
-                        onClick={async () => {
-                          const count = players.filter((p) => !p.isBot).length
-                          const text = t('invite.shareText', { code: webShareCode, count })
-                          if ((await shareInvite(text, inviteUrl)) === 'failed') {
-                            void copyText('link', inviteUrl)
-                          }
-                        }}
+                        onClick={() => void shareLink()}
                       >
                         {t('invite.share')}
                       </Button>
@@ -522,8 +553,19 @@ export default function Lobby({
                   size="compact"
                   centre={t('seats.centreLobby')}
                   meId={gameState.viewerId ?? ''}
-                  seats={seated.map((p) => ({ id: p.id, content: playerSeat(p) }))}
+                  seats={[
+                    ...seated.map((p, i) => ({
+                      id: p.id,
+                      content: playerSeat(p, i),
+                      className: 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-75 motion-safe:duration-300',
+                    })),
+                    ...emptyChairs,
+                  ]}
                 />
+                <p role="status" className="text-center text-sm text-destructive empty:hidden">
+                  {discordInviteFailed ? t('invite.discordFailed') : ''}
+                </p>
+                <TableTalk />
                 {watching.length ? (
                   <ul aria-label={t('seats.watching')} className="flex flex-wrap gap-3">
                     {watching.map((p) => (

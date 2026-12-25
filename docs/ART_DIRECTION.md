@@ -17,7 +17,14 @@ The values live in `src/index.css`. Use the names below, not raw colours.
 
 Red means guilt. Do not use `stamp` for decoration, and use `destructive` for buttons that delete or remove.
 
-The other themes in the menu keep their own palettes. Type, stamps, tags and motion are the same in all of them.
+| `felt`, `felt-dark`, `felt-ink` | green baize | the same | the table, card backs, and words on them |
+| `rail`, `chalk` | wood, yellow | the same | the table's edge, and pointing arrows |
+
+## Table themes
+
+Noir, Neon Casino, Cosy Pub and Space Station change the felt, card backs, corners, backdrop (`--table-cloth`) and the pitch of the sounds as well as the colours. A theme is each player's own choice and is saved on their device: the host cannot put somebody in colours they cannot read. Add one with a row in `src/lib/theme.ts` and a block in `src/index.css`; `tests/theme-contrast.test.ts` checks every theme.
+
+The other themes in the menu keep the green table with their own palettes. Type, stamps, tags and motion are the same in all of them.
 
 ## Type
 

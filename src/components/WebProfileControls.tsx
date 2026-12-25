@@ -19,6 +19,7 @@ import {
   meetsSupabaseStylePasswordRules,
   WEB_PASSWORD_MIN_LENGTH,
 } from '@/lib/password-policy'
+import { SuspectCreator } from '@/components/SuspectCreator'
 import { fetchPlayerStats, type PlayerStatsSnapshot } from '@/lib/player-stats'
 import { isGuestName, makeGuestName } from '@/lib/guest-names'
 import type { WebIdentityMode } from '@/lib/web-session'
@@ -355,6 +356,13 @@ export function WebProfileControls({
 
             {onAvatarPresetChange ? (
               <div className="space-y-3">
+                <SuspectCreator
+                  key={avatarPresetId}
+                  value={avatarPresetId}
+                  playerId={profileUserId}
+                  onChange={onAvatarPresetChange}
+                  disabled={busy}
+                />
                 <AvatarPresetPicker
                   value={avatarPresetId}
                   onChange={onAvatarPresetChange}

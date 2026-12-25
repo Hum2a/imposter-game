@@ -46,13 +46,13 @@ export function PeekCard({ children, faceClassName }: PeekCardProps) {
           transition={{ duration: 0.14, ease: 'easeOut' }}
           className={cn(
             'flex min-h-84 flex-col items-center justify-center gap-3 rounded-xl border-2 px-5 py-6 text-center shadow-[0_4px_0_var(--card-edge)]',
-            shown ? cn('bg-card', faceClassName) : 'border-border bg-[repeating-linear-gradient(45deg,oklch(0.42_0.1_158)_0_14px,oklch(0.38_0.1_158)_14px_28px)]'
+            shown ? cn('bg-card', faceClassName) : 'border-border card-back'
           )}
         >
           {shown ? (
             children
           ) : (
-            <p className="rounded-full bg-[oklch(0.3_0.07_158)] px-5 py-2 font-display text-2xl text-[oklch(0.96_0.03_100)]">
+            <p className="rounded-full bg-felt-dark px-5 py-2 font-display text-2xl text-felt-ink">
               {t('peek.back')}
             </p>
           )}

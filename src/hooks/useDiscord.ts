@@ -32,7 +32,7 @@ import {
   type WebIdentityMode,
 } from '../lib/web-session'
 import { writeWebAvatarPresetId, writeWebAvatarSource } from '../lib/web-avatar'
-import { webAvatarTokenFromPresetId } from '@/data/avatar-presets'
+import { isWebAvatarId, webAvatarTokenFromPresetId } from '@/data/avatar-presets'
 import type { DiscordAuthSession } from '../types/discord-auth'
 
 type Participant = Awaited<
@@ -547,10 +547,8 @@ export function useDiscord() {
   }, [embeddedDiscord, syncWebSupabaseAccountMeta])
 
   /** Set only when the active session uses a preset token (`p:id`); otherwise null (e.g. Discord CDN hash). */
-  const webAvatarPresetId =
-    auth?.user?.avatar?.startsWith('p:') === true
-      ? auth.user.avatar.slice(2)
-      : null
+  const avatarId = auth?.user?.avatar?.replace(/^p:/, '')
+  const webAvatarPresetId = isWebAvatarId(avatarId) ? avatarId : null
 
   const usesDiscordProfileAvatar = auth?.user?.avatar?.startsWith('d:') === true
 

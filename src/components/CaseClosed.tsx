@@ -66,7 +66,7 @@ export function CaseClosed({ step, still, onSkip, verdict, outcome, imposters, w
                         <span className="stamp text-sm">{t('reveal.imposterStamp')}</span>
                       </span>
                       {unmasked ? null : (
-                        <span className="absolute inset-0 flex items-center justify-center font-display text-7xl text-[oklch(0.96_0.03_100)]">
+                        <span className="absolute inset-0 flex items-center justify-center font-display text-7xl text-felt-ink">
                           ?
                         </span>
                       )}

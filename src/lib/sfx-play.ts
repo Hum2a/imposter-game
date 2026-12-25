@@ -1,3 +1,5 @@
+import { themeSoundRate } from '@/lib/theme'
+
 export type SfxId = 'vote' | 'round' | 'reveal'
 
 const URLS: Record<SfxId, string> = {
@@ -23,5 +25,8 @@ function getAudio(id: SfxId): HTMLAudioElement {
 export function playSfx(id: SfxId): void {
   const a = getAudio(id)
   a.currentTime = 0
+  // Change the pitch along with the speed.
+  a.preservesPitch = false
+  a.playbackRate = themeSoundRate()
   void a.play().catch(() => {})
 }

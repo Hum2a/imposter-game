@@ -47,7 +47,12 @@
     "dawn": "Amanecer (cálido)",
     "sand": "Arena",
     "lavender": "Lavanda",
-    "ocean": "Océano"
+    "ocean": "Océano",
+    "groupTables": "Mesas",
+    "noir": "Cine negro",
+    "neonCasino": "Casino de neón",
+    "cosyPub": "Pub acogedor",
+    "spaceStation": "Estación espacial"
   },
   "game": {
     "clueWrite": "Escribe tu pista",
@@ -302,7 +307,7 @@
     "collapsedHint": "Abre Cuenta y perfil para cambiar cómo te ven (nombre, avatar, cuenta).",
     "collapsedBarAria": "Resumen de tu perfil web",
     "whereRoundControls": "Debajo de este panel, en el lobby, la tarjeta <gs>Ajustes de partida</gs> tiene paquetes, temporizadores, opción de palabras nuevas por ronda de pista, e iniciar partida (anfitrión). En pantallas anchas, <gs>Jugadores</gs> y <gs>Ajustes de partida</gs> van en columnas. Otros modos (turnos, anfitrión rotativo, etc.) siguen en la hoja de ruta.",
-    "avatarPresetLabel": "Avatar",
+    "avatarPresetLabel": "O elige un emoji",
     "useDiscordProfilePicture": "Usar foto de perfil de Discord",
     "usingDiscordProfilePicture": "Estás usando tu avatar de Discord en la partida.",
     "discordAvatarUnavailable": "No se pudo obtener un avatar de Discord en tu cuenta. Si usas el avatar por defecto de Discord, elige un emoji arriba.",
@@ -942,7 +947,8 @@
     "centreClues": "¿Quién huele raro?",
     "pointsAt": "Mira de reojo a {{name}}",
     "suspectAria": "Añadir sospecha a {{name}}",
-    "unsuspectAria": "Quitar una marca de sospecha a {{name}}"
+    "unsuspectAria": "Quitar una marca de sospecha a {{name}}",
+    "invite": "Invita a alguien"
   },
   "peek": {
     "title": "Tu carta secreta",
@@ -950,5 +956,35 @@
     "back": "No mires",
     "hold": "Mantén pulsado para mirar",
     "help": "Se da la vuelta al soltar. Con teclado, pulsa Intro para girarla."
+  },
+  "suspect": {
+    "title": "Tu sospechoso",
+    "random": "Sorpréndeme",
+    "skin": "Piel",
+    "face": "Cara",
+    "hat": "Sombrero",
+    "extra": "Detalle",
+    "coat": "Abrigo",
+    "previous": "Anterior: {{part}}",
+    "next": "Siguiente: {{part}}",
+    "count": "{{n}} de {{total}}",
+    "save": "Usar este sospechoso",
+    "saved": "Así eres tú"
+  },
+  "talk": {
+    "title": "Charla de mesa",
+    "another": "Otra pregunta",
+    "q1": "¿Quién miente peor aquí? A la de tres.",
+    "q2": "¿Cuál es la mejor mentira que has colado?",
+    "q3": "¿Quién necesita practicar su cara de póker?",
+    "q4": "Elige a quien le contarías un secreto. Ahora elige otra vez.",
+    "q5": "¿Qué te delata cuando mientes?",
+    "q6": "¿A quién acusaremos primero esta noche?",
+    "q7": "Di dos verdades y una mentira.",
+    "q8": "¿Quién duraría más como espía?",
+    "q9": "¿Cuál es tu estrategia? Miente.",
+    "q10": "¿Qué sospechoso tiene más cara de culpable?",
+    "q11": "¿Quién nunca se acuerda de las reglas?",
+    "q12": "¿Qué palabra odiarías que te tocara?"
   }
 }
