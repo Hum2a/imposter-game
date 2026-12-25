@@ -8,9 +8,8 @@ import { ConfirmModal } from '@/components/ConfirmModal'
 import { ConnectionBadge } from '../components/Connection'
 import { SeatedTable } from '@/components/SeatedTable'
 import { useStaggeredCount } from '@/hooks/useStaggeredCount'
-import { lightVoteHaptic } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
-import { useSfx } from '@/sfx/use-sfx'
+import { cue } from '@/sfx/engine'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -53,12 +52,8 @@ export default function ClueReveal({
   const isSpectator = me.isSpectator === true
   const lastCycle = gameState.clueCycle >= gameState.gameSettings.maxClueRounds
 
-  const { play, sfxEnabled } = useSfx()
   const still = useReducedMotion() === true
-  const onFlip = useCallback(() => {
-    play('vote')
-    if (sfxEnabled) lightVoteHaptic()
-  }, [play, sfxEnabled])
+  const onFlip = useCallback(() => cue('flip'), [])
   const flips = useStaggeredCount(players.length, FLIP_MS, still, onFlip)
 
   const partyErr = (() => {
@@ -184,6 +179,7 @@ export default function ClueReveal({
                             aria-label={t('seats.suspectAria', { name: p.name })}
                             onClick={() => {
                               onDismissPartyError?.()
+                              cue('suspicion')
                               send({ type: 'BUMP_SUSPICION', targetId: p.id })
                             }}
                           >

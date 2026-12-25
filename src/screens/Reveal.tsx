@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { CASE_STEPS, CaseClosed } from '@/components/CaseClosed'
 import { useStaggeredCount } from '@/hooks/useStaggeredCount'
 import { outcomeFor, roundAwards } from '@/lib/round-awards'
-import { useSfx } from '@/sfx/use-sfx'
+import { cue } from '@/sfx/engine'
 import { NextRoundPlan } from '../components/NextRoundPlan'
 import { SeerTable } from '../components/SpectatorPick'
 import { Standings } from '../components/Standings'
@@ -104,12 +104,17 @@ export default function Reveal({
   const imposters = Object.values(gameState.players).filter((p) => p.isImposter)
   const roles = Object.values(gameState.players).filter((p) => p.role)
 
-  const { play } = useSfx()
   // An abandoned round has no ending worth staging.
   const abandoned = gameState.revealReason === 'imposter_left' || gameState.revealReason === 'too_few_players'
   const still = useReducedMotion() === true || abandoned
-  const onBeat = useCallback(() => play('vote'), [play])
+  const onBeat = useCallback(() => cue('flip'), [])
   const beats = useStaggeredCount(CASE_STEPS, BEAT_MS, still, onBeat)
+
+  const outcome = outcomeFor(me, gameState)
+  const told = beats.count >= CASE_STEPS
+  useEffect(() => {
+    if (told && outcome !== 'neutral') cue(outcome === 'won' ? 'win' : 'lose')
+  }, [told, outcome])
 
   useEffect(() => {
     // Abandoned rounds have no winner and do not count.
@@ -203,7 +208,7 @@ export default function Reveal({
         still={still}
         onSkip={beats.finish}
         verdict={winnerLabel}
-        outcome={outcomeFor(me, gameState)}
+        outcome={outcome}
         imposters={imposters}
         words={[
           { label: t('reveal.crewWord'), word: gameState.word || '—', imposter: false },

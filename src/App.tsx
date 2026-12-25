@@ -31,7 +31,7 @@ import { Button } from './components/ui/button'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { isWebAvatarId } from '@/data/avatar-presets'
 import { ThemeToggle } from './components/ThemeToggle'
-import { PhaseSfxListener, SfxProvider, SfxToggle } from './sfx'
+import { PhaseSounds, SoundControls } from './sfx'
 import { GameAtmosphere } from './components/fun/GameAtmosphere'
 import Lobby from './screens/Lobby'
 import Game from './screens/Game'
@@ -373,8 +373,7 @@ export default function App() {
           {t('app.reconnectBanner')}
         </div>
       ) : null}
-      <SfxProvider>
-        <PhaseSfxListener phase={phase} />
+        <PhaseSounds phase={phase} seats={Object.keys(gameState.players).length} />
         <TableMenu
           gameState={gameState}
           myId={auth.user.id}
@@ -388,7 +387,7 @@ export default function App() {
         >
           <ThemeToggle />
           <LanguageSwitcher />
-          <SfxToggle />
+          <SoundControls />
           <RulesDrawer gameState={gameState} />
         </TableMenu>
         {seatClaim && !claimNoticeClosed ? (
@@ -443,7 +442,6 @@ export default function App() {
           </>
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
-      </SfxProvider>
     </div>
     </GameAtmosphere>
   )

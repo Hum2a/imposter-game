@@ -24,14 +24,14 @@
     "delete": "Eliminar"
   },
   "sfx": {
-    "soundOn": "Sonido activado",
-    "soundOff": "Sonido desactivado",
     "soundLabel": "Sonido",
-    "on": "sí",
-    "off": "no",
-    "titleReducedMotion": "El sonido está silenciado mientras “reducir movimiento” está activo en el sistema",
-    "titleTurnOff": "Desactivar efectos de sonido",
-    "titleTurnOn": "Activar efectos de sonido (desactivado por defecto)"
+    "settings": "Ajustes de sonido y vibración",
+    "music": "Música",
+    "effects": "Efectos",
+    "buzz": "Vibración",
+    "buzz_off": "No",
+    "buzz_subtle": "Suave",
+    "buzz_strong": "Fuerte"
   },
   "theme": {
     "label": "Tema",
