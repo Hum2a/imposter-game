@@ -107,7 +107,7 @@ Use `TimerRing` for every clock. It is calm until ten seconds. Then it turns red
 
 ## Shifty, the mascot
 
-A playing card in a hat, looking sideways at somebody. Every logo and icon is drawn from one shape in `scripts/rasterize-brand-assets.mjs`; run `npm run assets:brand` after changing it, and never edit the pictures by hand.
+A playing card in a hat, looking sideways at somebody. Every logo and icon is drawn from one shape in `scripts/rasterize-brand-assets.mjs`; run `npm run assets:brand` after changing it, and never edit the pictures by hand. CI draws them again (`npm run assets:check`) and fails if one differs.
 
 - The logo carries its own felt, so it works on every theme. Do not recolour it or put it on a second panel.
 - Small sizes use thicker lines and no heart, so the face still reads at 16 pixels.

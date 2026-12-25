@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://imposter-game.site/sitemap.xml

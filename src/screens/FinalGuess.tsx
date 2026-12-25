@@ -23,9 +23,10 @@ export default function FinalGuess({ gameState, me, send }: FinalGuessProps) {
   const [draft, setDraft] = useState('')
   const [sent, setSent] = useState(false)
 
-
   const guessing = me.id === gameState.accusedId
   const accused = gameState.players[gameState.accusedId ?? '']
+
+  const clues = Object.entries(gameState.revealedClues).filter(([id, clue]) => clue && id !== gameState.accusedId)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -91,6 +92,19 @@ export default function FinalGuess({ gameState, me, send }: FinalGuessProps) {
               ) : null}
             </div>
           )}
+          {clues.length > 0 ? (
+            <section aria-labelledby="guess-clues" className="mt-6 flex flex-col gap-2 border-t border-border pt-4">
+              <h3 id="guess-clues" className="text-sm font-semibold">{t('finalGuess.clues')}</h3>
+              <ul className="flex flex-wrap gap-2">
+                {clues.map(([id, clue]) => (
+                  <li key={id} className="flex max-w-full items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
+                    <span className="truncate text-muted-foreground">{gameState.players[id]?.name}</span>
+                    <span className="font-semibold [overflow-wrap:anywhere]">{clue}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </CardContent>
       </Card>
     </GameScreen>

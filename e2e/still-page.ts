@@ -9,7 +9,7 @@ export const SURFACES = {
   discord: { width: 820, height: 480 },
   tv: { width: 1920, height: 1080 },
 }
-export const SCREENS = ['landing', 'lobby', 'clue', 'clues', 'vote', 'result'] as const
+export const SCREENS = ['landing', 'lobby', 'clue', 'clues', 'talk', 'vote', 'defence', 'guess', 'result'] as const
 
 /** One fixed table per screen, made by the real game server code. */
 export const stillTables = () =>

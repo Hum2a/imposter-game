@@ -8,6 +8,7 @@ import { discordTokenDevPlugin } from './vite-plugin-discord-token.ts'
 import { headersPlugin } from './vite-plugin-headers.ts'
 import { noticesPlugin } from './vite-plugin-notices.ts'
 import { offlinePlugin } from './vite-plugin-offline.ts'
+import { pagesPlugin } from './vite-plugin-pages.ts'
 import { startPlugin } from './vite-plugin-start.ts'
 import { toyPlugin } from './vite-plugin-toy.ts'
 
@@ -114,6 +115,7 @@ export default defineConfig(({ mode }) => {
       toyPlugin(),
       noticesPlugin(),
       offlinePlugin(release),
+      pagesPlugin(),
       headersPlugin({
         party: embeddedPartyKitHost,
         supabase: given('VITE_SUPABASE_URL'),

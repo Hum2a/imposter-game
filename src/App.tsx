@@ -588,7 +588,10 @@ export default function App() {
         <>
           <TableClock gameState={gameState} isHost={isHost} send={send} />
           <ConnectionNotices gameState={gameState} myId={me.id} />
-          {me.isSpectator ? null : <PhaseHint key={p} phase={p} />}
+          {/* The tips for these two are for the people watching, not for whoever stands accused. */}
+          {me.isSpectator || (p === 'defence' && gameState.defendantId === me.id) || (p === 'final_guess' && gameState.accusedId === me.id) ? null : (
+            <PhaseHint key={p} phase={p} />
+          )}
           {/* Nothing counts while paused, so nothing can be pressed. */}
           <div className={gameState.pausedAt ? 'opacity-50' : 'contents'} inert={gameState.pausedAt != null}>
             {phaseBody(p)}

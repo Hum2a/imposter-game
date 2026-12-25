@@ -565,8 +565,7 @@
     "navTerms": "Termos",
     "navPrivacy": "Privacidade",
     "landingTitle": "Alguém na mesa está com a palavra errada.",
-    "landingLead": "Dê dicas de uma palavra, olhe torto para os amigos e vote antes que o impostor se misture. Jogue no navegador ou em um canal de voz do Discord.",
-    "playerSweetSpot": "jogadores é quando a mesa faz barulho",
+    "landingLead": "Dê dicas de uma palavra, desconfie dos amigos e vote antes que o impostor se misture.",
     "landingPlay": "Entrar no jogo",
     "landingResume": "Voltar à mesa {{code}}",
     "stepsLabel": "Como é uma rodada",
@@ -610,7 +609,9 @@
       "three": "suculento",
       "four": "verde"
     },
-    "licences": "Quem fez as peças que usamos"
+    "licences": "Quem fez as peças que usamos",
+    "addToDiscord": "Adicionar ao Discord",
+    "landingFacts": "De 3 a 20 jogadores. Grátis. Sem conta e sem instalar nada."
   },
   "friends": {
     "title": "Amigos",
@@ -660,7 +661,8 @@
     "sent": "Palpite enviado. Dedos cruzados.",
     "titleOther": "{{name}} era impostor!",
     "descOther": "Agora vem um palpite para a palavra da equipe. Sem dicas, sem suspiros.",
-    "yourWord": "A palavra da equipe é {{word}}"
+    "yourWord": "A palavra da equipe é {{word}}",
+    "clues": "O que os outros disseram"
   },
   "categories": {
     "food": "Comida",
@@ -1473,5 +1475,20 @@
     "sureGuest": "Seu nome, rodadas, medalhas e ajustes neste navegador somem para sempre, e você sai da mesa.",
     "yes": "Apagar tudo",
     "no": "Manter"
+  },
+  "faq": {
+    "title": "Antes de sentar",
+    "q1": "É grátis?",
+    "a1": "Sim. Sem anúncios, sem compras e sem precisar de conta.",
+    "q2": "Quantas pessoas são necessárias?",
+    "a2": "Três ou mais, até 20 por mesa. Faltam amigos? Adicione bots ou procure uma mesa aberta.",
+    "q3": "Precisa instalar alguma coisa?",
+    "a3": "Não. Roda no navegador do celular ou do computador, e dentro do Discord.",
+    "q4": "Dá para jogar de lugares diferentes?",
+    "a4": "Dá. Mande o link aos amigos e conversem em uma chamada. Sem microfone? O jogo tem frases prontas para tocar.",
+    "q5": "Quanto dura uma rodada?",
+    "a5": "Alguns minutos. Escolha as regras rápidas para uma mais curta.",
+    "q6": "Crianças podem jogar?",
+    "a6": "O pacote família bloqueia palavrões. As mesas são privadas, a não ser que o anfitrião as coloque na lista pública."
   }
 }

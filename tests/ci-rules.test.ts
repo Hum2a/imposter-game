@@ -47,4 +47,9 @@ test('a description needs a summary and a way to test it', () => {
   assert.deepEqual(missingFrom(''), ['Summary', 'How to test'])
   assert.deepEqual(missingFrom('## Summary\r\n\r\nFaster.\r\n\r\n## How to test\r\n\r\n## Checklist\r\n- [x] a'), ['How to test'])
   assert.deepEqual(missingFrom('## Summary\nFaster.\n## How to test\nRun it.'), [])
+  assert.deepEqual(missingFrom(template, ['e2e/looks.spec.ts-snapshots/vote-tv-dark-linux.png', 'public/og.png']), ['Summary', 'How to test', 'Looks', 'Humza said yes'])
+  const full = '## Summary\nA.\n## How to test\nB.\n## Looks\nBigger cards.\n'
+  assert.deepEqual(missingFrom(full, ['e2e/looks.spec.ts-snapshots/a.png', 'src/index.css']), [])
+  assert.deepEqual(missingFrom(full, ['src/index.css (fonts or main colours)']), ['Humza said yes'])
+  assert.deepEqual(missingFrom(`${full}\nHumza said yes: in chat, 3 March`, ['brand/lettering.json']), [])
 })

@@ -24,6 +24,8 @@ Measured on 25 December 2026. React 19.3 added about 11 KB, so the front page li
 
 The game is measured without its server, so what it times is the "can't connect" notice. This is a simulated phone, not a real one.
 
+It also asks Lighthouse for accessibility and search marks on the front page, How to play, Daily and About. All must be 95 or more.
+
 ## How it stays small
 
 - Every page is its own download (`src/Root.tsx`). The front page does not carry the game.

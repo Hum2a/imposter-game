@@ -565,8 +565,7 @@
     "navTerms": "Términos",
     "navPrivacy": "Privacidad",
     "landingTitle": "Alguien en la mesa tiene otra palabra.",
-    "landingLead": "Da pistas de una palabra, mira de reojo a tus amigos y vota antes de que el impostor se camufle. Juega en el navegador o en un canal de voz de Discord.",
-    "playerSweetSpot": "jugadores y la mesa se vuelve un escándalo",
+    "landingLead": "Da pistas de una palabra, mira de reojo a tus amigos y vota antes de que el impostor se camufle.",
     "landingPlay": "Entrar a jugar",
     "landingResume": "Volver a la mesa {{code}}",
     "stepsLabel": "Cómo va una ronda",
@@ -610,7 +609,9 @@
       "three": "jugoso",
       "four": "verde"
     },
-    "licences": "Quién hizo las piezas que usamos"
+    "licences": "Quién hizo las piezas que usamos",
+    "addToDiscord": "Añadir a Discord",
+    "landingFacts": "De 3 a 20 jugadores. Gratis. Sin cuenta y sin instalar nada."
   },
   "friends": {
     "title": "Amigos",
@@ -660,7 +661,8 @@
     "sent": "Intento enviado. Cruza los dedos.",
     "titleOther": "¡{{name}} era impostor!",
     "descOther": "Tiene un intento para adivinar la palabra. Sin pistas ni caras raras.",
-    "yourWord": "La palabra del equipo es {{word}}"
+    "yourWord": "La palabra del equipo es {{word}}",
+    "clues": "Lo que dijeron los demás"
   },
   "categories": {
     "food": "Comida",
@@ -1473,5 +1475,20 @@
     "sureGuest": "Tu nombre, rondas, insignias y ajustes de este navegador desaparecen para siempre, y dejas la mesa.",
     "yes": "Borrarlo todo",
     "no": "Conservarlo"
+  },
+  "faq": {
+    "title": "Antes de sentarte",
+    "q1": "¿Es gratis?",
+    "a1": "Sí. Sin anuncios, sin compras y sin necesidad de cuenta.",
+    "q2": "¿Cuántos hacen falta?",
+    "a2": "Tres o más, hasta 20 por mesa. ¿Faltan amigos? Añade bots o busca una mesa abierta.",
+    "q3": "¿Hay que instalar algo?",
+    "a3": "No. Funciona en el navegador del móvil o del ordenador, y dentro de Discord.",
+    "q4": "¿Podemos jugar desde sitios distintos?",
+    "a4": "Sí. Manda el enlace a tus amigos y hablad en una llamada. ¿Sin micro? El juego tiene frases que puedes tocar.",
+    "q5": "¿Cuánto dura una ronda?",
+    "a5": "Unos minutos. Elige las reglas rápidas si quieres una más corta.",
+    "q6": "¿Pueden jugar niños?",
+    "a6": "El paquete familiar bloquea las palabrotas. Las mesas son privadas salvo que el anfitrión las ponga en la lista pública."
   }
 }
