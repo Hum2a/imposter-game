@@ -55,7 +55,12 @@
     "lavender": "Lavender",
     "ocean": "Ocean",
     "cycleAria": "Color theme: {{current}}. Click to switch.",
-    "cycleTitle": "Theme: {{current}} — click to cycle system, light, dark"
+    "cycleTitle": "Theme: {{current}} — click to cycle system, light, dark",
+    "groupTables": "Tables",
+    "noir": "Noir",
+    "neonCasino": "Neon casino",
+    "cosyPub": "Cosy pub",
+    "spaceStation": "Space station"
   },
   "sfx": {
     "soundOn": "Sound effects on",

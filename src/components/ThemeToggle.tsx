@@ -2,24 +2,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Label } from '@/components/ui/label'
-import { getUiTheme, setUiTheme, type UiThemeId } from '@/lib/theme'
+import { getUiTheme, isUiThemeId, setUiTheme, THEMES, type UiThemeId } from '@/lib/theme'
 
-const THEME_IDS: readonly UiThemeId[] = [
-  'system',
-  'light',
-  'dark',
-  'among-us',
-  'midnight',
-  'brand',
-  'dawn',
-  'sand',
-  'lavender',
-  'ocean',
+const GROUPS = [
+  ['classic', 'groupClassic'],
+  ['tables', 'groupTables'],
+  ['darkStyles', 'groupDarkStyles'],
+  ['lightStyles', 'groupLightStyles'],
 ] as const
-
-function isUiThemeId(v: string): v is UiThemeId {
-  return (THEME_IDS as readonly string[]).includes(v)
-}
 
 export function ThemeToggle() {
   const { t } = useTranslation()
@@ -42,22 +32,15 @@ export function ThemeToggle() {
         }}
         aria-label={t('theme.label')}
       >
-        <optgroup label={t('theme.groupClassic')}>
-          <option value="system">{t('theme.system')}</option>
-          <option value="light">{t('theme.light')}</option>
-          <option value="dark">{t('theme.dark')}</option>
-        </optgroup>
-        <optgroup label={t('theme.groupDarkStyles')}>
-          <option value="among-us">{t('theme.amongUs')}</option>
-          <option value="midnight">{t('theme.midnight')}</option>
-          <option value="brand">{t('theme.brand')}</option>
-        </optgroup>
-        <optgroup label={t('theme.groupLightStyles')}>
-          <option value="dawn">{t('theme.dawn')}</option>
-          <option value="sand">{t('theme.sand')}</option>
-          <option value="lavender">{t('theme.lavender')}</option>
-          <option value="ocean">{t('theme.ocean')}</option>
-        </optgroup>
+        {GROUPS.map(([group, label]) => (
+          <optgroup key={group} label={t(`theme.${label}`)}>
+            {THEMES.filter((o) => o.group === group).map((o) => (
+              <option key={o.id} value={o.id}>
+                {t(`theme.${o.label}`)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
       </select>
     </div>
   )

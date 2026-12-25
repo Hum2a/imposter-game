@@ -38,11 +38,11 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
       >
         {ring ? (
           <div aria-hidden className="hidden @3xl:block">
-            <div className="absolute inset-x-[15%] inset-y-[17%] rounded-[50%] border-[12px] border-[oklch(0.38_0.07_55)] bg-[oklch(0.42_0.1_158)] shadow-[inset_0_6px_24px_rgb(0_0_0/0.45),0_16px_30px_-12px_rgb(0_0_0/0.5)]" />
+            <div className="absolute inset-x-[15%] inset-y-[17%] rounded-[50%] border-[12px] border-rail bg-felt shadow-[inset_0_6px_24px_rgb(0_0_0/0.45),0_16px_30px_-12px_rgb(0_0_0/0.5)]" />
             <svg viewBox={`0 0 ${RING_WIDTH} ${height}`} className="absolute inset-0 size-full">
               <defs>
                 <marker id="table-pointer" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-                  <path d="M0 0L10 5L0 10z" className="fill-[oklch(0.86_0.17_90)]" />
+                  <path d="M0 0L10 5L0 10z" className="fill-chalk" />
                 </marker>
               </defs>
               {Object.entries(pointing).map(([from, to]) => {
@@ -55,13 +55,13 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
                     data-pointer={`${from}>${to}`}
                     d={pointerPath(a, b, height)}
                     markerEnd="url(#table-pointer)"
-                    className="fill-none stroke-[oklch(0.86_0.17_90)] stroke-[4]"
+                    className="fill-none stroke-chalk stroke-[4]"
                   />
                 )
               })}
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">
-              <p className="max-w-[32%] rounded-full bg-[oklch(0.42_0.1_158)] px-4 py-2 text-center font-display text-2xl leading-tight text-[oklch(0.96_0.03_100)]">
+              <p className="max-w-[32%] rounded-full bg-felt px-4 py-2 text-center font-display text-2xl leading-tight text-felt-ink">
                 {centre}
               </p>
             </div>

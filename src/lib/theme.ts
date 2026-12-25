@@ -1,33 +1,30 @@
-export type UiThemeId =
-  | 'system'
-  | 'light'
-  | 'dark'
-  | 'among-us'
-  | 'midnight'
-  | 'brand'
-  | 'dawn'
-  | 'sand'
-  | 'lavender'
-  | 'ocean'
+/** Every theme, in menu order. `rate` tunes the game sounds: below 1 is lower, above 1 is brighter. */
+export const THEMES = [
+  { id: 'system', group: 'classic', label: 'system', dark: null },
+  { id: 'light', group: 'classic', label: 'light', dark: false },
+  { id: 'dark', group: 'classic', label: 'dark', dark: true },
+  { id: 'noir', group: 'tables', label: 'noir', dark: true, rate: 0.75 },
+  { id: 'neon-casino', group: 'tables', label: 'neonCasino', dark: true, rate: 1.25 },
+  { id: 'cosy-pub', group: 'tables', label: 'cosyPub', dark: false, rate: 0.88 },
+  { id: 'space-station', group: 'tables', label: 'spaceStation', dark: true, rate: 1.5 },
+  { id: 'among-us', group: 'darkStyles', label: 'amongUs', dark: true },
+  { id: 'midnight', group: 'darkStyles', label: 'midnight', dark: true },
+  { id: 'brand', group: 'darkStyles', label: 'brand', dark: true },
+  { id: 'dawn', group: 'lightStyles', label: 'dawn', dark: false },
+  { id: 'sand', group: 'lightStyles', label: 'sand', dark: false },
+  { id: 'lavender', group: 'lightStyles', label: 'lavender', dark: false },
+  { id: 'ocean', group: 'lightStyles', label: 'ocean', dark: false },
+] as const satisfies readonly { id: string; group: string; label: string; dark: boolean | null; rate?: number }[]
+
+export type UiThemeId = (typeof THEMES)[number]['id']
+
+const themeOf = (id: UiThemeId) => THEMES.find((theme) => theme.id === id)!
 
 const STORAGE_KEY = 'imposter-ui-theme'
 const LEGACY_STORAGE_KEY = 'imposter-theme-preference'
 
-const ALL_IDS: readonly UiThemeId[] = [
-  'system',
-  'light',
-  'dark',
-  'among-us',
-  'midnight',
-  'brand',
-  'dawn',
-  'sand',
-  'lavender',
-  'ocean',
-] as const
-
-function isUiThemeId(v: string | null): v is UiThemeId {
-  return v !== null && (ALL_IDS as readonly string[]).includes(v)
+export function isUiThemeId(v: string | null): v is UiThemeId {
+  return THEMES.some((theme) => theme.id === v)
 }
 
 function readUiTheme(): UiThemeId {
@@ -42,24 +39,20 @@ function readUiTheme(): UiThemeId {
   return 'system'
 }
 
-function usesDefaultTokens(id: UiThemeId): boolean {
-  return id === 'system' || id === 'light' || id === 'dark'
+function isEffectiveDark(id: UiThemeId): boolean {
+  return themeOf(id).dark ?? window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-function isEffectiveDark(id: UiThemeId): boolean {
-  if (id === 'light' || id === 'dawn' || id === 'sand' || id === 'lavender' || id === 'ocean') {
-    return false
-  }
-  if (id === 'dark' || id === 'among-us' || id === 'midnight' || id === 'brand') {
-    return true
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
+/** How fast to play the game sounds, so each table has its own voice. */
+export function themeSoundRate(id: UiThemeId = readUiTheme()): number {
+  const theme = themeOf(id)
+  return 'rate' in theme ? theme.rate : 1
 }
 
 /** Apply `data-ui-theme`, `dark` class, and default-token reset for classic modes. */
 export function applyUiTheme(id: UiThemeId = readUiTheme()): void {
   const html = document.documentElement
-  if (usesDefaultTokens(id)) {
+  if (themeOf(id).group === 'classic') {
     html.removeAttribute('data-ui-theme')
   } else {
     html.setAttribute('data-ui-theme', id)

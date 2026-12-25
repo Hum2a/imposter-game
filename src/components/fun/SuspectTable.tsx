@@ -37,9 +37,9 @@ export function SuspectTable({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-col items-center gap-3', className)}>
       <div role="img" aria-label={t('site.heroLabel')} className="relative aspect-square w-full sm:aspect-[5/4] max-w-md">
-        <div className="absolute inset-x-[12%] inset-y-[20%] rounded-[50%] border-[10px] border-[oklch(0.38_0.07_55)] bg-[oklch(0.42_0.1_158)] shadow-[inset_0_6px_24px_rgb(0_0_0/0.45),0_16px_30px_-12px_rgb(0_0_0/0.5)]" />
+        <div className="absolute inset-x-[12%] inset-y-[20%] rounded-[50%] border-[10px] border-rail bg-felt shadow-[inset_0_6px_24px_rgb(0_0_0/0.45),0_16px_30px_-12px_rgb(0_0_0/0.5)]" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <p className="max-w-[46%] text-center font-display text-lg leading-tight text-[oklch(0.96_0.03_100)] sm:text-xl">
+          <p className="max-w-[46%] text-center font-display text-lg leading-tight text-felt-ink sm:text-xl">
             {t(done ? 'site.heroVerdict' : marks > 0 ? 'site.heroSuspicion' : 'site.heroClues')}
           </p>
         </div>

@@ -21,6 +21,11 @@
   --color-stamp: var(--stamp);
   --ease-deal: cubic-bezier(0.2, 0.9, 0.25, 1.1);
   --animate-stamp: stamp var(--motion-beat) var(--ease-deal) both;
+  --color-felt: var(--felt);
+  --color-felt-dark: var(--felt-dark);
+  --color-felt-ink: var(--felt-ink);
+  --color-rail: var(--rail);
+  --color-chalk: var(--chalk);
   --color-tag: var(--tag);
   --color-tag-foreground: var(--tag-foreground);
   --color-background: var(--background);
@@ -74,6 +79,15 @@
   --stamp: oklch(0.5 0.2 27);
   --tag: oklch(0.87 0.16 92);
   --tag-foreground: oklch(0.24 0.05 90);
+  /* The table itself: baize (also the backs of the cards), its wooden rail, and what is written on it. */
+  --felt: oklch(0.42 0.1 158);
+  --felt-dark: oklch(0.36 0.1 158);
+  --felt-ink: oklch(0.96 0.03 100);
+  --rail: oklch(0.38 0.07 55);
+  --chalk: oklch(0.86 0.17 90);
+  /* A faint pattern behind everything. */
+  --table-cloth: none;
+  --table-cloth-size: auto;
   /* The thickness of a card on the table. */
   --card-edge: oklch(0.5 0.05 155 / 32%);
   --background: oklch(0.94 0.035 150);
@@ -205,8 +219,6 @@ html[data-ui-theme='among-us'] {
   --muted-foreground: oklch(0.66 0.03 280);
   --accent: oklch(0.32 0.1 28);
   --accent-foreground: oklch(0.96 0.03 28);
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.55 0.2 28);
@@ -251,8 +263,6 @@ html[data-ui-theme='midnight'] {
   --muted-foreground: oklch(0.62 0.04 270);
   --accent: oklch(0.22 0.06 270);
   --accent-foreground: oklch(0.92 0.04 270);
-  --destructive: oklch(0.58 0.2 25);
-  --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 11%);
   --ring: oklch(0.68 0.1 250);
@@ -297,8 +307,6 @@ html[data-ui-theme='brand'] {
   --muted-foreground: oklch(0.65 0.04 20);
   --accent: oklch(0.28 0.12 22);
   --accent-foreground: oklch(0.96 0.02 22);
-  --destructive: oklch(0.55 0.22 22);
-  --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.55 0.2 22 / 28%);
   --input: oklch(0.55 0.2 22 / 22%);
   --ring: oklch(0.55 0.22 22);
@@ -511,6 +519,149 @@ html[data-ui-theme='ocean'] {
     rgba(15, 23, 42, 0.08) 0 10px 15px -3px, rgba(15, 23, 42, 0.04) 0 4px 6px -2px;
 }
 
+/* Table themes: these change the felt, the card backs and the room as well as the colours. */
+html[data-ui-theme='noir'] {
+  color-scheme: dark;
+  --radius: 0.125rem;
+  --background: oklch(0.14 0.005 250);
+  --foreground: oklch(0.94 0.008 90);
+  --card: oklch(0.21 0.006 250);
+  --primary: oklch(0.9 0.03 90);
+  --primary-foreground: oklch(0.2 0.01 90);
+  --secondary: oklch(0.3 0.006 250);
+  --secondary-foreground: oklch(0.94 0.008 90);
+  --muted: oklch(0.27 0.006 250);
+  --muted-foreground: oklch(0.76 0.008 90);
+  --accent: oklch(0.35 0.01 90);
+  --accent-foreground: oklch(0.96 0.01 90);
+  --border: oklch(1 0 0 / 16%);
+  --card-edge: oklch(0.08 0 0);
+  --felt: oklch(0.29 0.008 250);
+  --felt-dark: oklch(0.23 0.006 250);
+  --felt-ink: oklch(0.95 0.01 90);
+  --rail: oklch(0.45 0.008 250);
+  --chalk: oklch(0.9 0.03 90);
+  --table-cloth: repeating-linear-gradient(172deg, oklch(1 0 0 / 4%) 0 18px, transparent 18px 46px);
+  --card-foreground: oklch(0.94 0.008 90);
+  --popover: oklch(0.21 0.006 250);
+  --popover-foreground: oklch(0.94 0.008 90);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.9 0.03 90);
+  --text: var(--muted-foreground);
+  --text-h: var(--foreground);
+  --bg: var(--background);
+  --accent-brand: var(--primary);
+  --accent-bg: color-mix(in oklab, var(--primary) 14%, transparent);
+  --accent-border: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
+html[data-ui-theme='neon-casino'] {
+  color-scheme: dark;
+  --radius: 0.75rem;
+  --background: oklch(0.16 0.06 305);
+  --foreground: oklch(0.96 0.02 320);
+  --card: oklch(0.22 0.07 305);
+  --primary: oklch(0.84 0.14 195);
+  --primary-foreground: oklch(0.2 0.05 220);
+  --secondary: oklch(0.32 0.1 305);
+  --secondary-foreground: oklch(0.96 0.02 320);
+  --muted: oklch(0.28 0.08 305);
+  --muted-foreground: oklch(0.8 0.05 310);
+  --accent: oklch(0.38 0.14 335);
+  --accent-foreground: oklch(0.97 0.02 330);
+  --border: oklch(0.8 0.15 330 / 30%);
+  --card-edge: oklch(0.5 0.2 335);
+  --felt: oklch(0.34 0.14 320);
+  --felt-dark: oklch(0.27 0.12 310);
+  --felt-ink: oklch(0.97 0.03 195);
+  --rail: oklch(0.72 0.2 345);
+  --chalk: oklch(0.88 0.14 195);
+  --table-cloth: linear-gradient(oklch(0.7 0.2 335 / 9%) 1px, transparent 1px), linear-gradient(90deg, oklch(0.7 0.2 335 / 9%) 1px, transparent 1px);
+  --table-cloth-size: 44px 44px;
+  --card-foreground: oklch(0.96 0.02 320);
+  --popover: oklch(0.22 0.07 305);
+  --popover-foreground: oklch(0.96 0.02 320);
+  --input: oklch(0.8 0.15 330 / 30%);
+  --ring: oklch(0.84 0.14 195);
+  --text: var(--muted-foreground);
+  --text-h: var(--foreground);
+  --bg: var(--background);
+  --accent-brand: var(--primary);
+  --accent-bg: color-mix(in oklab, var(--primary) 14%, transparent);
+  --accent-border: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
+html[data-ui-theme='cosy-pub'] {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: oklch(0.89 0.04 75);
+  --foreground: oklch(0.25 0.04 45);
+  --card: oklch(0.97 0.02 85);
+  --primary: oklch(0.42 0.09 50);
+  --primary-foreground: oklch(0.98 0.015 85);
+  --secondary: oklch(0.87 0.045 75);
+  --secondary-foreground: oklch(0.28 0.05 45);
+  --muted: oklch(0.92 0.03 80);
+  --muted-foreground: oklch(0.42 0.04 50);
+  --accent: oklch(0.88 0.09 85);
+  --accent-foreground: oklch(0.28 0.05 50);
+  --border: oklch(0.8 0.045 70);
+  --card-edge: oklch(0.45 0.08 50 / 40%);
+  --felt: oklch(0.38 0.1 18);
+  --felt-dark: oklch(0.32 0.09 18);
+  --felt-ink: oklch(0.96 0.03 85);
+  --rail: oklch(0.42 0.08 50);
+  --chalk: oklch(0.86 0.14 85);
+  --table-cloth: repeating-linear-gradient(90deg, oklch(0.42 0.09 50 / 14%) 0 2px, transparent 2px 110px);
+  --card-foreground: oklch(0.25 0.04 45);
+  --popover: oklch(0.97 0.02 85);
+  --popover-foreground: oklch(0.25 0.04 45);
+  --input: oklch(0.8 0.045 70);
+  --ring: oklch(0.42 0.09 50);
+  --text: var(--muted-foreground);
+  --text-h: var(--foreground);
+  --bg: var(--background);
+  --accent-brand: var(--primary);
+  --accent-bg: color-mix(in oklab, var(--primary) 14%, transparent);
+  --accent-border: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
+html[data-ui-theme='space-station'] {
+  color-scheme: dark;
+  --radius: 1rem;
+  --background: oklch(0.13 0.035 265);
+  --foreground: oklch(0.95 0.015 240);
+  --card: oklch(0.21 0.04 258);
+  --primary: oklch(0.82 0.11 225);
+  --primary-foreground: oklch(0.2 0.05 250);
+  --secondary: oklch(0.31 0.05 255);
+  --secondary-foreground: oklch(0.95 0.015 240);
+  --muted: oklch(0.27 0.045 257);
+  --muted-foreground: oklch(0.78 0.03 240);
+  --accent: oklch(0.37 0.07 230);
+  --accent-foreground: oklch(0.97 0.015 230);
+  --border: oklch(0.85 0.05 230 / 20%);
+  --card-edge: oklch(0.09 0.03 265);
+  --felt: oklch(0.32 0.06 250);
+  --felt-dark: oklch(0.26 0.055 255);
+  --felt-ink: oklch(0.96 0.02 220);
+  --rail: oklch(0.65 0.025 240);
+  --chalk: oklch(0.86 0.17 150);
+  --table-cloth: radial-gradient(oklch(1 0 0 / 45%) 1px, transparent 1.5px), radial-gradient(oklch(0.85 0.1 225 / 40%) 1px, transparent 1.5px);
+  --table-cloth-size: 90px 110px, 150px 130px;
+  --card-foreground: oklch(0.95 0.015 240);
+  --popover: oklch(0.21 0.04 258);
+  --popover-foreground: oklch(0.95 0.015 240);
+  --input: oklch(0.85 0.05 230 / 20%);
+  --ring: oklch(0.82 0.11 225);
+  --text: var(--muted-foreground);
+  --text-h: var(--foreground);
+  --bg: var(--background);
+  --accent-brand: var(--primary);
+  --accent-bg: color-mix(in oklab, var(--primary) 14%, transparent);
+  --accent-border: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
 html.dark #social .button-icon {
   filter: invert(1) brightness(2);
 }
@@ -565,7 +716,7 @@ html.dark #social .button-icon {
 
 /* A clue still face down: the tag keeps its size, so nothing jumps when it turns. */
 .evidence-tag.evidence-tag-back {
-  background: repeating-linear-gradient(45deg, oklch(0.42 0.1 158) 0 6px, oklch(0.36 0.1 158) 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--felt) 0 6px, var(--felt-dark) 6px 12px);
 }
 
 .confetti {
@@ -607,8 +758,15 @@ html.dark #social .button-icon {
     box-shadow 150ms;
 }
 .poster-back {
-  border-color: oklch(0.3 0.07 158);
-  background: repeating-linear-gradient(45deg, oklch(0.42 0.1 158) 0 14px, oklch(0.38 0.1 158) 14px 28px);
+  border-color: var(--felt-dark);
+}
+.card-back,
+.poster-back {
+  background: repeating-linear-gradient(45deg, var(--felt) 0 14px, var(--felt-dark) 14px 28px);
+}
+.table-cloth {
+  background-image: var(--table-cloth);
+  background-size: var(--table-cloth-size);
 }
 .poster:disabled {
   opacity: 0.55;

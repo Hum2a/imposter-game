@@ -47,7 +47,12 @@
     "dawn": "Amanecer (cálido)",
     "sand": "Arena",
     "lavender": "Lavanda",
-    "ocean": "Océano"
+    "ocean": "Océano",
+    "groupTables": "Mesas",
+    "noir": "Cine negro",
+    "neonCasino": "Casino de neón",
+    "cosyPub": "Pub acogedor",
+    "spaceStation": "Estación espacial"
   },
   "game": {
     "clueWrite": "Escribe tu pista",
