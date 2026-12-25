@@ -583,8 +583,6 @@
     "landingTitle": "Someone at the table has the wrong word.",
     "landingLead": "Give one-word clues, side-eye your friends, and vote before the imposter blends in. Play in the browser or drop it into a Discord voice channel.",
     "playerSweetSpot": "players is when the table gets loud",
-    "specimenLabel": "Motion from the playground",
-    "specimenTitle": "Little pieces of the party",
     "landingPlay": "Jump in",
     "landingResume": "Back to table {{code}}",
     "stepsLabel": "How a round feels",
@@ -611,7 +609,25 @@
     "notFoundTitle": "That page wandered off.",
     "notFoundBody": "No game lives at this address. Head home or jump straight into a lobby.",
     "notFoundHome": "Back home",
-    "howRule7": "Hosts can mix it up in the lobby. Category only: the imposter gets a category instead of a word. Two imposters: for seven or more players, catch either one to win. Chaos rounds: now and then nobody is the imposter, or everybody is."
+    "howRule7": "Hosts can mix it up in the lobby. Category only: the imposter gets a category instead of a word. Two imposters: for seven or more players, catch either one to win. Chaos rounds: now and then nobody is the imposter, or everybody is.",
+    "heroLabel": "A round in four seconds. Fox says sour, Bolt says yellow and Boo says juicy. Zorp says green, everyone gets suspicious, and Zorp is the imposter.",
+    "heroClues": "One clue each",
+    "heroSuspicion": "Hang on. Green?",
+    "heroVerdict": "The word was lemon",
+    "heroStamp": "Imposter",
+    "heroReplay": "Deal it again",
+    "heroName": {
+      "one": "Fox",
+      "two": "Bolt",
+      "three": "Boo",
+      "four": "Zorp"
+    },
+    "heroClue": {
+      "one": "sour",
+      "two": "yellow",
+      "three": "juicy",
+      "four": "green"
+    }
   },
   "friends": {
     "title": "Friends",

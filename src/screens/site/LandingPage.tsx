@@ -6,10 +6,8 @@ import CountUp from '@/components/CountUp'
 import Magnet from '@/components/Magnet'
 import SpotlightCard from '@/components/SpotlightCard'
 import StarBorder from '@/components/StarBorder'
-import TrueFocus from '@/components/TrueFocus'
-import { BorderBeam } from '@/components/ui/border-beam'
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
-import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
+import { SuspectTable } from '@/components/fun/SuspectTable'
 import { RecentTables } from '@/components/RecentTables'
 import { InviteQr } from '@/components/InviteQr'
 import { buildWebInviteUrl, playPath } from '@/lib/party-room'
@@ -52,16 +50,12 @@ export function LandingPage() {
         </div>
       </header>
       <main id="site-main" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10">
-        <TrueFocus
-          sentence="Trust nobody tonight"
-          borderColor="var(--stamp)"
-          animationDuration={0.6}
-          pauseBetweenAnimations={0.8}
-        />
-        <h1 className="mt-6 max-w-3xl">
-          <BlurText text={t('site.landingTitle')} animateBy="words" className="text-4xl sm:text-6xl" />
+        <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr]">
+          <div>
+        <h1 className="!m-0 max-w-3xl">
+          <BlurText text={t('site.landingTitle')} animateBy="words" className="text-4xl sm:text-5xl" />
         </h1>
-        <p className="mt-4 max-w-xl text-base">
+        <p className="max-w-xl pt-4 text-base">
           {t('site.landingLead')}
         </p>
         <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
@@ -87,9 +81,12 @@ export function LandingPage() {
             onOpenChange={setQrOpen}
           />
         ) : null}
+          </div>
+          <SuspectTable className="w-full" />
+        </div>
         <RecentTables className="mt-6 max-w-md" />
         <p className="mt-8 flex items-baseline gap-2 text-sm text-muted-foreground">
-          <CountUp to={3} duration={1.2} className="text-3xl font-semibold text-foreground" />
+          <CountUp to={3} duration={1.2} className="font-display text-3xl text-foreground" />
           <span>{t('site.playerSweetSpot')}</span>
         </p>
         <section className="mt-8 grid gap-4 md:grid-cols-3" aria-label={t('site.stepsLabel')}>
@@ -99,15 +96,6 @@ export function LandingPage() {
               <p className="mt-2 text-sm text-muted-foreground">{step.body}</p>
             </SpotlightCard>
           ))}
-        </section>
-        <section className="relative mt-10 overflow-hidden rounded-2xl border border-border/70 bg-card/70 p-4" aria-label={t('site.specimenLabel')}>
-          <BorderBeam />
-          <h2 className="mb-3 text-lg font-semibold">{t('site.specimenTitle')}</h2>
-          <div className="flex flex-wrap justify-center gap-4">
-            <PlaygroundFrame id="suspect-card-reveal" />
-            <PlaygroundFrame id="rival-cards-clash" />
-            <PlaygroundFrame id="deduction-lock-in" />
-          </div>
         </section>
       </main>
       <footer className="relative z-10 border-t border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
