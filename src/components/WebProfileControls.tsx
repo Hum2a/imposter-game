@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronUp, Dices, LogIn, LogOut, User, Users } from 'lucide-react'
 
 import type { Phase } from '@/types/game'
@@ -288,19 +288,7 @@ export function WebProfileControls({
                 <User className="size-3" aria-hidden />
                 {t(identityLabelKey(identityMode))}
               </Badge>
-              {!supabaseConfigured ? (
-                <span className="text-xs text-muted-foreground">{t('profile.supabaseHint')}</span>
-              ) : null}
             </div>
-
-            <p className="text-xs leading-relaxed text-muted-foreground xl:max-w-xl">
-              <Trans
-                i18nKey="profile.whereRoundControls"
-                components={{
-                  gs: <span className="font-semibold text-foreground" />,
-                }}
-              />
-            </p>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="min-w-0 flex-1 space-y-2">

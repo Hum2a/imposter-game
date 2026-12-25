@@ -16,6 +16,19 @@ The **Alerts** workflow checks every four hours and fails, so GitHub emails you,
    - **Game server:** `npx wrangler rollback -c wrangler.party.toml`. Do not go back past a Durable Object migration.
 4. If every release has it, something outside changed: check https://www.cloudflarestatus.com, https://status.supabase.com and https://discordstatus.com.
 
+## "We set the table wrong"
+
+Players see this when our own settings disagree. The code in it says which:
+
+| Code | Cause |
+|---|---|
+| `NO_PARTY_HOST` | The site was built without `VITE_PARTYKIT_HOST`: only the host name of the game server, no `https://`. Set it in `wrangler.toml` and build again. |
+| `DISCORD_START` | Discord sign-in did not start: `VITE_DISCORD_CLIENT_ID`, or the `/api/token` mapping in the Discord portal ([DISCORD_SETUP.md](./DISCORD_SETUP.md)). |
+| `JOIN_NEED_TOKEN` | `JOIN_VERIFY` is on, and the player's app sent no Discord token. |
+| `JOIN_PARTY_JWT_REQUIRED` | `JOIN_JWT_REQUIRED` is on, but the site was built without `VITE_USE_PARTY_JWT`. |
+| `JOIN_PARTY_JWT_INVALID` | `PARTYKIT_JWT_SECRET` on the sign-in worker differs from `JOIN_JWT_SECRET` on the game server. |
+| `JOIN_PARTY_JWT_MISCONFIG` | `JOIN_JWT_REQUIRED` is on, and `JOIN_JWT_SECRET` is missing. |
+
 ## Reading a row
 
 | Column | Meaning |

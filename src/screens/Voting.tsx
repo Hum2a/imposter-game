@@ -134,7 +134,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                 <li key={p.id} className="flex items-center gap-2">
                   <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
                   <span className="font-medium text-foreground">{p.name}</span>
-                  <span>— {voteLine(p)}</span>
+                  <span>{voteLine(p)}</span>
                 <ConnectionBadge player={p} pausedAt={gameState.pausedAt} />
                 </li>
               ))}
@@ -325,7 +325,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                   <CircleDot className="size-3.5 shrink-0 opacity-40" aria-hidden />
                 )}
                 <span className="font-medium text-foreground">{p.name}</span>
-                <span>— {voteLine(p)}</span>
+                <span>{voteLine(p)}</span>
                 <ConnectionBadge player={p} pausedAt={gameState.pausedAt} />
               </li>
             ))}

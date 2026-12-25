@@ -162,7 +162,7 @@ for (const theme of ['light', 'dark'] as const) {
             ? { type: 'CAST_VOTE', skip: true }
             : { type: 'CAST_VOTE', targetId: 'mock-user' }
         )
-        await page.getByRole('radio', { name: guestIsImposter ? /Guest/i : /Vote to skip/i }).click()
+        await page.getByRole('radio', { name: guestIsImposter ? /Guest/i : /Skip vote/i }).click()
         await page.getByRole('button', { name: /^Confirm/i }).click()
         await waitGuestPhase('final_guess')
         await expect(page.getByText('Final guess', { exact: true })).toBeVisible()
@@ -245,7 +245,7 @@ test('keyboard only: a whole round against a bot, read out as it goes', async ({
 
   await tabUntil(/to vote for/i, 12)
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('radio', { name: /Vote to skip/i })).toBeChecked()
+  await expect(page.getByRole('radio', { name: /Skip vote/i })).toBeChecked()
   await page.keyboard.press('ArrowUp')
   await expect(page.getByRole('radio', { name: /\(bot\) to vote for/i })).toBeChecked()
   await tabUntil(/^Confirm/i, 12)

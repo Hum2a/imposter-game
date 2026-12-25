@@ -338,7 +338,6 @@ export default function Reveal({
                     className="flex flex-wrap items-baseline gap-x-2 rounded-md border border-border/60 px-3 py-2"
                   >
                     <span className="font-medium text-foreground">{pl?.name ?? pid}</span>
-                    <span className="text-muted-foreground">—</span>
                     <span>{clue || t(pl?.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}</span>
                   </li>
                 )
