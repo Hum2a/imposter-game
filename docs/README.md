@@ -8,6 +8,7 @@ Start here when you need depth beyond the root [README](../README.md).
 | [ART_DIRECTION.md](./ART_DIRECTION.md) | The look: colours, fonts, spacing and motion, and what each is for. |
 | [SOUND.md](./SOUND.md) | Music, sound effects and vibration: what plays when, and how to change it. |
 | [EFFECTS.md](./EFFECTS.md) | Which visual effects are used, which were removed, and why. |
+| [SECURITY_HEADERS.md](./SECURITY_HEADERS.md) | What browsers are told to allow, and how to add something. |
 | [LOOKS.md](./LOOKS.md) | Picture tests: what they cover, and accepting a new look. |
 | [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in. |
 | [SPEED.md](./SPEED.md) | Size and speed limits every pull request must meet. |
