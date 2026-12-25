@@ -12,7 +12,7 @@ export function PhaseBanner({ phase }: { phase: Phase }) {
   if (!moved) return null
   return (
     <div aria-hidden key={phase} className="phase-banner">
-      <p className="font-display text-4xl text-felt-ink sm:text-6xl">{t(`phaseBanner.${phase}`)}</p>
+      <span className="font-display text-4xl text-felt-ink sm:text-6xl">{t(`phaseBanner.${phase}`)}</span>
     </div>
   )
 }
