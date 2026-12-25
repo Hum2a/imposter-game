@@ -1195,5 +1195,22 @@
     "tally_other": "{{name}}, {{count}} votos",
     "cluesIn": "{{done}} de {{total}} pistas entregadas.",
     "votesIn": "{{done}} de {{total}} votos entregados."
+  },
+  "comfort": {
+    "open": "Comodidad",
+    "title": "Lectura y movimiento",
+    "text": "Tamaño del texto",
+    "font": "Letra",
+    "font_table": "De mesa",
+    "font_plain": "Sencilla",
+    "font_dyslexic": "Dislexia",
+    "spacing": "Más espacio entre letras",
+    "motion": "Movimiento",
+    "motion_full": "Todo",
+    "motion_reduced": "Calma",
+    "motion_minimal": "Quieto",
+    "motionHelp_full": "Cartas, confeti y chispas.",
+    "motionHelp_reduced": "Las cartas aún se giran. Sin confeti, chispas ni brillos.",
+    "motionHelp_minimal": "Nada se mueve."
   }
 }

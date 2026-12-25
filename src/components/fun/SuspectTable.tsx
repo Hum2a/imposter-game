@@ -6,6 +6,7 @@ import { SuspectAvatar } from '@/components/SuspectAvatar'
 import { Button } from '@/components/ui/button'
 import { parseSuspect } from '@/lib/suspect-avatar'
 import { cn } from '@/lib/utils'
+import { isStill } from '@/lib/comfort'
 
 const SEATS = [
   { key: 'one', face: 's:01131', place: 'left-[2%] top-[3%]' },
@@ -19,12 +20,11 @@ const STEP_MS = 500
 /** Four clues, three marks of suspicion, then the verdict. */
 const LAST_STEP = SEATS.length + 4
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** A whole round in four seconds. Plays once, then holds the last frame. */
 export function SuspectTable({ className }: { className?: string }) {
   const { t } = useTranslation()
-  const [still] = useState(reducedMotion)
+  const [still] = useState(isStill)
   const [step, setStep] = useState(still ? LAST_STEP : 0)
   const done = step >= LAST_STEP
 

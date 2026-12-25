@@ -1,12 +1,13 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
 import { EMOJI, useReactions } from '@/lib/reactions'
+import { useStill } from '@/lib/comfort'
 
 /** Whatever this player just threw out, over the corner of their card. The tray reads it out. */
 export function ReactionBubble({ playerId }: { playerId: string }) {
   const { t } = useTranslation()
-  const still = useReducedMotion() === true
+  const still = useStill()
   const now = useReactions().find((s) => s.playerId === playerId)
   const emoji = now && now.reaction in EMOJI ? EMOJI[now.reaction as keyof typeof EMOJI] : null
   return (

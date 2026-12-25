@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { usePlain } from '@/lib/comfort';
 
 export type StarBorderTheme = 'dark' | 'light';
 
@@ -243,13 +244,14 @@ const StarBorder = <T extends React.ElementType = 'button'>({
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
+  const plain = usePlain();
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!root || !canvas || !ctx) return undefined;
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = plain;
     const point: Point = { x: 0, y: 0, nx: 0, ny: -1 };
     const state = {
       width: 0,
@@ -626,7 +628,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       root.removeEventListener('focus', onFocus);
       root.removeEventListener('blur', onBlur);
     };
-  }, []);
+  }, [plain]);
 
   useEffect(() => {
     wakeRef.current?.();

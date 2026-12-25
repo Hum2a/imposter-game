@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { VenetianMask } from 'lucide-react'
 
@@ -6,11 +6,12 @@ import { Avatar } from '@/components/Avatar'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { VOTE_SKIP_VALUE, type GameState } from '@/types/game'
+import { useStill } from '@/lib/comfort'
 
 /** Who got the votes, once they are public. Bars grow a row at a time, most accused first. */
 export function VoteTally({ votes, players }: Pick<GameState, 'votes' | 'players'>) {
   const { t } = useTranslation()
-  const still = useReducedMotion() === true
+  const still = useStill()
   const byTarget = new Map<string, string[]>()
   for (const [voter, target] of Object.entries(votes)) {
     byTarget.set(target, [...(byTarget.get(target) ?? []), players[voter]?.name ?? voter])

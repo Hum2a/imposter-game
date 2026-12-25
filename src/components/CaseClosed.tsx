@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { awardNames, type Award, type Outcome } from '@/lib/round-awards'
 import { cn } from '@/lib/utils'
 import type { Player } from '@/types/game'
+import { usePlain } from '@/lib/comfort'
 
 type CaseClosedProps = {
   /** 1 unmasks, 2 shows the words, 3 gives the verdict. */
@@ -33,11 +34,12 @@ export const CASE_STEPS = 3
 export function CaseClosed({ step, still, onSkip, verdict, outcome, imposters, words, awards, children }: CaseClosedProps) {
   const { t } = useTranslation()
   const [unmasked, worded, closed] = [step >= 1, step >= 2, step >= 3]
+  const plain = usePlain()
   const pop = still ? false : { opacity: 0, scale: 0.85 }
 
   return (
     <Card className={cn('relative overflow-hidden border-2', closed && { won: 'border-primary', lost: 'border-stamp', neutral: '' }[outcome])}>
-      {closed && !still && outcome === 'lost' ? <Shatter /> : null}
+      {closed && !plain && outcome === 'lost' ? <Shatter /> : null}
       <CardHeader className="relative text-center">
         <div className="flex justify-center">
           <Badge variant="outline">{t('reveal.roundOver')}</Badge>
@@ -127,7 +129,7 @@ export function CaseClosed({ step, still, onSkip, verdict, outcome, imposters, w
           </Button>
         )}
       </CardContent>
-      {closed && !still && outcome === 'won' ? (
+      {closed && !plain && outcome === 'won' ? (
         <>
           <Confetti />
           <BorderBeam size={120} duration={6} />

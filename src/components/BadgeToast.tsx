@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,11 +7,12 @@ import { BadgeChip } from '@/components/RecordCard'
 import { Button } from '@/components/ui/button'
 import type { BadgeId } from '@/lib/player-record'
 import { cue } from '@/sfx/engine'
+import { useStill } from '@/lib/comfort'
 
 /** New badges, at the foot of the screen until closed or the round moves on. */
 export function BadgeToast({ badges }: { badges: readonly BadgeId[] }) {
   const { t } = useTranslation()
-  const still = useReducedMotion() === true
+  const still = useStill()
   const [closed, setClosed] = useState(false)
   const show = badges.length > 0 && !closed
 

@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
 import DecryptedText from '@/components/DecryptedText'
@@ -13,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { lobbyCodeFromPath, normalizeLobbyCode, playPath } from '@/lib/party-room'
 import { fetchRoomPreview, type RoomPreview } from '@/lib/room-preview'
+import { usePlain } from '@/lib/comfort'
 
 const CARD =
   'relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-card p-6'
@@ -41,7 +41,7 @@ export function InvitePage() {
 
 function TableInvite({ code }: { code: string }) {
   const { t } = useTranslation()
-  const still = useReducedMotion()
+  const plain = usePlain()
   const [room, setRoom] = useState<RoomPreview | null>(null)
 
   useEffect(() => {
@@ -83,7 +83,7 @@ function TableInvite({ code }: { code: string }) {
       >
         {t(room?.status === 'empty' ? 'join.openTable' : 'join.join')}
       </StarBorder>
-      {room?.status === 'open' && !still ? <BorderBeam /> : null}
+      {room?.status === 'open' && !plain ? <BorderBeam /> : null}
     </SpotlightCard>
   )
 }

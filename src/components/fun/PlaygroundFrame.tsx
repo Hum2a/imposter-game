@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getSpecimenFrameProps } from '@hum2a/playground'
+import { isPlain } from '@/lib/comfort'
 
 type FrameProps = {
   title: string
@@ -25,7 +26,7 @@ export function PlaygroundFrame({
 
   useEffect(() => {
     let cancelled = false
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = isPlain()
     void getSpecimenFrameProps(id, { forceReducedMotion: reduced }).then((next) => {
       if (!cancelled) setFrame(next ?? null)
     })

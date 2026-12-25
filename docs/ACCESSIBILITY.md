@@ -39,3 +39,13 @@ Write down the date, the reader and anything that was silent, doubled or out of 
 | Date | Reader | Result |
 |------|--------|--------|
 | not run yet | | |
+
+## Comfort settings
+
+The "Comfort" button (game bar and front page) keeps its choices on the device (`src/lib/comfort.ts`).
+
+- **Text size:** 100 to 150%. Everything is sized in `rem`, so the whole table grows. `e2e/comfort.spec.ts` plays a round on a phone at the biggest, widest setting and fails if anything sticks out.
+- **Letters:** the table's own fonts, plain system letters, or OpenDyslexic (SIL Open Font Licence; only downloaded when chosen). Plus wider spacing.
+- **Movement:** Full, Calm (cards still turn; no confetti, sparks, glows or magnets) or Still. A device set to reduce motion starts at Still.
+
+New animation must ask `useStill()` when it carries meaning and `usePlain()` when it is decoration, or use Tailwind's `motion-safe:`, which follows the same setting. Do not read `prefers-reduced-motion` directly.

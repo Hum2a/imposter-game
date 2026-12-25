@@ -1,10 +1,10 @@
 import { MessageCircleQuestion } from 'lucide-react'
-import { useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { talkPrompt, TALK_MS } from '@/lib/table-talk'
+import { useStill } from '@/lib/comfort'
 
 /**
  * Something to argue about while seats fill. Prompts follow the clock, so the whole table reads
@@ -12,7 +12,7 @@ import { talkPrompt, TALK_MS } from '@/lib/table-talk'
  */
 export function TableTalk() {
   const { t } = useTranslation()
-  const still = useReducedMotion() === true
+  const still = useStill()
   const [turn, setTurn] = useState(() => Math.floor(Date.now() / TALK_MS))
   const [mine, setMine] = useState(false)
 

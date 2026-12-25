@@ -7,6 +7,8 @@
 @import "@fontsource/courier-prime/latin-700.css";
 @import "@fontsource/courier-prime/latin-ext-400.css";
 @import "@fontsource/courier-prime/latin-ext-700.css";
+@import "@fontsource/opendyslexic/latin-400.css";
+@import "@fontsource/opendyslexic/latin-700.css";
 
 /*
   The look (palette, type, spacing, motion) is described in docs/ART_DIRECTION.md.
@@ -14,6 +16,9 @@
 */
 
 @custom-variant dark (&:is(.dark *));
+/* The player's own choice, which starts from the device's. See src/lib/comfort.ts. */
+@custom-variant motion-safe (&:where(html:not([data-motion='minimal']) *));
+@custom-variant motion-reduce (&:where(html[data-motion='minimal'] *));
 
 @theme inline {
   --font-display: var(--heading);
@@ -139,7 +144,8 @@
   --heading: 'Alfa Slab One', Rockwell, 'Roboto Slab', serif;
   --mono: 'Courier Prime', 'Courier New', ui-monospace, monospace;
 
-  font: 18px/145% var(--sans);
+  --text-scale: 1;
+  font: calc(18px * var(--text-scale)) / 145% var(--sans);
   letter-spacing: 0.18px;
   color-scheme: light dark;
   color: var(--text);
@@ -150,7 +156,7 @@
   -moz-osx-font-smoothing: grayscale;
 
   @media (max-width: 1024px) {
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
 }
 
@@ -714,14 +720,52 @@ html.dark #social .button-icon {
     box-shadow 200ms;
 }
 
+/* Reading settings. */
+html[data-font='plain'] {
+  --heading: var(--sans);
+  --mono: var(--sans);
+}
+html[data-font='dyslexic'] {
+  --sans: 'OpenDyslexic', 'Comic Sans MS', system-ui, sans-serif;
+  --heading: var(--sans);
+  --mono: var(--sans);
+}
+html:not([data-font='table']) :is(h1, h2, .font-display) {
+  font-weight: 700;
+}
+html[data-roomy] :is(button, a, label, [data-slot='badge']) {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+/* Sized to its frame already, so extra spacing would split its one word. */
+html[data-roomy] .stamp {
+  letter-spacing: 0;
+}
+html[data-roomy] :is(code, select, input) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+html[data-spacing='wide'] body {
+  letter-spacing: 0.06em;
+  word-spacing: 0.14em;
+  line-height: 1.7;
+}
+html[data-spacing='wide'] :is(p, li, dd) {
+  line-height: 1.7;
+}
+html[data-spacing='wide'] :is(h1, h2, h3) {
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+
 /* Sitting about in the waiting room: small and slow, so it never pulls the eye. */
 .idle-sway {
   transform-origin: 50% 100%;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .idle-sway {
-    animation: idle-sway 7s ease-in-out infinite;
-  }
+html[data-motion='full'] .idle-sway {
+  animation: idle-sway 7s ease-in-out infinite;
 }
 @keyframes idle-sway {
   0%,
@@ -738,10 +782,8 @@ html.dark #social .button-icon {
 }
 
 /* The last ten seconds: one beat a second, by size only, so nothing flashes. */
-@media (prefers-reduced-motion: no-preference) {
-  .timer-urgent {
-    animation: timer-beat 1s ease-in-out infinite;
-  }
+html:not([data-motion='minimal']) .timer-urgent {
+  animation: timer-beat 1s ease-in-out infinite;
 }
 @keyframes timer-beat {
   25% {
@@ -765,10 +807,8 @@ html.dark #social .button-icon {
   pointer-events: none;
   animation: phase-banner 1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
-@media (prefers-reduced-motion: reduce) {
-  .phase-banner {
-    display: none;
-  }
+html:not([data-motion='full']) .phase-banner {
+  display: none;
 }
 @keyframes phase-banner {
   from {
@@ -860,10 +900,8 @@ html.dark #social .button-icon {
   box-shadow: 0 0 0 3px oklch(0.5 0.2 27);
   transform: rotate(-1.5deg);
 }
-@media (prefers-reduced-motion: reduce) {
-  .poster {
-    transition: none;
-  }
+html[data-motion='minimal'] .poster {
+  transition: none;
 }
 
 /* The paper tag tied to a piece of evidence. */
@@ -909,22 +947,22 @@ h2 {
 }
 
 h1 {
-  font-size: 52px;
+  font-size: calc(52px * var(--text-scale));
   line-height: 1.08;
   letter-spacing: 0;
   margin: 32px 0;
   @media (max-width: 1024px) {
-    font-size: 36px;
+    font-size: calc(36px * var(--text-scale));
     margin: 20px 0;
   }
 }
 h2 {
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale));
   line-height: 118%;
   letter-spacing: 0;
   margin: 0 0 8px;
   @media (max-width: 1024px) {
-    font-size: 20px;
+    font-size: calc(20px * var(--text-scale));
   }
 }
 p {
@@ -940,7 +978,7 @@ code,
 }
 
 code {
-  font-size: 15px;
+  font-size: 0.85rem;
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);

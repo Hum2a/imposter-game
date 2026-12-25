@@ -1,6 +1,6 @@
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { Fragment, useCallback, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { FastForward, Flame, Minus, ThumbsDown } from 'lucide-react'
 
@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/card'
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
+import { useStill } from '@/lib/comfort'
 
 type ClueRevealProps = AuthUserProps & {
   me: Player
@@ -53,7 +54,7 @@ export default function ClueReveal({
   const isSpectator = me.isSpectator === true
   const lastCycle = gameState.clueCycle >= gameState.gameSettings.maxClueRounds
 
-  const still = useReducedMotion() === true
+  const still = useStill()
   const onFlip = useCallback(() => cue('flip'), [])
   const flips = useStaggeredCount(players.length, FLIP_MS, still, onFlip)
 

@@ -4,6 +4,7 @@ import './i18n/config'
 import './index.css'
 import { Root } from './Root.tsx'
 import { initAnalytics, trackEvent } from './lib/analytics'
+import { initComfort } from './lib/comfort'
 import { initTheme } from './lib/theme'
 
 initAnalytics()
@@ -27,6 +28,7 @@ if (typeof window !== 'undefined') {
 }
 
 initTheme()
+initComfort()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

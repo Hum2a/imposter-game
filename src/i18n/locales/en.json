@@ -1407,5 +1407,22 @@
     "tally_other": "{{name}}, {{count}} votes",
     "cluesIn": "{{done}} of {{total}} clues in.",
     "votesIn": "{{done}} of {{total}} votes in."
+  },
+  "comfort": {
+    "open": "Comfort",
+    "title": "Reading and motion",
+    "text": "Text size",
+    "font": "Letters",
+    "font_table": "Table",
+    "font_plain": "Plain",
+    "font_dyslexic": "Dyslexia",
+    "spacing": "More space between letters",
+    "motion": "Movement",
+    "motion_full": "Full",
+    "motion_reduced": "Calm",
+    "motion_minimal": "Still",
+    "motionHelp_full": "Cards, confetti and sparks.",
+    "motionHelp_reduced": "Cards still turn. No confetti, sparks or glows.",
+    "motionHelp_minimal": "Nothing moves."
   }
 }
