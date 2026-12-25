@@ -1031,7 +1031,12 @@
     "reportTitle": "What did {{name}} do?",
     "reportBody": "We keep their name and what they wrote for a few days so we can look. Someone reported by three people at different tables can’t sit at public tables for a while.",
     "nameSwapped": "Your name has a rude word in it, so this table calls you {{name}}.",
-    "trace": "Something broke? Quote table reference {{code}}."
+    "trace": "Something broke? Quote table reference {{code}}.",
+    "FULL": "Every chair is taken",
+    "FULL_help": "Stay here: we keep trying, and the first one to a free chair gets it.",
+    "openOwn": "Or open a table of your own",
+    "QUIET": "The table went to sleep",
+    "QUIET_help": "Nobody made a move for half an hour, so we cleared the chairs. The code still works."
   },
   "rules": {
     "open": "Rules",

@@ -353,6 +353,12 @@ const SNAPSHOT_MAX_AGE_MS = 5 * 60_000
 const RESTORE_MIN_REMAINING_MS = 20_000
 /** A ready player who does nothing for this long is away. */
 const READY_IDLE_MS = 2 * 60_000
+/** Players, bots and watchers together. Every change goes to everybody, so traffic grows with the square (docs/CAPACITY.md). */
+export const MAX_SEATS = 20
+/** Room for second tabs and people waiting, and an end to it for anybody opening sockets for fun. */
+export const MAX_SOCKETS = 60
+/** A table nobody touches costs as much as one being played, so it is closed. The code keeps working. */
+export const QUIET_MS = 30 * 60_000
 /** Long enough for any game night, short enough that a reused room code is not haunted. */
 const BAN_MS = 24 * 60 * 60_000
 /** Far above anybody playing, far below a script. */
@@ -979,7 +985,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   private addBot() {
     const bots = Object.values(this.state.players).filter((p) => p.isBot)
-    if (bots.length >= MAX_BOTS) return
+    if (bots.length >= MAX_BOTS || Object.keys(this.state.players).length >= MAX_SEATS) return
     const n = BOT_NAMES.findIndex((_, i) => !this.state.players[BOT_ID_PREFIX + i])
     const id = BOT_ID_PREFIX + n
     this.state.players[id] = {
@@ -1492,10 +1498,31 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   onConnect(conn: Connection, ctx?: { request: Request }) {
+    if ([...this.getConnections()].length > MAX_SOCKETS) {
+      this.turnAway(conn, 'FULL')
+      return
+    }
+    if (!this.quietTimer) {
+      this.lastMove = Date.now()
+      this.watchQuiet()
+    }
     const address = ctx?.request.headers.get(FROM_HEADER)
     if (address) this.addresses.set(conn.id, address)
     const uid = this.connToUser.get(conn.id)
     conn.send(JSON.stringify(this.serializeForViewer(uid)))
+  }
+
+  private lastMove = 0
+  private quietTimer: ReturnType<typeof setTimeout> | null = null
+
+  private watchQuiet() {
+    this.quietTimer = this.later(() => {
+      this.quietTimer = null
+      const open = [...this.getConnections()]
+      if (open.length === 0) return
+      if (Date.now() - this.lastMove < QUIET_MS) this.watchQuiet()
+      else for (const conn of open) this.turnAway(conn, 'QUIET')
+    }, this.lastMove + QUIET_MS - Date.now())
   }
 
   /** A socket sending far more than anybody could play is ignored until it slows down. */
@@ -1576,6 +1603,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       maxClueRounds?: number
     }
 
+    // A forgotten tab that reconnects is not somebody at the table.
+    if (msg.type !== 'JOIN' && this.userForConn(sender)) this.lastMove = Date.now()
     if (this.state.pausedAt !== null && PLAY_MOVES.has(msg.type)) return
 
     switch (msg.type) {
@@ -2411,6 +2440,12 @@ export class ImposterRoom extends Server<PartyEnv> {
     sender.send(JSON.stringify({ type: 'ERROR', code }))
   }
 
+  /** Refused and hung up on, so that waiting costs the table nothing. */
+  private turnAway(conn: Connection, code: 'FULL' | 'QUIET') {
+    this.refuse(conn, code)
+    conn.close(4000, code)
+  }
+
   private async handleJoin(
     msg: {
       userId: string
@@ -2503,6 +2538,13 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (from !== null && !playing && this.state.players[from]) {
       this.moveSeat(from, userId)
       moved = this.state.players[userId]!
+    }
+    if (!this.state.players[userId]) {
+      if (Object.keys(this.state.players).length >= MAX_SEATS) {
+        this.turnAway(sender, 'FULL')
+        return
+      }
+      this.lastMove = Date.now()
     }
     if (seatKey) this.seatKeys.set(userId, seatKey)
     if (moved) {
@@ -3191,8 +3233,10 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.joinRateByConn.delete(connection.id)
     this.addresses.delete(connection.id)
     this.messageCounts.delete(connection.id)
+    // Nobody at the table notices somebody at the door leaving.
+    if (!userId) return
 
-    if (userId) {
+    {
       let stillConnected = false
       for (const u of this.connToUser.values()) {
         if (u === userId) {

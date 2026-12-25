@@ -3,6 +3,7 @@
  * fills the tables all at the same moment, and plays one round at each.
  *
  *   node scripts/load-test.mjs [rooms=120] [players=6]
+ *   node scripts/load-test.mjs storm [people=300]     everybody at the door of one table
  *
  * Half the tables let the clue clock run out, to measure how late the server is.
  * It never touches the live game, which would refuse this many visitors from one address.
@@ -13,8 +14,9 @@ import net from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-const ROOMS = Number(process.argv[2] ?? 120)
-const PLAYERS = Number(process.argv[3] ?? 6)
+const STORM = process.argv[2] === 'storm'
+const ROOMS = STORM ? 1 : Number(process.argv[2] ?? 120)
+const PLAYERS = Number(process.argv[3] ?? (STORM ? 300 : 6))
 const PORT = 1996
 const WRITE_SECONDS = 15
 const store = mkdtempSync(path.join(tmpdir(), 'imposter-load-'))
@@ -115,6 +117,26 @@ async function playRoom(n) {
   return { seats }
 }
 
+/** Everybody arrives at one table in the same instant. The table must fill, turn the rest away, and still play. */
+async function storm() {
+  const crowd = Array.from({ length: PLAYERS }, (_, i) => new Seat('lobby-STORM', `p${i}`))
+  await Promise.all(crowd.map((s) => new Promise((resolve) => {
+    s.ws.addEventListener('close', () => resolve())
+    void s.until('seated', (g) => g.viewerId === s.id).then(() => (samples.join.push(now() - s.born), resolve()), resolve)
+  })))
+  const settled = Math.round(now() - Math.min(...crowd.map((s) => s.born)))
+  const inside = crowd.filter((s) => s.ws.readyState === WebSocket.OPEN)
+  console.log(`${PLAYERS} people at one door: ${inside.length} seated, ${PLAYERS - inside.length} turned away, settled after ${settled} ms`)
+  console.log(`Sit down:        ${spread(samples.join)}`)
+  const host = inside.find((s) => s.state.hostId === s.id)
+  const pressed = now()
+  host.send({ type: 'START_GAME' })
+  await Promise.all(inside.map((s) => s.until('writing', (g) => g.phase === 'clue_write')))
+  console.log(`Start → screens: ${Math.round(now() - pressed)} ms`)
+  crowd.forEach((s) => s.ws.close())
+  return Object.keys(host.state.players).length === inside.length
+}
+
 const spread = (list) => {
   const s = [...list].sort((a, b) => a - b)
   const at = (q) => Math.round(s[Math.min(s.length - 1, Math.floor(q * s.length))] ?? 0)
@@ -125,6 +147,9 @@ let failed = false
 try {
   for (let i = 0; i < 160 && !(await portOpen()); i++) await sleep(250)
   await fetch(`http://127.0.0.1:${PORT}/tables`)
+  if (STORM) {
+    failed = !(await storm())
+  } else {
   const began = now()
   const played = await Promise.allSettled(Array.from({ length: ROOMS }, (_, n) => playRoom(n)))
   const bad = played.filter((p) => p.status === 'rejected')
@@ -136,6 +161,7 @@ try {
   console.log(`Clock runs late: ${spread(samples.late)}`)
   console.log(`Per table: ${Math.round(totals.sent / ROOMS)} messages in, ${Math.round(totals.received / ROOMS)} out, ${Math.round(totals.bytes / ROOMS / 1024)} KB out, ${Math.round(totals.changes / ROOMS)} changes`)
   for (const p of played) if (p.status === 'fulfilled') p.value.seats.forEach((s) => s.ws.close())
+  }
 } finally {
   await stopWorker()
   rmSync(store, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })

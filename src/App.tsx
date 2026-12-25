@@ -301,7 +301,25 @@ export default function App() {
     )
   }
 
-  if (partyErrorCode === 'KICKED' || partyErrorCode === 'BANNED' || partyErrorCode === 'BLOCKED' || partyErrorCode === 'SEAT_MOVED') {
+  if (partyErrorCode === 'FULL') {
+    return (
+      <AppLoadingState
+        label={t('table.FULL')}
+        description={
+          <>
+            {t('table.FULL_help')}{' '}
+            {isDiscordActivity ? null : (
+              <a href="/" className="font-semibold text-foreground underline underline-offset-4">
+                {t('table.openOwn')}
+              </a>
+            )}
+          </>
+        }
+      />
+    )
+  }
+
+  if (partyErrorCode === 'QUIET' || partyErrorCode === 'KICKED' || partyErrorCode === 'BANNED' || partyErrorCode === 'BLOCKED' || partyErrorCode === 'SEAT_MOVED') {
     return (
       <AppConfigWarning
         title={t(`table.${partyErrorCode}`)}
@@ -310,7 +328,7 @@ export default function App() {
             <span className="block">{t(`table.${partyErrorCode}_help`)}</span>
             {partyErrorCode === 'BANNED' || partyErrorCode === 'BLOCKED' ? null : (
               <Button type="button" className="mt-4 min-h-11" onClick={() => window.location.reload()}>
-                {t(partyErrorCode === 'KICKED' ? 'table.rejoin' : 'table.joinAsNew')}
+                {t(partyErrorCode === 'SEAT_MOVED' ? 'table.joinAsNew' : 'table.rejoin')}
               </Button>
             )}
           </>

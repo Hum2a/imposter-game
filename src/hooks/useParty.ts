@@ -84,7 +84,9 @@ function mergeGameSettings(raw: unknown): GameSettings {
 }
 
 /** The server has taken this socket off the table for good. */
-const REMOVED = ['KICKED', 'BANNED', 'BLOCKED', 'SEAT_MOVED', 'OLD_CLIENT']
+const REMOVED = ['KICKED', 'BANNED', 'BLOCKED', 'SEAT_MOVED', 'OLD_CLIENT', 'QUIET']
+/** Refused for now: this lasts until the server seats them. */
+const WAITING = ['SEAT_TAKEN', 'FULL']
 
 export type SeatClaim = { ok: true; name: string; avatar: string } | { ok: false }
 
@@ -146,6 +148,8 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
       if (ws.readyState !== WebSocket.OPEN) ws.reconnect()
     }
     window.addEventListener('online', onOnline)
+    let retry: number | undefined
+    let knocks = 0
 
     ws.onmessage = (e: MessageEvent<string>) => {
       try {
@@ -156,6 +160,13 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
           console.warn('[party]', raw)
           // Stay out until the player chooses to come back.
           if (REMOVED.includes(code)) ws.close()
+          if (code === 'FULL') {
+            ws.close()
+            // Slower each time, and not all at once: a crowd at the door shares the day's requests with the players.
+            window.clearTimeout(retry)
+            const wait = Math.min(60_000, 12_000 * 2 ** knocks++)
+            retry = window.setTimeout(() => ws.reconnect(), wait * (1 + Math.random() / 2))
+          }
           return
         }
         if (raw.type === 'REACTION') {
@@ -196,7 +207,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         if (g.phase !== 'reveal') setRoundReceipt(null)
         // Refused sockets still receive table broadcasts; stay refused until seated.
         setPartyErrorCode((prev) =>
-          prev === 'SEAT_TAKEN' && g.viewerId !== userId ? prev : REMOVED.includes(prev ?? '') ? prev : null
+          WAITING.includes(prev ?? '') && g.viewerId !== userId ? prev : REMOVED.includes(prev ?? '') ? prev : null
         )
 
         const rr = g.revealReason
@@ -271,6 +282,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
       ws.removeEventListener('open', onOpen)
       ws.removeEventListener('close', onClose)
       window.removeEventListener('online', onOnline)
+      window.clearTimeout(retry)
       ws.close()
       socketRef.current = null
     }

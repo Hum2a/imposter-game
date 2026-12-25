@@ -14,6 +14,7 @@ export interface FakeConnection {
   id: string
   sent: string[]
   send(message: string): void
+  close(code?: number, reason?: string): void
   /** Every parsed state snapshot this connection has received. */
   states(): Record<string, any>[]
   lastState(): Record<string, any>
@@ -33,7 +34,15 @@ export function makeRoom(
       },
     },
   }
-  return new ImposterRoom(ctx, env)
+  const room = new ImposterRoom(ctx, env)
+  // The half-hour watch for quiet tables must not keep the test run alive.
+  const later = room.later.bind(room)
+  room.later = (work: () => void, ms: number) => {
+    const timer = later(work, ms)
+    if (ms > 10 * 60_000) timer.unref?.()
+    return timer
+  }
+  return room
 }
 
 let connSeq = 0
@@ -45,6 +54,9 @@ export function connect(room: Room): FakeConnection {
     sent: [],
     send(message: string) {
       conn.sent.push(message)
+    },
+    close() {
+      if (room._conns.includes(conn)) disconnect(room, conn)
     },
     states() {
       return conn.sent

@@ -31,7 +31,7 @@ The database number is this project only. Supabase also pauses a free project af
 
 **At 80 percent**, if the day is far from over:
 
-- *Time tables are open:* switch `public_tables` off ([FLAGS.md](./FLAGS.md)), so strangers stop opening tables and friends can go on by invitation. Forgotten tabs count too.
+- *Time tables are open:* switch `public_tables` off ([FLAGS.md](./FLAGS.md)), so strangers stop opening tables and friends can go on by invitation.
 - *Requests to all workers:* find the app that is using them in Cloudflare → Workers & Pages → each worker → Metrics. It may not be this one.
 - *Rows:* look for one table saving far too often ([LOGS.md](./LOGS.md)).
 - *Database size:* see which table grew, then delete what is no longer needed:

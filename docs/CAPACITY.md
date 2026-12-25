@@ -19,6 +19,40 @@ With 10 tables of 6, sitting down took 0.4 s and the clock was at most 15 ms lat
 
 **How to read it.** One PC did the work of the server and of every phone, so the waits show a full computer, not a slow game. On Cloudflare every table is its own object, on machines near the players, so tables do not slow each other down. What does carry over: nothing breaks, no connection drops, and clocks stay within a third of a second in a rush. These numbers have not been checked on the live server.
 
+## One table
+
+One round at a single table, same computer:
+
+| People | Out per round | Start pressed → every screen |
+|---|---|---|
+| 12 | 1.0 MB | 15 ms |
+| 16 | 1.9 MB | 17 ms |
+| **20, the limit** | **3.3 MB** | **18 ms** |
+| 24 | 5.6 MB | 20 ms |
+| 40 | 20.6 MB | 27 ms |
+
+The server would manage 40. The traffic, on phones above all, is what sets the limit. `MAX_SEATS` counts players, bots and watchers. A table also holds at most 60 connections (`MAX_SOCKETS`), for second tabs and people waiting.
+
+## Everybody at one door
+
+A link goes round and hundreds of people open it in the same second: `node scripts/load-test.mjs storm 300`.
+
+| At the door | Seated | Slowest to sit down | Everybody else told | Start pressed → every screen |
+|---|---|---|---|---|
+| 60 | 20 | 0.4 s | within 0.5 s | 61 ms |
+| 300 | 20 | 0.7 s | within 6 s | 58 ms |
+| 1,000 | 20 | 2.6 s | within 22 s | 68 ms |
+
+People who do not fit see "Every chair is taken". Their page hangs up, and knocks again after 12 to 18 seconds, then ever more slowly, up to once in 60 to 90 seconds. There is no order: the first to a free chair gets it. They can open a table of their own. The table itself does not notice them.
+
+300 people waiting for a whole hour make about 15,000 requests, out of the 100,000 a day that everything on the account shares. A public link seen by thousands can therefore still use up the day.
+
+## Splitting the load
+
+- **Tables** are split already: each is its own object, and Cloudflare sets no limit on how many there are. One table is never split further. With 20 people it handles a handful of messages a second, against a guide figure of 1,000 for one object.
+- **The public list** is the one object everybody shares. If it nears a few hundred requests a second, give each language its own (`TableDirectory` by name, in `server/src/tables.ts`). The page asks for all languages unless somebody picks one, so it would then ask each.
+- **Shared replays** are one object each.
+
 ## What a table uses
 
 A round with 6 players: 18 messages in, 120 out (284 KB), about 20 saves. With 12 players: 33 in, 418 out (1.3 MB), about 35 saves. Messages out are free. They grow with the square of the table, because every change goes to everybody and lists everybody.
@@ -29,14 +63,14 @@ A round with 6 players: 18 messages in, 120 out (284 KB), about 20 saves. With 1
 | Rows written | 100,000 | about 20 a round, more if one save counts as several rows | up to 5,000 rounds |
 | Requests | 100,000 | about 7 a round (20 messages count as one) | about 14,000 rounds |
 
-The allowance is shared by everything on the Cloudflare account and starts again at 00:00 UTC. Other apps on it hardly touch the first two rows, but they do use up to 35,000 of the 100,000 requests a day that all workers share ([USAGE.md](./USAGE.md)). When it runs out, tables stop working until then. An open table counts even while nobody does anything, so a forgotten tab uses as much as a game.
+The allowance is shared by everything on the Cloudflare account and starts again at 00:00 UTC. Other apps on it hardly touch the first two rows, but they do use up to 35,000 of the 100,000 requests a day that all workers share ([USAGE.md](./USAGE.md)). When it runs out, tables stop working until then. An open table counts even while nobody does anything. So after half an hour without a move everybody is sent home and the table goes to sleep: a forgotten tab costs about 225 GB-s, not a whole night. The code still works afterwards.
 
 On the paid plan ($5 a month) about 890 table-hours a month are included, and each further one costs about half a cent. Prices: [Cloudflare's page](https://developers.cloudflare.com/durable-objects/platform/pricing/), read on 25 December 2026.
 
 ## What to do about it
 
 1. Watch it: the Usage workflow warns at 50, 80 and 95 percent ([USAGE.md](./USAGE.md)).
-2. Next improvement: let quiet tables sleep. The room already saves itself and can come back from a restart, so it could use Cloudflare's hibernation, which stops the clock while nobody plays.
+2. Next improvement: sleep between moves too. The room already saves itself and can come back from a restart, so it could use Cloudflare's hibernation, which stops the clock while people think.
 3. Going over 29 table-hours a day regularly means either that improvement or the paid plan, which is the owner's decision.
 
 ## Limits on one visitor
