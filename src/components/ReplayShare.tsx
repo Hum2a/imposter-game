@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { isDiscordActivity } from '@/lib/discord-context'
+import { useIsOff } from '@/lib/flags'
 import { replayUrl } from '@/lib/replay'
 import type { ClientMessage, GameState } from '@/types/game'
 
@@ -20,6 +21,9 @@ type ReplayShareProps = {
 export function ReplayShare({ link, sharerName, canShare, canRemove, send }: ReplayShareProps) {
   const { t, i18n } = useTranslation()
   const [note, setNote] = useState('')
+  const off = useIsOff('replays')
+
+  if (off) return null
 
   if (!link) {
     return canShare ? (

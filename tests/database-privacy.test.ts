@@ -114,6 +114,24 @@ test('tables are counted by place, size and pack, and a drop raises an alert', a
   ])
 })
 
+test('a switch is off only while its row says so, and one left off for two weeks raises an alert', async () => {
+  const off = async () => (await as('anon', '', 'select flags_off() as f'))[0]!.f
+  const alerts = async () => (await as('anon', '', 'select flag_alerts() as a')).map((r) => r.a)
+  assert.deepEqual(await off(), [])
+  await db.exec("update feature_flags set is_off = true, why = 'broken' where name in ('replays', 'friends')")
+  assert.deepEqual(await off(), ['friends', 'replays'])
+  assert.deepEqual(await alerts(), [])
+  await db.exec("update feature_flags set changed_at = now() - interval '15 days' where name = 'replays'")
+  assert.deepEqual(await alerts(), ['"replays" has been switched off for more than two weeks'])
+  for (const role of ['anon', 'authenticated'] as const) {
+    await assert.rejects(as(role, ADA, 'select * from feature_flags'), /permission denied/)
+    await assert.rejects(as(role, ADA, 'update feature_flags set is_off = true'), /permission denied/)
+  }
+  await db.exec('update feature_flags set is_off = false')
+  assert.deepEqual(await off(), [])
+  assert.deepEqual(await alerts(), [])
+})
+
 test('errors are grouped by release, and a sudden rise raises an alert', async () => {
   const record = (side = 'client', area = 'screen', release = 'abc1234', text = 'Error: x') =>
     as('anon', '', `select record_error('${side}', '${area}', '${release}', '${text}', 'index.js:1:2')`)

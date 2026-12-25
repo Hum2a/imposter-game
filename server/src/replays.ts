@@ -1,3 +1,4 @@
+import { isOff, refreshFlags, type FlagsEnv } from './flags'
 import { DurableObject } from 'cloudflare:workers'
 import type { Replay } from './replay-data'
 
@@ -30,7 +31,7 @@ export class SharedReplay extends DurableObject {
   }
 }
 
-export type ReplaysEnv = { Replays?: DurableObjectNamespace<SharedReplay> }
+export type ReplaysEnv = FlagsEnv & { Replays?: DurableObjectNamespace<SharedReplay> }
 
 export const replayStore = (env: ReplaysEnv, id: string) => env.Replays?.get(env.Replays.idFromName(id)) ?? null
 
@@ -43,7 +44,8 @@ export async function handleReplays(request: Request, env: ReplaysEnv): Promise<
   const { pathname } = new URL(request.url)
   if (!pathname.startsWith('/replays/')) return null
   const headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }
+  await refreshFlags(env)
   const id = /^\/replays\/([0-9a-f]{32})$/.exec(pathname)?.[1]
-  const kept = id && request.method === 'GET' ? await replayStore(env, id)?.read() : null
+  const kept = id && request.method === 'GET' && !isOff(env, 'replays') ? await replayStore(env, id)?.read() : null
   return kept ? Response.json(kept, { headers }) : Response.json({ error: 'gone' }, { status: 404, headers })
 }

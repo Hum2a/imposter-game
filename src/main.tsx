@@ -1,3 +1,4 @@
+import { initFlags } from './lib/flags'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { languageReady } from './i18n/config'
@@ -45,6 +46,7 @@ if (typeof window !== 'undefined') {
   })
 }
 
+void initFlags()
 initTheme()
 initComfort()
 initInstall()

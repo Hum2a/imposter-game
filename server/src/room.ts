@@ -25,6 +25,7 @@ import { newReplayId, replayStore, type ReplaysEnv } from './replays'
 import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
 import { tableDirectory, type TablesEnv } from './tables'
 import { reportServerError, type ErrorEnv } from './errors'
+import { isOff } from './flags'
 import { FROM_HEADER, type RateLimiter } from './door'
 import { newSteps, newTableCount, sendSteps, type CountEnv, type TableCount } from './table-count'
 import { pairFailsProfanityFilter, SWAPPED_NAME, textFailsProfanityFilter } from './word-profanity'
@@ -920,7 +921,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.privateClues = {}
     this.state.revealedClues = {}
     this.state.phase = 'clue_write'
-    this.state.mutator = this.state.gameSettings.clueMutators
+    this.state.mutator = this.state.gameSettings.clueMutators && !isOff(this.env, 'special_modes')
       ? pickClueMutator(this.state.mutator ?? null)
       : null
     if (this.state.gameSettings.strictTurnOrder) {
@@ -1679,6 +1680,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         this.handlePhrase(this.userForConn(sender), msg.phrase, msg.targetId)
         break
       case 'SHARE_REPLAY':
+        if (isOff(this.env, 'replays')) break
         await this.shareReplay(this.userForConn(sender))
         break
       case 'UNSHARE_REPLAY':
@@ -2642,7 +2644,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     const { roleDetective, roleJester, roleDecoy } = this.state.gameSettings
     const enabled: Role[] = []
     // Chaos rounds are dealt without roles: a role would give the twist away or make no sense.
-    if (!this.state.twist) {
+    if (!this.state.twist && !isOff(this.env, 'special_modes')) {
       if (roleDetective) enabled.push('detective')
       if (roleJester) enabled.push('jester')
       if (roleDecoy) enabled.push('decoy')
@@ -2718,7 +2720,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       p.votedFor = null
     }
     this.state.twist = pickTwist({
-      enabled: this.state.gameSettings.chaosRounds,
+      enabled: this.state.gameSettings.chaosRounds && !isOff(this.env, 'special_modes'),
       players: ids.length,
       normalRounds: this.normalRounds,
       roundsCompleted: this.state.stats.roundsCompleted,
@@ -3244,7 +3246,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (this.isPractice()) return
     const playing = Object.values(players).filter((p) => !p.isSpectator).length
     const steps = newSteps(this.tableCount, { phase, winner, players: playing, packId: pairPackId ?? null })
-    sendSteps(this.env, steps, /^lobby-/.test(this.name ?? '') ? 'web' : 'discord', this.tableCount)
+    if (!isOff(this.env, 'analytics')) sendSteps(this.env, steps, /^lobby-/.test(this.name ?? '') ? 'web' : 'discord', this.tableCount)
   }
 
   broadcast() {

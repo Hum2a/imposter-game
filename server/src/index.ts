@@ -6,6 +6,7 @@ import {
 } from './allowed-origins'
 import { knocksTooOften, withAddress } from './door'
 import { handleErrors, reportServerError } from './errors'
+import { handleStatus } from './flags'
 import { normalizePartyPathname } from './party-path'
 import { ImposterRoom, type PartyEnv } from './room'
 import { handleTables, TableDirectory } from './tables'
@@ -38,7 +39,7 @@ async function answer(request: Request, env: PartyEnv): Promise<Response> {
   if (!(allowed instanceof Response) && (await knocksTooOften(request, env.Door))) {
     return new Response('Too many requests', { status: 429, headers: { 'Access-Control-Allow-Origin': '*', 'Retry-After': '60' } })
   }
-  const tables = allowed instanceof Response ? null : ((await handleTables(request, env)) ?? (await handleReplays(request, env)) ?? (await handleErrors(request, env)))
+  const tables = allowed instanceof Response ? null : ((await handleTables(request, env)) ?? (await handleReplays(request, env)) ?? (await handleErrors(request, env)) ?? (await handleStatus(request, env)))
   if (tables) return tables
   // Only rooms: the table list and replays are not for the open web to call.
   const routed = await routePartykitRequest(withAddress(rewritePartyPath(request)), { Main: env.Main }, {
