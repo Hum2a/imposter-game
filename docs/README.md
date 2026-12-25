@@ -36,6 +36,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | Guide | What it covers |
 |---|---|
 | [DEPLOY.md](./DEPLOY.md) | Putting it live, checking it, and common problems. |
+| [INFRA.md](./INFRA.md) | Every service, setting and secret, by name. |
 | [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) | Deploys and database changes from GitHub, and the secrets they need. |
 | [STAGING.md](./STAGING.md) | A second copy to try things on. |
 | [DISCORD_SETUP.md](./DISCORD_SETUP.md) | The Discord developer portal, step by step. |
