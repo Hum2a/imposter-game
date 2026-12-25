@@ -39,7 +39,7 @@ test('a table nobody touches goes to sleep, and one that is played does not', as
   const room = makeRoom()
   const conns = await joinAll(room, ['a', 'b'])
   t.mock.timers.tick(QUIET_MS - 1000)
-  await send(room, conns.get('b')!, { type: 'SET_READY', on: true })
+  await send(room, conns.get('b')!, { type: 'SET_READY', ready: true })
   t.mock.timers.tick(QUIET_MS - 1000)
   assert.equal(room._conns.length, 2, 'somebody made a move')
   // A forgotten tab that drops and comes back is not a move.

@@ -20,7 +20,7 @@ type Look = {
 }
 
 /** Warnings: things that stop somebody playing, or should not happen. */
-const WARN = new Set(['refused', 'restart'])
+const WARN = new Set(['refused', 'restart', 'denied', 'hung_up'])
 
 const newTrace = () => crypto.randomUUID().replaceAll('-', '').slice(0, 10)
 
@@ -80,6 +80,15 @@ export class RoomLog {
   /** `code` is one of ours, never something typed. */
   refused(code: string, phase: string) {
     this.write('refused', { code, phase })
+  }
+
+  /** `type` is a message from our own list. */
+  denied(type: string, phase: string) {
+    this.write('denied', { type, phase })
+  }
+
+  hungUp(why: 'flood' | 'nonsense', phase: string) {
+    this.write('hung_up', { why, phase })
   }
 
   /** Compares with last time and writes what changed. */
