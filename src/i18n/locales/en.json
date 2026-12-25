@@ -1435,6 +1435,8 @@
     "title": "Fresh cards are here",
     "body": "There’s a newer version of the game. Switching takes a second, and your seat is kept.",
     "now": "Switch now",
-    "later": "Later"
+    "later": "Later",
+    "oldTitle": "This page is from an old deck",
+    "oldBody": "The table has moved on to a newer version. Load the page again to sit down. If you still see this, give it a minute."
   }
 }

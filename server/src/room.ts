@@ -19,6 +19,7 @@ import {
   type WordLevel,
 } from './word-packs'
 import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
+import { OLDEST_CLIENT, PROTOCOL, protocolOf } from './protocol'
 import { makeReplay } from './replay-data'
 import { newReplayId, replayStore, type ReplaysEnv } from './replays'
 import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
@@ -1405,6 +1406,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       players: secrets.players,
       // The seat this socket really holds; null for refused or not-yet-joined sockets.
       viewerId: viewerId ?? null,
+      protocol: PROTOCOL,
     }
     if (this.state.phase === 'lobby') base.pairsLeft = this.pairsLeft()
     if (this.state.phase === 'reveal' && this.state.winner) {
@@ -1554,6 +1556,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       partyJwt?: string
       seatKey?: string
       seatCode?: string
+      protocol?: number
       word?: string
       imposterWord?: string
       category?: string
@@ -1567,6 +1570,10 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     switch (msg.type) {
       case 'JOIN':
+        if (protocolOf(msg.protocol) < this.oldestClient) {
+          sender.send(JSON.stringify({ type: 'ERROR', code: 'OLD_CLIENT' }))
+          break
+        }
         if (
           typeof msg.userId === 'string' &&
           msg.userId.length > 0 &&
@@ -2383,6 +2390,9 @@ export class ImposterRoom extends Server<PartyEnv> {
       }, DISCONNECT_GRACE_MS)
     )
   }
+
+  /** Tests raise this. */
+  private oldestClient = OLDEST_CLIENT
 
   private async handleJoin(
     msg: {

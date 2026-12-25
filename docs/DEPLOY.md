@@ -93,4 +93,6 @@ During a deploy, and for as long as somebody keeps a tab open, old pages talk to
 - **A page whose files are gone** reloads itself once. The seat is kept.
 - **Installed copies** say when a new version is ready ([OFFLINE.md](./OFFLINE.md)).
 
+What counts as too old, and how players are told: [RELEASES.md](./RELEASES.md).
+
 So: add fields rather than rename them, and never give an old message a new meaning.
