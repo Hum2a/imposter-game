@@ -27,6 +27,8 @@ async function table(): Promise<{ room: Room; people: Record<string, FakeConnect
   const room = makeStillRoom()
   const conns = await joinAll(room, ['ada', 'bob', 'cat', 'dan', 'eve'])
   await startWithWords(room, conns)
+  // Banning the imposter would end the round.
+  for (const p of Object.values(room.state.players) as { id: string; isImposter: boolean }[]) p.isImposter = p.id === 'dan'
   await send(room, conns.get('ada')!, { type: 'BAN_PLAYER', targetId: 'eve' })
   const watcher = await join(room, 'wes')
   return { room, people: { stranger: connect(room), banned: conns.get('eve')!, watcher, player: conns.get('cat')!, host: conns.get('ada')! } }

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { presetEmojiFromAvatarToken } from '@/data/avatar-presets'
 import { SuspectAvatar } from '@/components/SuspectAvatar'
 import { parseSuspect, suspectFor } from '@/lib/suspect-avatar'
-import { discordLinkedAvatarUrl, parseDiscordLinkedAvatar } from '@/lib/discord-avatar-token'
+import { discordLinkedAvatarUrl, isDiscordPictureHash, parseDiscordLinkedAvatar } from '@/lib/discord-avatar-token'
 
 export type AvatarSubject = {
   id: string
@@ -35,8 +35,8 @@ export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
     !errored
       ? linked
         ? discordLinkedAvatarUrl(linked.snowflake, linked.hash, px)
-        : user.avatar
-          ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=${px}`
+        : user.avatar && isDiscordPictureHash(user.avatar) && /^\d{5,32}$/.test(user.id)
+          ? discordLinkedAvatarUrl(user.id, user.avatar, px)
           : null
       : null
 

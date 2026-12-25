@@ -28,7 +28,8 @@ The letters are STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nform
 |---|---|---|---|
 | S | Another website opens a table in somebody's name | Only listed sites may connect, and there are no cookies to borrow | `allowed-origins.test` |
 | S | A copy of the site inside another page, to steal clicks | Only Discord may embed it | `security.spec` |
-| T | A name or clue that is really a script | React writes text as text; only our own scripts may run | `security.spec` |
+| T | A name or clue that is really a script | React writes text as text; only our own scripts may run | `hostile-text.spec`, `security.spec` |
+| T | A picture that is really an address, or a name with hidden characters | Only known pictures; hidden characters are taken out | `plain-text.test` |
 | I | Read a sign-in out of the address bar or a log | Room codes and queries are left out of logs and analytics | `room-log.test` |
 | D | A broken new version | Old files are kept, and it can be rolled back in a minute | [OUTAGES.md](./OUTAGES.md) |
 
