@@ -28,6 +28,9 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      - name: Icons and logos match the drawing (docs/ART_DIRECTION.md)
+        run: npm run assets:check
+
       - name: Lint & build client
         env:
           VITE_DISCORD_CLIENT_ID: '0'
@@ -130,7 +133,10 @@ jobs:
       - name: Check it is filled in
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" --jq '.body // ""' | node scripts/check-pr-text.mjs
+          PR: repos/${{ github.repository }}/pulls/${{ github.event.number }}
+        run: |
+          gh api --paginate "$PR/files" --jq "$(cat .github/changed-files.jq)" > changed.txt
+          gh api "$PR" --jq '.body // ""' | node scripts/check-pr-text.mjs changed.txt
 
   # Pictures of every screen (docs/LOOKS.md). Needs no game server.
   looks:

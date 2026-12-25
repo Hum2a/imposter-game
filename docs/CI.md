@@ -4,10 +4,10 @@ Every pull request runs `.github/workflows/ci.yml`. One result, **`build`**, pas
 
 | Job | Checks |
 |---|---|
-| `checks` | Unit tests, lint, types, build, speed on a phone |
+| `checks` | Unit tests, icons and logos against their drawing, lint, types, build, speed on a phone |
 | `e2e` (three parts) | Whole games in real browsers, and accessibility (axe) |
 | `looks` | Every screen against its picture ([LOOKS.md](./LOOKS.md)) |
-| `description` | The pull request says what changed and how to try it. Not asked of Dependabot. |
+| `description` | The pull request says what changed and how to try it. New pictures need a word about the look, and a new logo, font or main colour needs Humza's yes ([DESIGN_QA.md](./DESIGN_QA.md)). Not asked of Dependabot. |
 
 `flaky` runs too, but holds nothing up.
 

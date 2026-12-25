@@ -565,8 +565,7 @@
     "navTerms": "Terms",
     "navPrivacy": "Privacy",
     "landingTitle": "Someone at the table has the wrong word.",
-    "landingLead": "Give one-word clues, side-eye your friends, and vote before the imposter blends in. Play in the browser or drop it into a Discord voice channel.",
-    "playerSweetSpot": "players is when the table gets loud",
+    "landingLead": "Give one-word clues. Side-eye your friends. Vote before the imposter blends in.",
     "landingPlay": "Jump in",
     "landingResume": "Back to table {{code}}",
     "stepsLabel": "How a round feels",
@@ -610,7 +609,9 @@
       "three": "juicy",
       "four": "green"
     },
-    "licences": "Who made the pieces we used"
+    "licences": "Who made the pieces we used",
+    "addToDiscord": "Add to Discord",
+    "landingFacts": "3 to 20 players. Free. No account, nothing to install."
   },
   "friends": {
     "title": "Friends",
@@ -660,7 +661,8 @@
     "sent": "Guess sent. Fingers crossed.",
     "titleOther": "{{name}} was an imposter!",
     "descOther": "They get one guess at the crew word. No hints, no gasps.",
-    "yourWord": "The crew word is {{word}}"
+    "yourWord": "The crew word is {{word}}",
+    "clues": "What the others said"
   },
   "categories": {
     "food": "Food",
@@ -1473,5 +1475,20 @@
     "sureGuest": "Your name, rounds, badges and settings in this browser go for good, and you leave the table.",
     "yes": "Delete everything",
     "no": "Keep it"
+  },
+  "faq": {
+    "title": "Before you sit down",
+    "q1": "Is it free?",
+    "a1": "Yes. No ads, nothing to buy, and you don’t need an account.",
+    "q2": "How many of us do we need?",
+    "a2": "Three or more, up to 20 at a table. Short on friends? Add bots, or find an open table.",
+    "q3": "Do we have to install anything?",
+    "a3": "No. It runs in the browser on a phone or a computer, and inside Discord.",
+    "q4": "Can we play from different places?",
+    "a4": "Yes. Send your friends the link and talk in a call. No mic? The game has lines you can tap.",
+    "q5": "How long is a round?",
+    "a5": "A few minutes. Pick the Quick rules for a shorter one.",
+    "q6": "Can kids play?",
+    "a6": "The Family pack blocks rude words. Tables are private unless the host puts them on the public list."
   }
 }

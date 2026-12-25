@@ -1,6 +1,7 @@
 /**
  * Fails when the front page or the game gets slow on a phone. Build first, then: node scripts/speed-check.mjs
- * Two checks: how much each page downloads (exact), and Lighthouse on a simulated mid-range phone (best of three).
+ * Checks how much each page downloads (exact), Lighthouse speed on a simulated mid-range phone (best of three),
+ * and Lighthouse's marks for accessibility and for being found in a search.
  * The limits sit a little above today's numbers. Raise one only on purpose, and say why in the pull request.
  */
 import { spawn } from 'node:child_process'
@@ -17,6 +18,9 @@ const PAGES = [
   { name: 'Game', path: '/play', kb: { script: 410, stylesheet: 22, font: 70, image: 30 }, score: 70, lcp: 5000, tbt: 400, cls: 0.05 },
 ]
 const RUNS = 3
+// Green is 90 and up. These pages have full marks today.
+const FOUND = ['/', '/how-to-play', '/daily', '/about']
+const GREEN = 95
 
 const problems = []
 const check = (page, what, value, limit, unit = '') => {
@@ -29,11 +33,11 @@ const server = await preview({ preview: { port: 5197, strictPort: true }, logLev
 const base = 'http://localhost:5197'
 const out = mkdtempSync(path.join(tmpdir(), 'imposter-speed-'))
 
-async function lighthouse(url, n, triesLeft = 1) {
+async function lighthouse(url, n, only = 'performance', triesLeft = 1) {
   const file = path.join(out, `${n}.json`)
   // Not spawnSync: this same process serves the page.
   const run = spawn(
-    `npx --yes ${LIGHTHOUSE} ${url} --only-categories=performance --output=json --output-path="${file}" --quiet --chrome-flags="--headless=new --no-sandbox"`,
+    `npx --yes ${LIGHTHOUSE} ${url} --only-categories=${only} --output=json --output-path="${file}" --quiet --chrome-flags="--headless=new --no-sandbox"`,
     { shell: true, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, CHROME_PATH: chromium.executablePath() } }
   )
   let said = ''
@@ -42,12 +46,12 @@ async function lighthouse(url, n, triesLeft = 1) {
   // On Windows it can fail to delete its own temporary folder after the report is written.
   try {
     const report = JSON.parse(readFileSync(file, 'utf8'))
-    if (!report.runtimeError && report.categories.performance.score !== null) return report
+    if (!report.runtimeError && Object.values(report.categories).every((c) => c.score !== null)) return report
   } catch {
     /* reported below */
   }
   // A browser tab can crash on a busy computer. That says nothing about the page, so try once more.
-  if (triesLeft > 0) return lighthouse(url, `${n}-again`, triesLeft - 1)
+  if (triesLeft > 0) return lighthouse(url, `${n}-again`, only, triesLeft - 1)
   throw new Error(`Lighthouse did not finish: ${said.slice(-500)}`)
 }
 
@@ -65,6 +69,19 @@ try {
     check(page.name, 'layout jumps', Math.round(best.audits['cumulative-layout-shift'].numericValue * 1000) / 1000, page.cls)
     // Lower is worse, so compare what is missing from 100.
     check(page.name, 'points short of 100', 100 - Math.round(best.categories.performance.score * 100), 100 - page.score)
+  }
+  // These marks don't depend on speed, so the pages can go two at a time.
+  for (let i = 0; i < FOUND.length; i += 2) {
+    await Promise.all(
+      FOUND.slice(i, i + 2).map(async (at, n) => {
+        const { categories } = await lighthouse(base + at, `found-${i + n}`, 'accessibility,seo')
+        for (const c of Object.values(categories)) {
+          const mark = Math.round(c.score * 100)
+          console.log(`  ${mark >= GREEN ? 'ok  ' : 'LOW '} ${at} ${c.title}: ${mark} of 100 (at least ${GREEN})`)
+          if (mark < GREEN) problems.push(`${at}: ${c.title} is ${mark} of 100, at least ${GREEN}`)
+        }
+      })
+    )
   }
 } finally {
   await new Promise((resolve) => server.httpServer.close(resolve))

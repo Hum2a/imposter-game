@@ -13,6 +13,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "assets:brand": "node scripts/rasterize-brand-assets.mjs",
+    "assets:check": "node scripts/check-brand-assets.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "release": "node scripts/release.mjs",

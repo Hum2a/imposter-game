@@ -38,7 +38,7 @@ test('the game asks for no line that does not exist, and keeps none it never ask
   assert.ok(asked.length > 500)
   assert.deepEqual([...new Set(asked)].filter((key) => !exists(key)), [])
 
-  const starts = [...code.matchAll(/`([\w.]+[._])\$\{/g)].map((m) => m[1]!)
+  const starts = [...code.matchAll(/`([\w.]+(?:[._]|\.[qa]))\$\{/g)].map((m) => m[1]!)
   const used = (key: string) => {
     const base = key.replace(/_(one|other)$/, '')
     return code.includes(`'${base}'`) || code.includes(`"${base}"`) || code.includes(`'${key}'`) || starts.some((s) => key.startsWith(s))

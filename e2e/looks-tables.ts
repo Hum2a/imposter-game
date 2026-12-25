@@ -25,13 +25,16 @@ const PEOPLE = [
 ] as const
 const CLUES: Record<string, string> = { 'mock-user': 'crunchy', p1: 'orchard', p2: 'cider', p3: 'marmalade', p4: 'red' }
 
-const room = makeRoom()
-const conns = new Map<string, FakeConnection>()
-for (const [id, name] of PEOPLE) conns.set(id, await join(room, id, name))
-const host = conns.get('mock-user')!
+const sit = async () => {
+  const room = makeRoom()
+  const conns = new Map<string, FakeConnection>()
+  for (const [id, name] of PEOPLE) conns.set(id, await join(room, id, name))
+  return { room, conns, host: conns.get('mock-user')! }
+}
+const { room, conns, host } = await sit()
 const tables: Record<string, unknown> = {}
-const take = (name: string, phase: string) => {
-  const state = host.lastState()
+const take = (name: string, phase: string, from = host) => {
+  const state = from.lastState()
   if (state.phase !== phase) throw new Error(`${name}: expected ${phase}, the table is at ${state.phase}`)
   tables[name] = state
 }
@@ -48,5 +51,34 @@ for (const [id, conn] of conns) {
   await send(room, conn, { type: 'CAST_VOTE', targetId: target })
 }
 take('result', 'reveal')
+
+/** Another table, where the person looking is the imposter and gets accused. */
+async function accused(settings: Record<string, unknown>, finalGuess = false) {
+  for (let i = 0; i < 100; i++) {
+    const { room, conns, host } = await sit()
+    await send(room, host, { type: 'SET_GAME_SETTINGS', ...settings })
+    const { imposterId } = await startWithWords(room, conns, 'apple', 'orange', finalGuess)
+    if (imposterId !== 'mock-user') continue
+    await submitAllClues(room, conns, (id) => CLUES[id]!)
+    await send(room, host, { type: 'CALL_VOTE' })
+    const vote = async () => {
+      for (const [id, conn] of conns) await send(room, conn, { type: 'CAST_VOTE', targetId: id === imposterId ? 'p1' : imposterId })
+    }
+    return { room, conns, host, vote }
+  }
+  throw new Error('never the imposter')
+}
+
+const talk = await accused({ discussionSeconds: 60, defence: true })
+await send(talk.room, talk.conns.get('p1')!, { type: 'SAY', phrase: 'suspect', targetId: 'mock-user' })
+await send(talk.room, talk.conns.get('p2')!, { type: 'SAY', phrase: 'unsure' })
+take('talk', 'discussion', talk.host)
+await send(talk.room, talk.host, { type: 'CALL_VOTE' })
+await talk.vote()
+take('defence', 'defence', talk.host)
+
+const last = await accused({}, true)
+await last.vote()
+take('guess', 'final_guess', last.host)
 
 process.stdout.write(JSON.stringify(tables), () => process.exit(0))
