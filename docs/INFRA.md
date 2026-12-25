@@ -53,6 +53,7 @@ Humza owns all the accounts. Everything is on free plans.
 | `ALLOWED_WEB_ORIGINS`, `ALLOW_DISCORD_ACTIVITY_ORIGINS` | Which sites may connect |
 | `JOIN_VERIFY`, `JOIN_JWT_REQUIRED` | Stricter joining, off by default |
 | `PUBLIC_TABLES` | `false` closes the public table list |
+| `LOG_SAMPLE` | 0 to 1: how many tables keep their everyday log lines ([LOGS.md](./LOGS.md)). Everything without it |
 | `FLAGS_OFF` | Parts to switch off when the database cannot say so ([FLAGS.md](./FLAGS.md)) |
 | `WORD_PROFANITY_FILTER`, `CLUE_STRICT_WORD` | Word checks |
 | `JOIN_RATE_LIMIT`, `JOIN_RATE_WINDOW_MS`, `JOIN_MAX_PER_CONN`, `JOIN_MAX_PER_USER` | Join limits |

@@ -26,7 +26,7 @@ The **Alerts** workflow checks every four hours and fails, so GitHub emails you,
 | `text` | The message. `<text>`, `<id>`, `<url>` and `<email>` stand for things taken out |
 | `spot` | File, line and column. For the website that is the built file: check out the release, run `npx vite build --sourcemap`, and look it up |
 
-Server errors are also in Cloudflare → imposter-party → Logs, as `server_error`. For a live look: `npx wrangler tail -c wrangler.party.toml`.
+Server errors are also in Cloudflare → imposter-party → Logs, as `server_error`. `table` there leads to everything that table did just before: [LOGS.md](./LOGS.md). For a live look: `npx wrangler tail -c wrangler.party.toml`.
 
 ## Good to know
 

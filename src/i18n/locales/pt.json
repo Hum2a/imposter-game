@@ -1030,7 +1030,8 @@
     "reportHeading": "Denunciar alguém",
     "reportTitle": "O que {{name}} fez?",
     "reportBody": "Guardamos o nome e o que a pessoa escreveu por alguns dias para podermos olhar. Quem for denunciado por três pessoas de mesas diferentes fica um tempo sem poder sentar em mesas públicas.",
-    "nameSwapped": "Seu nome tem um palavrão, então nesta mesa você se chama {{name}}."
+    "nameSwapped": "Seu nome tem um palavrão, então nesta mesa você se chama {{name}}.",
+    "trace": "Algo quebrou? Informe a referência da mesa {{code}}."
   },
   "rules": {
     "open": "Regras",

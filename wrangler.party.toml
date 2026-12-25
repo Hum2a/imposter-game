@@ -44,6 +44,16 @@ namespace_id = "1939"
   limit = 120
   period = 60
 
+# Our own lines from server/src/room-log.ts, kept for up to 7 days (docs/LOGS.md).
+# Cloudflare's line per request stays off: it would keep the room code and the visitor's address.
+[observability]
+enabled = true
+redact_query_string = true
+
+  [observability.logs]
+  enabled = true
+  invocation_logs = false
+
 # Non-secret flags. `npm run deploy` overrides these from `.env.deploy` via `--var`.
 # JOIN_JWT_SECRET is a Worker secret (`wrangler secret put`), not a var.
 [vars]

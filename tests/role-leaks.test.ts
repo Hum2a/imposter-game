@@ -50,6 +50,8 @@ async function play(t: TestContext, secret: Secret, settings: object, accused?: 
   fixedRandom(t)
   const storage = new Map<string, string>()
   let room: Room = makeRoom({}, storage)
+  // Random per table, and these tables are compared with each other.
+  Object.assign(room.log, { trace: 'reference', renew() {} })
   let conns = await joinAll(room, IDS)
   const heard: Heard = {}
   const phases = new Set<string>()
@@ -261,7 +263,7 @@ const KNOWN = {
     roundPoints wagers talkEndsAt speakingOrder phrases defendantId defenceText voteTied pairPackId
     pairRatings wheelNext wheelNow ownSettings matchWinners roundsScored tally lastMatch innocentId
     accusedId guessEndsAt finalGuess modLog pausedAt pauseEndsAt pauseUsedMs extendedIn gone nextPackId
-    invitePreview publicTable replayLink seers viewerId protocol canExtend canPause earlierClues cluesSubmitted
+    invitePreview publicTable replayLink seers viewerId protocol trace canExtend canPause earlierClues cluesSubmitted
     myClue clueStrictWord myPrediction
   `.trim().split(/\s+/),
   player: `

@@ -10,9 +10,9 @@ const save = (env: ErrorEnv, r: ErrorReport) =>
   callDatabase(env, 'record_error', { p_side: r.side, p_area: r.area, p_release: r.release, p_text: r.text, p_spot: r.spot })
 
 /** One room failing must not take the table with it, and somebody has to hear about it. */
-export function reportServerError(env: ErrorEnv, area: ErrorArea, error: unknown): Promise<void> {
+export function reportServerError(env: ErrorEnv, area: ErrorArea, error: unknown, table?: string): Promise<void> {
   const report = serverReport(area, error, env.RELEASE)
-  console.error(JSON.stringify({ event: 'server_error', ...report }))
+  console.error(JSON.stringify({ event: 'server_error', level: 'error', table, ...report }))
   return save(env, report)
 }
 
