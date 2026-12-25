@@ -96,11 +96,52 @@ jobs:
           VITE_DISCORD_TOKEN_URL: https://example.com/api/token
         run: npm run test:e2e -- --shard=${{ matrix.part }}/3
 
+  # Pictures of every screen (docs/LOOKS.md). Needs no game server.
+  looks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LOOKS: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Compare every screen
+        run: npx playwright test looks --retries=0
+
+      - name: Keep what differs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: looks-differences
+          path: test-results/
+          if-no-files-found: ignore
+
+      - name: Take new pictures
+        if: failure()
+        run: npx playwright test looks --retries=0 --update-snapshots
+
+      - name: Offer them (node scripts/save-looks.mjs)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: looks
+          path: e2e/looks.spec.ts-snapshots/*-linux.png
+
   # One result for the whole run.
   build:
     if: always()
-    needs: [checks, e2e]
+    needs: [checks, e2e, looks]
     runs-on: ubuntu-latest
     steps:
       - name: Everything passed
-        run: test "${{ needs.checks.result }} ${{ needs.e2e.result }}" = 'success success'
+        run: test "${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.looks.result }}" = 'success success success'

@@ -40,6 +40,8 @@ test('room codes are left out of analytics', () => {
 test('Discord and mock sessions skip the landing page', () => {
   assert.equal(resolveSiteRoute('/', '', { discordActivity: true, mock: false }), 'play')
   assert.equal(resolveSiteRoute('/', '', { discordActivity: false, mock: true }), 'play')
+  assert.equal(resolveSiteRoute('/', '?landing', { discordActivity: false, mock: true }), 'landing')
+  assert.equal(resolveSiteRoute('/', '?landing', { discordActivity: true, mock: false }), 'play')
 })
 
 test('clue drafts and lobby codes match the server rules', () => {

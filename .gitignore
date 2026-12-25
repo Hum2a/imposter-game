@@ -57,3 +57,7 @@ test-results
 playwright-report
 
 supabase/.temp/
+
+# Picture tests: only the ones CI draws are shared.
+e2e/*-snapshots/*-win32.png
+e2e/*-snapshots/*-darwin.png
