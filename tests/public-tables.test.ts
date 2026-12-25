@@ -148,6 +148,7 @@ test('a reported table goes private, and an empty one is forgotten', async (t) =
   const other = await publicRoom(t, 'lobby-WXYZ23')
   await send(other.room, other.conns.get('ada'), { type: 'SET_PUBLIC_TABLE', on: true })
   assert.equal((await other.list()).length, 1)
+  clearTimeout(other.room.listTimer)
   t.mock.timers.enable({ apis: ['setTimeout'] })
   for (const conn of other.conns.values()) disconnect(other.room, conn)
   t.mock.timers.tick(60_000)

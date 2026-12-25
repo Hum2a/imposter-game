@@ -2089,6 +2089,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.resetRound()
       this.nextCustomPair = null
       this.state = { ...this.defaultState(), stats, round }
+      // Nobody is left to broadcast to, but the public list still has to hear.
+      this.updateListing()
       this.saveSnapshot()
       return true
     }
