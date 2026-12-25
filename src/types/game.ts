@@ -305,6 +305,8 @@ export interface GameState {
   departedName?: string | null
   /** What the server speaks. Higher than ours means this page is out of date. */
   protocol?: number
+  /** This table's reference in the server's log. Says nothing about anybody. */
+  trace?: string
 }
 
 export type ClientMessage =

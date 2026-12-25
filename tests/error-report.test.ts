@@ -101,7 +101,7 @@ test('a message or a timer that breaks is reported, and the room plays on', asyn
   }
   await send(room, ada, { type: 'SET_READY', ready: true })
   assert.equal(logged.length, 1)
-  assert.deepEqual({ ...JSON.parse(logged[0]!), spot: '' }, { event: 'server_error', side: 'server', area: 'message', release: 'abc1234', text: 'TypeError: <text> is not ready', spot: '' })
+  assert.deepEqual({ ...JSON.parse(logged[0]!), spot: '' }, { event: 'server_error', level: 'error', table: room.log.trace, side: 'server', area: 'message', release: 'abc1234', text: 'TypeError: <text> is not ready', spot: '' })
   room.later(() => {
     throw new Error('late')
   }, 5)

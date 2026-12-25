@@ -139,6 +139,9 @@ export function TableMenu({ gameState, myId, send, roomCode, seatCode, children 
               </ul>
             </div>
           ) : null}
+          {gameState.trace ? (
+            <p className="text-sm text-muted-foreground md:col-span-2">{t('table.trace', { code: gameState.trace })}</p>
+          ) : null}
         </section>
       ) : null}
       <ConfirmModal

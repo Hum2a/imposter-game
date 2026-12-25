@@ -38,6 +38,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [DEPLOY.md](./DEPLOY.md) | Putting it live, checking it, and common problems. |
 | [INFRA.md](./INFRA.md) | Every service, setting and secret, by name. |
 | [FLAGS.md](./FLAGS.md) | Switching a part of the game off without a deploy. |
+| [LOGS.md](./LOGS.md) | Following one table through the server's log. |
 | [RELEASES.md](./RELEASES.md) | Versions, the changelog, and old pages meeting new servers. |
 | [CI.md](./CI.md) | What must pass before merging, shaky tests, and the merge rules. |
 | [PREVIEWS.md](./PREVIEWS.md) | Trying a pull request at its own address. |

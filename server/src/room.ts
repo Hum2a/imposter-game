@@ -26,6 +26,7 @@ import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type Tab
 import { tableDirectory, type TablesEnv } from './tables'
 import { reportServerError, type ErrorEnv } from './errors'
 import { isOff } from './flags'
+import { RoomLog, type LogEnv, type LogMemory } from './room-log'
 import { FROM_HEADER, type RateLimiter } from './door'
 import { newSteps, newTableCount, sendSteps, type CountEnv, type TableCount } from './table-count'
 import { pairFailsProfanityFilter, SWAPPED_NAME, textFailsProfanityFilter } from './word-profanity'
@@ -218,6 +219,7 @@ interface RoomSnapshot {
   usedPairs: string[]
   predictions: Record<string, string>
   tableCount?: TableCount
+  log?: LogMemory
 }
 
 interface GameState {
@@ -442,7 +444,7 @@ function roundResultSecret(env: PartyEnv): string | null {
   return s.length >= 32 ? s : null
 }
 
-export type PartyEnv = TablesEnv & ReplaysEnv & CountEnv & ErrorEnv & {
+export type PartyEnv = TablesEnv & ReplaysEnv & CountEnv & ErrorEnv & LogEnv & {
   /** Durable Object binding. Kebab-case `main` is the PartySocket party name. */
   Main: DurableObjectNamespace<ImposterRoom>
   JOIN_VERIFY?: string
@@ -578,12 +580,16 @@ export class ImposterRoom extends Server<PartyEnv> {
   /** Codes that move a seat to another device. One per player, used once, never saved. */
   private readonly seatCodes = new Map<string, { userId: string; expiresAt: number }>()
 
+  /** What happened here, for finding faults. Nothing private goes in. */
+  private readonly log: RoomLog
+
   private logEvent(event: Omit<RoundEvent, 'seq'>) {
     this.roundEvents.push({ seq: (this.roundEvents.at(-1)?.seq ?? 0) + 1, ...event })
   }
 
   constructor(ctx: DurableObjectState, env: PartyEnv) {
     super(ctx, env)
+    this.log = new RoomLog(env)
     this.state = this.defaultState()
   }
 
@@ -628,6 +634,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       usedPairs: this.usedPairs,
       predictions: this.predictions,
       tableCount: this.tableCount,
+      log: this.log.memory(),
     }
     const json = JSON.stringify(body)
     if (json === this.lastSnapshot) return
@@ -675,6 +682,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.usedPairs = snap.usedPairs ?? []
     this.predictions = snap.predictions ?? {}
     this.tableCount = snap.tableCount ?? newTableCount()
+    this.log.restore(snap.log, this.state.phase)
 
     // The restart closed every socket: everyone gets the normal grace to return.
     for (const p of Object.values(this.state.players)) {
@@ -1408,6 +1416,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       // The seat this socket really holds; null for refused or not-yet-joined sockets.
       viewerId: viewerId ?? null,
       protocol: PROTOCOL,
+      trace: this.log.trace,
     }
     if (this.state.phase === 'lobby') base.pairsLeft = this.pairsLeft()
     if (this.state.phase === 'reveal' && this.state.winner) {
@@ -1507,17 +1516,17 @@ export class ImposterRoom extends Server<PartyEnv> {
       try {
         work()
       } catch (error) {
-        void reportServerError(this.env, 'timer', error)
+        void reportServerError(this.env, 'timer', error, this.log.trace)
       }
     }, ms)
   }
 
   onException(error: unknown) {
-    void reportServerError(this.env, 'room', error)
+    void reportServerError(this.env, 'room', error, this.log.trace)
   }
 
   onError(_conn: unknown, error?: unknown) {
-    void reportServerError(this.env, 'room', error)
+    void reportServerError(this.env, 'room', error, this.log.trace)
   }
 
   async onMessage(sender: Connection, message: string | ArrayBuffer | ArrayBufferView) {
@@ -1525,7 +1534,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     try {
       await this.handleMessage(sender, message)
     } catch (error) {
-      void reportServerError(this.env, 'message', error)
+      void reportServerError(this.env, 'message', error, this.log.trace)
     }
   }
 
@@ -1572,7 +1581,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     switch (msg.type) {
       case 'JOIN':
         if (protocolOf(msg.protocol) < this.oldestClient) {
-          sender.send(JSON.stringify({ type: 'ERROR', code: 'OLD_CLIENT' }))
+          this.refuse(sender, 'OLD_CLIENT')
           break
         }
         if (
@@ -2275,6 +2284,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
     delete this.state.pointing[userId]
     this.stopPointingAt(userId)
+    this.log.about('left', userId, this.state.phase)
     delete this.state.players[userId]
     this.stopWatchingReady(userId)
     this.dropSeatCodes(userId)
@@ -2396,6 +2406,11 @@ export class ImposterRoom extends Server<PartyEnv> {
   /** Tests raise this. */
   private oldestClient = OLDEST_CLIENT
 
+  private refuse(sender: Connection, code: string) {
+    this.log.refused(code, this.state.phase)
+    sender.send(JSON.stringify({ type: 'ERROR', code }))
+  }
+
   private async handleJoin(
     msg: {
       userId: string
@@ -2415,13 +2430,13 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (!userId || !name || userId.startsWith(BOT_ID_PREFIX)) return
 
     if (!this.allowJoinAttempt(sender, userId)) {
-      sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_RATE_LIMITED' }))
+      this.refuse(sender, 'JOIN_RATE_LIMITED')
       return
     }
 
     const boundTo = this.connToUser.get(sender.id)
     if (boundTo && boundTo !== userId) {
-      sender.send(JSON.stringify({ type: 'ERROR', code: 'ALREADY_JOINED' }))
+      this.refuse(sender, 'ALREADY_JOINED')
       return
     }
 
@@ -2429,29 +2444,29 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (joinJwtRequired(this.env)) {
       const secret = joinJwtSecret(this.env)
       if (!secret) {
-        sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_PARTY_JWT_MISCONFIG' }))
+        this.refuse(sender, 'JOIN_PARTY_JWT_MISCONFIG')
         return
       }
       const pj = msg.partyJwt
       if (!pj || typeof pj !== 'string') {
-        sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_PARTY_JWT_REQUIRED' }))
+        this.refuse(sender, 'JOIN_PARTY_JWT_REQUIRED')
         return
       }
       const jwtOk = await verifyPartyJoinJwt(pj, secret, userId)
       if (!jwtOk) {
-        sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_PARTY_JWT_INVALID' }))
+        this.refuse(sender, 'JOIN_PARTY_JWT_INVALID')
         return
       }
       identityVerified = true
     } else if (joinVerifyEnabled(this.env)) {
       const token = msg.accessToken
       if (!token) {
-        sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_NEED_TOKEN' }))
+        this.refuse(sender, 'JOIN_NEED_TOKEN')
         return
       }
       const ok = await verifyDiscordUserId(token, userId)
       if (!ok) {
-        sender.send(JSON.stringify({ type: 'ERROR', code: 'JOIN_VERIFY_FAILED' }))
+        this.refuse(sender, 'JOIN_VERIFY_FAILED')
         return
       }
       identityVerified = true
@@ -2460,12 +2475,12 @@ export class ImposterRoom extends Server<PartyEnv> {
     const seatKey =
       typeof msg.seatKey === 'string' && SEAT_KEY_RE.test(msg.seatKey) ? msg.seatKey : null
     if (this.isBanned(userId, seatKey)) {
-      sender.send(JSON.stringify({ type: 'ERROR', code: 'BANNED' }))
+      this.refuse(sender, 'BANNED')
       return
     }
     if (this.state.publicTable) {
       if (await this.keptFromPublic(this.idsFor(sender.id, seatKey))) {
-        sender.send(JSON.stringify({ type: 'ERROR', code: 'BLOCKED' }))
+        this.refuse(sender, 'BLOCKED')
         return
       }
       // Gone while we asked: do not seat an empty chair.
@@ -2478,7 +2493,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (mine && !identityVerified && from !== userId) {
       // A seat taken without a key cannot be reclaimed until its grace ends.
       if (!seatKey || this.seatKeys.get(userId) !== seatKey) {
-        sender.send(JSON.stringify({ type: 'ERROR', code: 'SEAT_TAKEN' }))
+        this.refuse(sender, 'SEAT_TAKEN')
         return
       }
     }
@@ -2492,6 +2507,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (seatKey) this.seatKeys.set(userId, seatKey)
     if (moved) {
       this.connToUser.set(sender.id, userId)
+      this.log.about('moved', userId, this.state.phase)
       sender.send(
         JSON.stringify({ type: 'SEAT_CLAIMED', name: moved.name, avatar: moved.avatar })
       )
@@ -2503,6 +2519,8 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     const existing = this.state.players[userId]
     const phase = this.state.phase
+    if (Object.keys(this.state.players).length === 0) this.log.renew()
+    this.log.about(existing ? 'back' : phase === 'lobby' ? 'join' : 'watching', userId, phase)
 
     if (phase === 'lobby') {
       this.cancelGraceForUser(userId)
@@ -3188,6 +3206,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         // Only the host can restart the clock, so it cannot wait for them.
         if (userId === this.state.hostId) this.resume()
         this.scheduleDisconnectGrace(userId)
+        this.log.about('lost', userId, this.state.phase)
       }
     }
 
@@ -3249,8 +3268,22 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (!isOff(this.env, 'analytics')) sendSteps(this.env, steps, /^lobby-/.test(this.name ?? '') ? 'web' : 'discord', this.tableCount)
   }
 
+  private lookForLog() {
+    const { phase, round, pausedAt, players } = this.state
+    const seated = Object.values(players).filter((p) => !p.isSpectator)
+    this.log.look({
+      phase,
+      round,
+      paused: pausedAt !== null,
+      voted: seated.filter((p) => p.hasVoted).map((p) => p.id),
+      wrote: Object.keys(this.privateClues),
+      seats: seated.length,
+    })
+  }
+
   broadcast() {
     this.updateListing()
+    this.lookForLog()
     this.countSteps()
     this.saveSnapshot()
     this.planBots()
