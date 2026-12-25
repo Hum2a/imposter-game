@@ -1,10 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import GlareHover from '@/components/GlareHover'
-import PixelCard from '@/components/PixelCard'
 import StarBorder from '@/components/StarBorder'
-import TextPressure from '@/components/TextPressure'
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
 
 export function HowToPlayPage() {
@@ -24,28 +21,23 @@ export function HowToPlayPage() {
   ]
 
   return (
-    <GameAtmosphere particles>
+    <GameAtmosphere>
       <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10">
         <p className="text-sm">
           <a className="text-primary underline-offset-4 hover:underline" href="/">{t('site.brand')}</a>
         </p>
-        <h1 className="mt-3 h-24 max-w-xl">
-          <span className="sr-only">{t('site.howTitle')}</span>
-          <span aria-hidden="true" className="block">
-            <TextPressure text={t('site.howTitle')} className="h-24" />
-          </span>
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t('site.howLead')}</p>
-        <PixelCard className="mt-6 h-24 max-w-xs rounded-xl">
-          <p className="p-4 text-sm font-semibold text-primary">{t('site.howPixelLabel')}</p>
-        </PixelCard>
-        <ol className="mt-6 space-y-3">
+        <h1 className="!mx-0 !mb-0 !mt-3 !text-4xl sm:!text-5xl">{t('site.howTitle')}</h1>
+        <p className="max-w-2xl pt-3 text-base text-muted-foreground">{t('site.howLead')}</p>
+        <ol className="mt-6 grid gap-3 sm:grid-cols-2">
           {rules.map((rule, index) => (
-            <li key={rule}>
-              <GlareHover className="block rounded-xl border border-border/70 bg-card/85 p-4 text-sm leading-relaxed text-foreground">
-                <span className="mr-2 font-semibold text-primary">{index + 1}.</span>
-                {rule}
-              </GlareHover>
+            <li
+              key={rule}
+              className="flex items-start gap-4 rounded-xl border border-border bg-card p-4 text-base sm:odd:last:col-span-2 text-foreground shadow-[0_3px_0_var(--card-edge)]"
+            >
+              <span aria-hidden className="font-display text-3xl leading-none text-primary">
+                {index + 1}
+              </span>
+              <span>{rule}</span>
             </li>
           ))}
         </ol>

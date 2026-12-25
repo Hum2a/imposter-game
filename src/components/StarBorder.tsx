@@ -69,9 +69,10 @@ const LIGHT = 'pointer-events-none absolute top-[-48px] left-[-48px] -z-1 h-[cal
 
 const THEMES: Record<StarBorderTheme, Palette> = {
   dark: {
-    surface: '#0c0c0f',
-    text: '#fafafa',
-    track: 'rgba(255, 255, 255, 0.1)',
+    // This table's colours, so the button follows the theme.
+    surface: 'var(--primary)',
+    text: 'var(--primary-foreground)',
+    track: 'color-mix(in oklab, var(--primary-foreground) 35%, transparent)',
     light: '#ffffff'
   },
   light: {

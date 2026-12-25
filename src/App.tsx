@@ -348,8 +348,8 @@ export default function App() {
   const props = { gameState, send, me, isHost, auth }
 
   const shell = (body: ReactNode, phase: Phase) => (
-    <GameAtmosphere particles={!isDiscordActivity}>
-    <div className="table-cloth relative z-10 flex min-h-svh flex-col bg-background/70 text-foreground backdrop-blur-[2px]">
+    <GameAtmosphere>
+    <div className="relative z-10 flex min-h-svh flex-col text-foreground">
       {DISCORD_MOCK_ENABLED && !isDiscordActivity ? (
         <div
           className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-100"

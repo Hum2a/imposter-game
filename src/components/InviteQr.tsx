@@ -45,12 +45,10 @@ export function InviteQr({
   url,
   code,
   className,
-  onOpenChange,
 }: {
   url: string
   code: string
   className?: string
-  onOpenChange?: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -64,7 +62,6 @@ export function InviteQr({
         aria-expanded={open}
         onClick={() => {
           setOpen(!open)
-          onOpenChange?.(!open)
         }}
       >
         {open ? t('invite.hideQr') : t('invite.showQr')}

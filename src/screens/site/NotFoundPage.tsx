@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import FuzzyText from '@/components/FuzzyText'
-import LetterGlitch from '@/components/LetterGlitch'
 import StarBorder from '@/components/StarBorder'
 
 export function NotFoundPage() {
@@ -13,7 +12,6 @@ export function NotFoundPage() {
 
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center gap-4 overflow-hidden px-6 text-center">
-      <LetterGlitch className="pointer-events-none absolute inset-0 opacity-40" aria-hidden />
       <div className="relative z-10 flex flex-col items-center gap-4">
         <FuzzyText fontSize={72} color="currentColor" className="text-stamp">404</FuzzyText>
         <h1 className="text-3xl font-semibold">{t('site.notFoundTitle')}</h1>

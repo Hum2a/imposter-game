@@ -74,7 +74,7 @@ export function DailyPage() {
   const streak = dailyStreak(save.days, save.date)
 
   return (
-    <GameAtmosphere particles>
+    <GameAtmosphere>
       <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-10">
         <p className="text-sm">
           <a className="text-primary underline-offset-4 hover:underline" href="/">

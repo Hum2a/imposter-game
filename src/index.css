@@ -837,9 +837,11 @@ html.dark #social .button-icon {
 .poster-back {
   background: repeating-linear-gradient(45deg, var(--felt) 0 14px, var(--felt-dark) 14px 28px);
 }
-.table-cloth {
-  background-image: var(--table-cloth);
-  background-size: var(--table-cloth-size);
+.table-lamp {
+  background-image:
+    radial-gradient(ellipse 75% 60% at 50% -8%, color-mix(in oklab, var(--felt) 16%, transparent), transparent),
+    var(--table-cloth);
+  background-size: auto, var(--table-cloth-size);
 }
 .poster:disabled {
   opacity: 0.55;
