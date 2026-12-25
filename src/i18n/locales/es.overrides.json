@@ -947,7 +947,8 @@
     "centreClues": "¿Quién huele raro?",
     "pointsAt": "Mira de reojo a {{name}}",
     "suspectAria": "Añadir sospecha a {{name}}",
-    "unsuspectAria": "Quitar una marca de sospecha a {{name}}"
+    "unsuspectAria": "Quitar una marca de sospecha a {{name}}",
+    "invite": "Invita a alguien"
   },
   "peek": {
     "title": "Tu carta secreta",
@@ -969,5 +970,21 @@
     "count": "{{n}} de {{total}}",
     "save": "Usar este sospechoso",
     "saved": "Así eres tú"
+  },
+  "talk": {
+    "title": "Charla de mesa",
+    "another": "Otra pregunta",
+    "q1": "¿Quién miente peor aquí? A la de tres.",
+    "q2": "¿Cuál es la mejor mentira que has colado?",
+    "q3": "¿Quién necesita practicar su cara de póker?",
+    "q4": "Elige a quien le contarías un secreto. Ahora elige otra vez.",
+    "q5": "¿Qué te delata cuando mientes?",
+    "q6": "¿A quién acusaremos primero esta noche?",
+    "q7": "Di dos verdades y una mentira.",
+    "q8": "¿Quién duraría más como espía?",
+    "q9": "¿Cuál es tu estrategia? Miente.",
+    "q10": "¿Qué sospechoso tiene más cara de culpable?",
+    "q11": "¿Quién nunca se acuerda de las reglas?",
+    "q12": "¿Qué palabra odiarías que te tocara?"
   }
 }

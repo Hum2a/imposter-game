@@ -714,6 +714,29 @@ html.dark #social .button-icon {
     box-shadow 200ms;
 }
 
+/* Sitting about in the waiting room: small and slow, so it never pulls the eye. */
+.idle-sway {
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .idle-sway {
+    animation: idle-sway 7s ease-in-out infinite;
+  }
+}
+@keyframes idle-sway {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-4deg);
+  }
+  85% {
+    transform: rotate(3deg);
+  }
+}
+
 /* A clue still face down: the tag keeps its size, so nothing jumps when it turns. */
 .evidence-tag.evidence-tag-back {
   background: repeating-linear-gradient(45deg, var(--felt) 0 6px, var(--felt-dark) 6px 12px);

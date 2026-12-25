@@ -9,6 +9,8 @@ export type Seat = {
   className?: string
   /** 0 to 1: how suspicious the table is of them. Warms the card up. */
   heat?: number
+  /** Nobody sits here yet. */
+  empty?: boolean
 }
 
 type SeatedTableProps = {
@@ -77,6 +79,7 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
             return (
               <li
                 key={seat.id}
+                aria-hidden={seat.empty && !seat.content ? true : undefined}
                 style={
                   {
                     '--x': `${(x / RING_WIDTH) * 100}%`,
@@ -85,7 +88,8 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
                   } as CSSProperties
                 }
                 className={cn(
-                  'relative flex min-w-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-3 text-card-foreground seat-heat',
+                  'relative flex min-w-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-3 text-card-foreground motion-safe:transition-[left,top] motion-safe:duration-300',
+                  seat.empty ? 'border-2 border-dashed bg-card' : 'seat-heat',
                   ring &&
                     '@3xl:absolute @3xl:left-(--x) @3xl:top-(--y) @3xl:w-44 @3xl:-translate-x-1/2 @3xl:-translate-y-1/2 @3xl:flex-col @3xl:flex-nowrap @3xl:gap-1.5 @3xl:px-2 @3xl:text-center',
                   seat.className

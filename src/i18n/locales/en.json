@@ -1160,7 +1160,8 @@
     "centreClues": "Who smells off?",
     "pointsAt": "Side-eyeing {{name}}",
     "suspectAria": "Add suspicion to {{name}}",
-    "unsuspectAria": "Remove one suspicion mark from {{name}}"
+    "unsuspectAria": "Remove one suspicion mark from {{name}}",
+    "invite": "Invite somebody"
   },
   "peek": {
     "title": "Your secret card",
@@ -1182,5 +1183,21 @@
     "count": "{{n}} of {{total}}",
     "save": "Use this suspect",
     "saved": "This is you"
+  },
+  "talk": {
+    "title": "Table talk",
+    "another": "Ask another",
+    "q1": "Who here is the worst liar? Say it on three.",
+    "q2": "What’s the best lie you ever got away with?",
+    "q3": "Whose poker face needs work?",
+    "q4": "Pick the person you’d trust with a secret. Now pick again.",
+    "q5": "What gives you away when you’re lying?",
+    "q6": "Who will be accused first tonight?",
+    "q7": "Tell us two truths and a lie.",
+    "q8": "Who would last longest as a spy?",
+    "q9": "What’s your strategy? Lie about it.",
+    "q10": "Whose suspect looks guiltiest?",
+    "q11": "Who never remembers the rules?",
+    "q12": "What’s a word you’d hate to get?"
   }
 }
