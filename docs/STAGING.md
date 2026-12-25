@@ -16,7 +16,7 @@ DEPLOY_ENV_FILE=.env.deploy.staging node scripts/deploy.mjs all --dry-run
 DEPLOY_ENV_FILE=.env.deploy.staging node scripts/deploy.mjs all
 ```
 
-The script refuses a staging file that still has a live worker's name. A test keeps the staging template's settings the same as production's.
+`npm run infra:check` compares staging with production. The script refuses a staging file that still has a live worker's name. A test keeps the staging template's settings the same as production's.
 
 On Windows PowerShell:
 
