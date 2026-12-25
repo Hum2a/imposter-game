@@ -34,7 +34,7 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
       new MutationObserver((records) => {
         for (const r of records) {
           const el = r.target as HTMLElement
-          if (el.className?.includes?.('motion-safe:transition-opacity') && el.classList.contains('opacity-0'))
+          if (el.matches?.('[data-phase-screen].opacity-0'))
             w.fades.push(getComputedStyle(el).pointerEvents)
         }
       }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] })

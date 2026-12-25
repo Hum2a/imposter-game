@@ -84,6 +84,7 @@ export function PhaseScreenTransition({ phase, children }: PhaseScreenTransition
 
   return (
     <div
+      data-phase-screen
       className={cn(
         'flex min-h-0 flex-1 flex-col motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out',
         // The old screen's buttons must not act while it fades out.
