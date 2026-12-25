@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { AUTH_OPTIONS } from './auth-options'
 
 let client: SupabaseClient | null = null
 
@@ -32,11 +33,7 @@ export function getSupabase(): SupabaseClient | null {
   client = createClient(url, key, {
     // Without this, a database that hangs keeps a screen waiting for ever.
     global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(15_000) }) },
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
+    auth: AUTH_OPTIONS,
   })
   return client
 }

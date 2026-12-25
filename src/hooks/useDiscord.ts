@@ -239,12 +239,12 @@ export function useDiscord() {
     }
   }, [refreshWebSession])
 
-  const disableWebCloud = useCallback(async () => {
+  const disableWebCloud = useCallback(async (everywhere = false) => {
     setWebAuthBusy(true)
     setWebProfileError(null)
     setWebProfileInfoKey(null)
     try {
-      await disableWebCloudProfile()
+      await disableWebCloudProfile(everywhere)
       await refreshWebSession()
     } catch (e) {
       setWebProfileError(e instanceof Error ? e.message : 'Could not switch to guest')

@@ -1,50 +1,33 @@
 /**
- * Mint short-lived HS256 JWTs for Partykit JOIN (sub = Discord user id).
- * Secret must match Partykit env JOIN_JWT_SECRET.
+ * Writes join passes: "this is Discord user X, for table Y", good for two minutes and one use.
+ * The key is the same as the party worker's JOIN_JWT_SECRET, which checks them (server/src/join-jwt.ts).
  */
+export const PASS_LIFE_S = 120
 
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = ''
-  bytes.forEach((b) => {
-    binary += String.fromCharCode(b)
-  })
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const base64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const encode = (text: string) => new TextEncoder().encode(text)
+const part = (value: unknown) => base64Url(encode(JSON.stringify(value)))
+
+/** Whose sign-in this is. One made for another app is refused: its owner could use it to pose as that person here. */
+export async function discordUserOf(accessToken: string, clientId: string): Promise<string | null> {
+  try {
+    const res = await fetch('https://discord.com/api/v10/oauth2/@me', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return null
+    const me = (await res.json()) as { application?: { id?: unknown }; user?: { id?: unknown } }
+    return me.application?.id === clientId && typeof me.user?.id === 'string' ? me.user.id : null
+  } catch {
+    return null
+  }
 }
 
-function utf8JsonToBase64Url(obj: unknown): string {
-  return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(obj)))
-}
-
-async function hs256Sign(message: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  )
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))
-  return bytesToBase64Url(new Uint8Array(sig))
-}
-
-async function verifyDiscordAccessToken(accessToken: string): Promise<string | null> {
-  const res = await fetch('https://discord.com/api/v10/users/@me', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
-  if (!res.ok) return null
-  const u = (await res.json()) as { id?: string }
-  return typeof u.id === 'string' ? u.id : null
-}
-
-export async function mintPartyJoinJwt(accessToken: string, secret: string): Promise<string | null> {
-  const sub = await verifyDiscordAccessToken(accessToken)
-  if (!sub) return null
-
-  const now = Math.floor(Date.now() / 1000)
-  const exp = now + 600
-  const header = utf8JsonToBase64Url({ alg: 'HS256', typ: 'JWT' })
-  const payload = utf8JsonToBase64Url({ sub, iat: now, exp })
-  const signingInput = `${header}.${payload}`
-  const sig = await hs256Sign(signingInput, secret)
-  return `${signingInput}.${sig}`
+export async function writeJoinPass(userId: string, room: string, secret: string): Promise<string> {
+  const iat = Math.floor(Date.now() / 1000)
+  const body = { sub: userId, aud: 'imposter-party', room, iat, exp: iat + PASS_LIFE_S, jti: crypto.randomUUID() }
+  const signed = `${part({ alg: 'HS256', typ: 'JWT' })}.${part(body)}`
+  const key = await crypto.subtle.importKey('raw', encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return `${signed}.${base64Url(new Uint8Array(await crypto.subtle.sign('HMAC', key, encode(signed))))}`
 }

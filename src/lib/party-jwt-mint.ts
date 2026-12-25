@@ -26,11 +26,11 @@ export function usePartyJoinJwtEnabled(): boolean {
   return v === '1' || v === 'true'
 }
 
-export async function fetchPartyJoinJwt(accessToken: string): Promise<string | null> {
+export async function fetchPartyJoinJwt(accessToken: string, room: string): Promise<string | null> {
   const res = await fetch(partyJwtMintUrl(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ access_token: accessToken }),
+    body: JSON.stringify({ access_token: accessToken, room }),
   })
   if (!res.ok) return null
   const j = (await res.json()) as { party_jwt?: string }

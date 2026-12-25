@@ -26,6 +26,7 @@ The letters are STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nform
 
 | | What they try | What stops it | Checked by |
 |---|---|---|---|
+| S | Another website opens a table in somebody's name | Only listed sites may connect, and there are no cookies to borrow | `allowed-origins.test` |
 | S | A copy of the site inside another page, to steal clicks | Only Discord may embed it | `security.spec` |
 | T | A name or clue that is really a script | React writes text as text; only our own scripts may run | `security.spec` |
 | I | Read a sign-in out of the address bar or a log | Room codes and queries are left out of logs and analytics | `room-log.test` |
@@ -36,6 +37,7 @@ The letters are STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nform
 | | What they try | What stops it |
 |---|---|---|
 | S | Send a fake `/imposter` command | Discord's signature is checked |
+| S | Ask from another website, or with a sign-in made for another app | Only our page inside Discord may ask, and Discord is asked whose app it was (`signin.test`) |
 | S | Use a sign-in code somebody else got | Codes work once, only for our app and only with its secret, which never leaves the worker |
 | I | Read the app secret | It is a Cloudflare secret, never in the page or the repository |
 

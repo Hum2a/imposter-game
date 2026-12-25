@@ -522,7 +522,9 @@
     "historyVerifiedBadge": "Verificado",
     "historyReasonStoleShort": "Vitória roubada",
     "reroll": "Sortear outro nome",
-    "nameNow": "Você está jogando como {{name}}"
+    "nameNow": "Você está jogando como {{name}}",
+    "signOutEverywhere": "Sair em todos os lugares",
+    "signOutEverywhereHelp": "Em todos os aparelhos, inclusive neste. Nos outros pode levar até uma hora."
   },
   "wordPacks": {
     "classic": "Mistura clássica",

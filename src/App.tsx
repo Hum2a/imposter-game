@@ -186,8 +186,8 @@ export default function App() {
 
     void (async () => {
       let partyJwt: string | undefined
-      if (partyJwtMode && hasRealDiscordToken && accessToken) {
-        const pj = await fetchPartyJoinJwt(accessToken)
+      if (partyJwtMode && isDiscordActivity && partyRoomId && hasRealDiscordToken && accessToken) {
+        const pj = await fetchPartyJoinJwt(accessToken, partyRoomId)
         if (!cancelled && pj) partyJwt = pj
       }
 

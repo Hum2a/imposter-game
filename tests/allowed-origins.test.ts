@@ -53,3 +53,11 @@ test('discordActivityOriginsAllowed defaults on, explicit off values disable', (
   assert.equal(discordActivityOriginsAllowed('0'), false)
   assert.equal(discordActivityOriginsAllowed('no'), false)
 })
+
+test('"*." stands for one name in front, and nothing else', () => {
+  const list = ['https://*.game.example']
+  assert.equal(isWebSocketOriginAllowed('https://abc123.game.example', list, false), true)
+  for (const origin of ['https://game.example', 'https://.game.example', 'https://a.b.game.example', 'http://abc.game.example', 'https://evil.example/.game.example', 'https://abc.game.example.evil.example']) {
+    assert.equal(isWebSocketOriginAllowed(origin, list, false), false, origin)
+  }
+})
