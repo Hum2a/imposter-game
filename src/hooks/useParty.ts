@@ -83,7 +83,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
 }
 
 /** The server has taken this socket off the table for good. */
-const REMOVED = ['KICKED', 'BANNED', 'SEAT_MOVED']
+const REMOVED = ['KICKED', 'BANNED', 'BLOCKED', 'SEAT_MOVED']
 
 export type SeatClaim = { ok: true; name: string; avatar: string } | { ok: false }
 

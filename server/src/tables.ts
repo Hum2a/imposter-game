@@ -1,8 +1,10 @@
 import { DurableObject } from 'cloudflare:workers'
 import {
   emptyTableList,
+  isBlocked,
   listTables,
   putTable,
+  reportPerson,
   REPORT_REASONS,
   reportTable,
   tidy,
@@ -15,9 +17,14 @@ const STORAGE_SALT = 'tables:salt'
 
 /** One object holds the whole list. Rooms call it directly; browsers go through `handleTables`. */
 export class TableDirectory extends DurableObject {
+  /** A list saved by an older version may lack newer fields. */
+  private async load(): Promise<TableListData> {
+    return tidy({ ...emptyTableList(), ...(await this.ctx.storage.get<Partial<TableListData>>(STORAGE_LIST)) }, Date.now())
+  }
+
   private async change<T>(work: (data: TableListData) => T): Promise<T> {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const data = tidy((await this.ctx.storage.get<TableListData>(STORAGE_LIST)) ?? emptyTableList(), Date.now())
+      const data = await this.load()
       const result = work(data)
       await this.ctx.storage.put(STORAGE_LIST, data)
       return result
@@ -29,21 +36,44 @@ export class TableDirectory extends DurableObject {
   }
 
   async list(): Promise<PublicTable[]> {
-    const data = (await this.ctx.storage.get<TableListData>(STORAGE_LIST)) ?? emptyTableList()
-    return listTables(tidy(data, Date.now()))
+    return listTables(await this.load())
   }
 
-  async report(code: string, address: string, reason: string): Promise<'ok' | 'unknown' | 'limit'> {
+  /** Ids are kept only like this, so the list never holds an address. */
+  private async scramble(ids: readonly string[]): Promise<string[]> {
     let salt = await this.ctx.storage.get<string>(STORAGE_SALT)
     if (!salt) {
       salt = crypto.randomUUID()
       await this.ctx.storage.put(STORAGE_SALT, salt)
     }
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + address))
-    const who = [...new Uint8Array(hash).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    return Promise.all(
+      ids.map(async (id) => {
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + id))
+        return [...new Uint8Array(hash).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('')
+      })
+    )
+  }
+
+  async report(code: string, address: string, reason: string): Promise<'ok' | 'unknown' | 'limit'> {
+    const [who] = (await this.scramble([address])) as [string]
     const result = await this.change((data) => reportTable(data, { code, who, reason }, Date.now()))
     if (result === 'ok') console.warn(JSON.stringify({ event: 'table_report', code, reason }))
     return result
+  }
+
+  /** From a room, about somebody at its table. True when that person is now blocked. */
+  async reportPlayer(report: { code: string; who: string; target: string[]; reason: string; seen: object }): Promise<boolean> {
+    const [who, ...target] = (await this.scramble([report.who, ...report.target])) as [string, ...string[]]
+    const result = await this.change((data) => reportPerson(data, { code: report.code, who, target }, Date.now()))
+    if (result !== 'limit') {
+      console.warn(JSON.stringify({ event: 'player_report', code: report.code, reason: report.reason, result, ...report.seen }))
+    }
+    return result === 'blocked'
+  }
+
+  async isBlocked(ids: string[]): Promise<boolean> {
+    const scrambled = await this.scramble(ids)
+    return isBlocked(await this.load(), scrambled, Date.now())
   }
 }
 

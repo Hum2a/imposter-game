@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { ReportButton } from '@/components/ReportTable'
 import { QrCode } from '@/components/InviteQr'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,8 @@ export function TableMenu({ gameState, myId, send, roomCode, seatCode, children 
   const isHost = gameState.hostId === myId
   const others = Object.values(gameState.players).filter((p) => p.id !== myId && !p.isBot)
   const log = [...(gameState.modLog ?? [])].reverse()
-  const hasMenu = roomCode !== null || isHost || log.length > 0
+  const canReport = Boolean(gameState.publicTable) && others.length > 0
+  const hasMenu = roomCode !== null || isHost || log.length > 0 || canReport
 
   return (
     <div className="border-b border-border/60 px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16">
@@ -100,6 +102,27 @@ export function TableMenu({ gameState, myId, send, roomCode, seatCode, children 
                         </Button>
                       ))}
                     </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {canReport ? (
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold">{t('table.reportHeading')}</h2>
+              <ul className="space-y-1">
+                {others.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+                    <span className="min-w-0 truncate">{p.name}</span>
+                    <ReportButton
+                      name={p.name}
+                      title={t('table.reportTitle', { name: p.name })}
+                      body={t('table.reportBody')}
+                      send={async (reason) => {
+                        send({ type: 'REPORT_PLAYER', targetId: p.id, reason })
+                        return true
+                      }}
+                    />
                   </li>
                 ))}
               </ul>

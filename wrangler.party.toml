@@ -35,6 +35,15 @@ new_sqlite_classes = ["TableDirectory"]
 tag = "v3"
 new_sqlite_classes = ["SharedReplay"]
 
+# One network address may knock 120 times a minute (server/src/door.ts). Free on every plan.
+[[ratelimits]]
+name = "Door"
+namespace_id = "1939"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
 # Non-secret flags. `npm run deploy` overrides these from `.env.deploy` via `--var`.
 # JOIN_JWT_SECRET is a Worker secret (`wrangler secret put`), not a var.
 [vars]

@@ -4,6 +4,7 @@ import {
   isWebSocketOriginAllowed,
   parseAllowedWebOrigins,
 } from './allowed-origins'
+import { knocksTooOften, withAddress } from './door'
 import { normalizePartyPathname } from './party-path'
 import { ImposterRoom, type PartyEnv } from './room'
 import { handleTables, TableDirectory } from './tables'
@@ -34,10 +35,13 @@ function rejectForbiddenOrigin(request: Request, env: PartyEnv): Response | Requ
 export default {
   async fetch(request: Request, env: PartyEnv): Promise<Response> {
     const allowed = rejectForbiddenOrigin(request, env)
+    if (!(allowed instanceof Response) && (await knocksTooOften(request, env.Door))) {
+      return new Response('Too many requests', { status: 429, headers: { 'Access-Control-Allow-Origin': '*', 'Retry-After': '60' } })
+    }
     const tables = allowed instanceof Response ? null : ((await handleTables(request, env)) ?? (await handleReplays(request, env)))
     if (tables) return tables
     // Only rooms: the table list and replays are not for the open web to call.
-    const routed = await routePartykitRequest(rewritePartyPath(request), { Main: env.Main }, {
+    const routed = await routePartykitRequest(withAddress(rewritePartyPath(request)), { Main: env.Main }, {
       onBeforeConnect(req) {
         return rejectForbiddenOrigin(req, env)
       },

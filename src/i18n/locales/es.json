@@ -1024,7 +1024,13 @@
     "moveStart": "Crear enlace",
     "moveQr": "Código QR para mover tu sitio",
     "claimed": "Estás en tu sitio de antes, con puntos y todo.",
-    "claimFailed": "Ese enlace ha caducado o ya se usó, así que has entrado como jugador nuevo."
+    "claimFailed": "Ese enlace ha caducado o ya se usó, así que has entrado como jugador nuevo.",
+    "BLOCKED": "Ahora no puedes sentarte en mesas públicas",
+    "BLOCKED_help": "Varias personas de mesas distintas te han denunciado. Las mesas privadas de tus amigos siguen funcionando, y esto se pasa solo.",
+    "reportHeading": "Denunciar a alguien",
+    "reportTitle": "¿Qué ha hecho {{name}}?",
+    "reportBody": "Guardamos su nombre y lo que escribió durante unos días para poder revisarlo. Si tres personas de mesas distintas denuncian a alguien, no podrá sentarse en mesas públicas durante un tiempo.",
+    "nameSwapped": "Tu nombre contiene una palabrota, así que en esta mesa te llamas {{name}}."
   },
   "rules": {
     "open": "Reglas",
@@ -1314,7 +1320,8 @@
     "switchHint": "Cualquiera puede encontrarla y sentarse. Mientras esté en la lista se bloquean las palabrotas, y puedes echar o vetar a gente desde el menú Mesa.",
     "listed": "Esta mesa es pública: cualquiera puede encontrarla y entrar.",
     "delist": "Quitarla de la lista",
-    "pt": "Portugués"
+    "pt": "Portugués",
+    "blockedHost": "Ahora no puedes abrir una mesa pública, porque varias personas te han denunciado. Las mesas privadas siguen funcionando."
   },
   "presence": {
     "lobby": "Esperando jugadores",

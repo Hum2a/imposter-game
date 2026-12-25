@@ -52,7 +52,11 @@ export function PrivacyPage() {
             <strong className="text-foreground">Public tables.</strong> When a host lists a table,
             anyone can see the host’s name, how many are playing, the word pack and the language. If
             you report a table we keep the reason and a scrambled form of your network address for a
-            day, so each person counts once.
+            day, so each person counts once. If you report a player there, their name and what they
+            wrote that round go into our server logs, which delete themselves within days, and
+            scrambled forms of both your addresses are kept for a week. Someone reported by several
+            people at different tables is kept out of public tables for up to a week, and we
+            remember a scrambled form of their address and browser for a month after that.
           </li>
           <li>
             <strong className="text-foreground">Your record.</strong> Finished rounds are kept in

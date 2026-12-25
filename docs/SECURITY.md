@@ -44,6 +44,24 @@ This stops a modified client from reading other players' roles off the socket. I
 - The old device is taken off the table before the new one is seated. Codes are never saved, logged or put in room state.
 - Player ids come from the browser, so `moveSeat` renames only the fields that hold ids.
 
+## Strangers and abuse
+
+| Guard | What it does | Where |
+|---|---|---|
+| Front door | One network address may make 120 requests or connections a minute, then gets a 429. This covers opening tables, trying codes, invite previews and the table list. Counted per Cloudflare location. | `server/src/door.ts`, `Door` in `wrangler.party.toml` |
+| Flood | A socket sending more than 120 messages in 10 seconds is ignored until the window ends. Messages over 16,000 characters are dropped. | `room.ts` |
+| Rude names | On public tables, family packs, or with `WORD_PROFANITY_FILTER=true`, a rude name becomes "Guest". Names are checked again when a table goes public. | `word-profanity.ts` |
+| Rude words | Clues, last words and host pairs are refused on the same tables. | `word-profanity.ts` |
+| Host tools | Hide, remove, ban for a day. | above |
+| Report a table | Three people take it off the list for a day. | `table-list.ts` |
+| Report a player | Three people at two or more public tables within a week block them from public tables: a day the first time, a week after that. They leave the table at once. Private tables still work. | `table-list.ts` |
+
+**Discord.** All of Discord's players arrive through a few shared proxy addresses, so the front door does not count connections from the Activity. A web room (`lobby-…`) is always counted, whatever the request claims to be. Public tables are web only.
+
+**What is kept.** The list stores salted hashes of addresses and seat keys, never the originals. A room holds the address of each open socket in memory and never sends or saves it. A player report writes a `player_report` line to the worker log with the table, the reason, the player's name and the clues they gave this round, so somebody can judge it. Read them under Workers & Pages → imposter-party → Logs.
+
+**Limits.** People behind one address (a school, a flat) share a block. It covers public tables only, runs out by itself, and needs reports from two tables, because of this. Someone who changes both network and browser gets round it.
+
 ## JOIN rate limiting
 
 `ImposterRoom` applies a **sliding-window limit** on `JOIN` messages per WebSocket connection and per claimed `userId`. This slows scripted floods and naive “repeater” spam; it is **not** a substitute for join verification.

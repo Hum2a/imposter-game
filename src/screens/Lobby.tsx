@@ -398,6 +398,7 @@ export default function Lobby({
                     isHost={isHost}
                     code={webShareCode}
                     send={send}
+                    blocked={partyErrorCode === 'PUBLIC_BLOCKED'}
                   />
                 </>
               ) : (

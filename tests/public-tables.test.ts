@@ -102,6 +102,8 @@ test('the web side lists, takes reports and refuses nonsense', async () => {
   await report('{"code":"AAAA","reason":"chat"}', '203.0.113.8')
   await report('{"code":"AAAA","reason":"names"}', '203.0.113.9')
   assert.deepEqual((await call('/tables'))!.body, { on: true, tables: [] })
+  store.set('tables:v1', { tables: {}, hidden: {}, reports: [] })
+  assert.deepEqual((await call('/tables'))!.body, { on: true, tables: [] }, 'a list saved by an older version')
   const off = { ...(env as object), PUBLIC_TABLES: 'false' } as never
   assert.deepEqual((await call('/tables', undefined, off))!.body, { on: false, tables: [] })
 })
@@ -168,5 +170,5 @@ test('Discord rooms and rude host names stay out of the list', async (t) => {
   const rude = await publicRoom(t)
   rude.room.state.players.ada.name = 'Shit Head'
   await send(rude.room, rude.conns.get('ada'), { type: 'SET_PUBLIC_TABLE', on: true })
-  assert.equal((await rude.list())[0]!.host, '')
+  assert.equal((await rude.list())[0]!.host, 'Guest')
 })

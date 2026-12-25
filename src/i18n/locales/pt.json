@@ -1024,7 +1024,13 @@
     "moveStart": "Gerar link",
     "moveQr": "QR code que leva o seu lugar",
     "claimed": "Você está no seu lugar de antes, com pontos e tudo.",
-    "claimFailed": "Esse link venceu ou já foi usado, então você entrou como jogador novo."
+    "claimFailed": "Esse link venceu ou já foi usado, então você entrou como jogador novo.",
+    "BLOCKED": "Você não pode sentar em mesas públicas agora",
+    "BLOCKED_help": "Várias pessoas de mesas diferentes denunciaram você. As mesas privadas dos seus amigos continuam funcionando, e isso passa sozinho.",
+    "reportHeading": "Denunciar alguém",
+    "reportTitle": "O que {{name}} fez?",
+    "reportBody": "Guardamos o nome e o que a pessoa escreveu por alguns dias para podermos olhar. Quem for denunciado por três pessoas de mesas diferentes fica um tempo sem poder sentar em mesas públicas.",
+    "nameSwapped": "Seu nome tem um palavrão, então nesta mesa você se chama {{name}}."
   },
   "rules": {
     "open": "Regras",
@@ -1314,7 +1320,8 @@
     "switchHint": "Qualquer pessoa pode achar e sentar. Palavrões são barrados enquanto ela estiver na lista, e você pode remover ou banir gente pelo menu Mesa.",
     "listed": "Esta mesa é pública: qualquer pessoa pode achar e entrar.",
     "delist": "Tirar da lista",
-    "pt": "Português"
+    "pt": "Português",
+    "blockedHost": "Você não pode abrir uma mesa pública agora, porque várias pessoas denunciaram você. As mesas privadas continuam funcionando."
   },
   "presence": {
     "lobby": "Esperando jogadores",
