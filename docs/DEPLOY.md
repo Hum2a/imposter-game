@@ -59,7 +59,7 @@ Deploying the game server restarts it. Tables are saved and players reconnect by
 | Website | Cloudflare → Workers & Pages → `imposter-game` → Deployments → ⋯ on the last good one → **Rollback to this deployment** | Moments |
 | Game server | `npx wrangler rollback -c wrangler.party.toml` | Moments. Tables come back with the same words. |
 | Sign-in worker | `npx wrangler rollback -c wrangler.worker.toml` | Moments |
-| Database | Do not go back. Add a new migration that puts it right. | |
+| Database | Do not go back. Add a new migration that puts it right. If data is gone: [BACKUPS.md](./BACKUPS.md) | Allow an hour |
 
 If your login sees several Cloudflare accounts, set `CLOUDFLARE_ACCOUNT_ID` first.
 

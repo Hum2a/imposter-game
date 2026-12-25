@@ -3,7 +3,7 @@ import { LegalLayout } from './LegalLayout'
 export function PrivacyPage() {
   return (
     <LegalLayout title="Privacy Policy">
-      <p className="text-muted-foreground">Last updated: April 6, 2026</p>
+      <p className="text-muted-foreground">Last updated: December 25, 2026</p>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-foreground">1. Who we are</h2>
@@ -46,6 +46,12 @@ export function PrivacyPage() {
             a technical message, where in our code it happened and which version, for 90 days. Names,
             words, room codes and addresses are taken out first. Browsers that ask not to be tracked
             send none.
+          </li>
+          <li>
+            <strong className="text-foreground">Table logs.</strong> To find out why a table got
+            stuck, our server notes when somebody sits down, leaves, writes a clue or votes, for up
+            to a week. It calls people “p1” and “p2”, and never notes names, words, clues, votes or
+            room codes.
           </li>
           <li>
             <strong className="text-foreground">Visit totals.</strong> On the website we add one to a
@@ -114,7 +120,8 @@ export function PrivacyPage() {
         <p className="text-muted-foreground">
           Session data on the game server is transient. Account-related data is kept while your
           account exists or as needed for backups and legal obligations. You may delete cloud data
-          by using in-app options where available or by contacting the operator.
+          by using in-app options where available or by contacting the operator. Encrypted backups of
+          the database are deleted after 30 days, so what you delete is gone from those by then too.
         </p>
       </section>
 

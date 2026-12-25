@@ -72,6 +72,8 @@ Humza owns all the accounts. Everything is on free plans.
 | Name | For |
 |---|---|
 | `CLOUDFLARE_API_TOKEN`, `SUPABASE_DB_URL` | **Secret.** Workflows only |
+| `BACKUP_PASSPHRASE` | **Secret.** Opens the backups ([BACKUPS.md](./BACKUPS.md)). Also in Humza's password manager |
+| `BACKUPS`, `UPTIME` | Repository variables. `on` starts the nightly backup and the probe ([UPTIME.md](./UPTIME.md)) |
 | `CLOUDFLARE_ACCOUNT_ID` | Which Cloudflare account |
 | `CF_PAGES_PROJECT_NAME`, `CF_PAGES_BRANCH`, `PARTY_WORKER_NAME`, `OAUTH_WORKER_NAME` | Where a deploy goes |
 | `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` | The first is **secret**. Only for `scripts/register-discord-commands.mjs` |

@@ -1,0 +1,83 @@
+# Every night: copies the database, puts the copy into a new database, checks they are the same, and keeps it encrypted.
+# How to switch it on and how to use a backup: docs/BACKUPS.md
+name: Backup
+
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+  # The same with made-up people, whenever a pull request touches the database or this.
+  pull_request:
+    paths: ['supabase/**', 'scripts/backup/**', '.github/workflows/backup.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.BACKUPS == 'on')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the secrets are set
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ -n "$DB_URL" ] && [ "${#PASSPHRASE}" -ge 32 ] || { echo '::error::Set SUPABASE_DB_URL, and a BACKUP_PASSPHRASE of at least 32 characters (docs/BACKUPS.md).'; exit 1; }
+      - name: Copy
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: scripts/backup/backup.sh dump "$DB_URL" "$RUNNER_TEMP/backup"
+      - name: Put it into a new database and compare
+        env:
+          MAY_CHANGE: 1
+        run: |
+          LOCAL_DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          scripts/backup/backup.sh fresh "$RUNNER_TEMP/new"
+          scripts/backup/backup.sh restore "$LOCAL_DB" "$RUNNER_TEMP/backup"
+          scripts/backup/backup.sh check "$LOCAL_DB" "$RUNNER_TEMP/backup"
+      # Anybody can download files from a public repository's workflows, so it leaves here encrypted.
+      - name: Encrypt
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          tar -C "$RUNNER_TEMP" -cz backup | gpg --batch --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$RUNNER_TEMP/backup.tar.gz.gpg" 3<<<"$PASSPHRASE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: database-${{ github.run_id }}
+          path: ${{ runner.temp }}/backup.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
+
+  drill:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LOCAL_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - name: A database with every migration and made-up people
+        run: |
+          mkdir -p "$RUNNER_TEMP/old/supabase" && cd "$RUNNER_TEMP/old" && npx --yes supabase@2 init --force > /dev/null
+          cp -r "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          npx supabase@2 db start
+          psql "$LOCAL_DB" -X -q -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/scripts/backup/people.sql" > /dev/null
+      - name: Copy it
+        run: time scripts/backup/backup.sh dump "$LOCAL_DB" "$RUNNER_TEMP/backup"
+      - name: Lose it
+        run: cd "$RUNNER_TEMP/old" && npx supabase@2 stop --no-backup
+      - name: Start a new database
+        run: time scripts/backup/backup.sh fresh "$RUNNER_TEMP/new"
+      - name: Put the copy in
+        run: time scripts/backup/backup.sh restore "$LOCAL_DB" "$RUNNER_TEMP/backup"
+      - name: Compare
+        run: |
+          scripts/backup/backup.sh check "$LOCAL_DB" "$RUNNER_TEMP/backup"
+          # The check itself must notice a missing rule and a missing row.
+          psql "$LOCAL_DB" -X -q -c 'delete from public.feature_flags where name = $$friends$$'
+          ! scripts/backup/backup.sh check "$LOCAL_DB" "$RUNNER_TEMP/backup" || { echo 'A missing row went unnoticed'; exit 1; }
+          psql "$LOCAL_DB" -X -q -c 'alter table public.web_profiles disable row level security'
+          ! MAY_CHANGE=1 scripts/backup/backup.sh check "$LOCAL_DB" "$RUNNER_TEMP/backup" || { echo 'A missing rule went unnoticed'; exit 1; }
