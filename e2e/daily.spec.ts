@@ -29,7 +29,7 @@ test('daily puzzle: three picks, a spoiler-free result, a streak, and no second 
   await expect(page.getByText('Next puzzle in 14h 0m')).toBeVisible()
   await page.getByRole('button', { name: 'Copy result' }).click()
   const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied).toMatch(/^Daily Imposter #358 \d\/3\r?\n(🟩|🟥){3}\r?\nhttp:\/\/[^\s]+\/daily$/u)
+  expect(copied).toMatch(/^Daily Imposter #358 \d\/3\r?\n(✅|❌){3}\r?\nhttp:\/\/[^\s]+\/daily$/u)
 
   await page.clock.setFixedTime(new Date('2026-12-25T00:01:00Z'))
   await page.reload()

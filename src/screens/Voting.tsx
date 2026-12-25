@@ -35,6 +35,15 @@ type VotingProps = AuthUserProps & {
 type Selection = 'skip' | string
 
 /** Lands on the vote the server holds. */
+/** Says which one is picked without relying on its red or dark outline. */
+function PickedTick({ className }: { className: string }) {
+  return (
+    <span aria-hidden className={cn('absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full', className)}>
+      <Check className="size-4" />
+    </span>
+  )
+}
+
 function VoteStamp({ className }: { className: string }) {
   const { t } = useTranslation()
   return (
@@ -191,6 +200,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                     className={cn('poster', isSelected && 'poster-picked')}
                     onClick={() => setSelected(p.id)}
                   >
+                    {isSelected ? <PickedTick className="bg-[oklch(0.5_0.2_27)] text-[oklch(0.95_0.03_90)]" /> : null}
                     <span aria-hidden className="font-display text-xl tracking-wide sm:text-2xl">
                       {t(isSelf ? 'voting.you' : 'voting.wanted')}
                     </span>
@@ -219,6 +229,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
               )}
               onClick={() => setSelected('skip')}
             >
+              {selected === 'skip' ? <PickedTick className="bg-foreground text-background" /> : null}
               <span className="font-semibold">{t('voting.skipVote')}</span>
               <span className="text-sm text-muted-foreground">{t('voting.skipHint')}</span>
               {myVote === 'skip' ? <VoteStamp className="bg-card" /> : null}

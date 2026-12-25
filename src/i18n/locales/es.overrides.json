@@ -16,7 +16,8 @@
     "joinRateLimited": "Demasiados intentos de entrada",
     "joinRateLimitedBody": "Esta sala limita por un momento cuántas veces se puede unir alguien. Espera unos segundos y recarga la página, o inténtalo de nuevo con una conexión estable.",
     "seatTaken": "Ese asiento está ocupado",
-    "seatTakenBody": "Ya hay alguien sentado aquí con tu id de jugador. Si acabas de cambiar de navegador o borrar tus datos, espera: el asiento se libera en menos de un minuto y seguiremos intentándolo."
+    "seatTakenBody": "Ya hay alguien sentado aquí con tu id de jugador. Si acabas de cambiar de navegador o borrar tus datos, espera: el asiento se libera en menos de un minuto y seguiremos intentándolo.",
+    "skipToGame": "Saltar al juego"
   },
   "common": {
     "cancel": "Cancelar",
@@ -605,7 +606,8 @@
     "copyPrompt": "Copia tu resultado",
     "playFriends": "Jugar con amigos",
     "newPuzzle": "El reto de hoy ya está listo",
-    "resets": "Un reto nuevo cada día a las 00:00 UTC. Las pistas están en inglés."
+    "resets": "Un reto nuevo cada día a las 00:00 UTC. Las pistas están en inglés.",
+    "yourPick": "Tu elección"
   },
   "discussion": {
     "settingLabel": "Charla antes de votar",
@@ -854,7 +856,16 @@
     "pointsImposter": "Puntos del impostor: 3 si se acusa a quien no es.",
     "pointsImposterGuess": "Puntos del impostor: 3 si se acusa a quien no es, o 2 por robar la victoria más 1 para quien adivinó la palabra.",
     "target": "Gana la partida quien llegue antes a {{target}} puntos.",
-    "series": "Gana la serie quien tenga más puntos tras {{rounds}} rondas puntuadas."
+    "series": "Gana la serie quien tenga más puntos tras {{rounds}} rondas puntuadas.",
+    "keysTitle": "Jugar con teclado",
+    "key_tab": "Tab",
+    "key_enter": "Intro",
+    "key_arrows": "Flechas",
+    "key_escape": "Esc",
+    "keyDoes_tab": "Va a lo siguiente que puedes pulsar. La primera parada salta directa al juego.",
+    "keyDoes_enter": "Lo pulsa. En tu carta, muestra la palabra y la vuelve a tapar. En la casilla de la pista, la envía.",
+    "keyDoes_arrows": "Pasan de un sospechoso a otro al votar.",
+    "keyDoes_escape": "Cierra lo que esté abierto."
   },
   "hint": {
     "label": "Consejo",
@@ -1166,5 +1177,23 @@
     "shared": "{{name}} ha compartido esta ronda. Cualquiera con el enlace puede verla hasta el {{date}}.",
     "copy": "Copiar enlace",
     "remove": "Quitarla"
+  },
+  "announce": {
+    "round": "Ronda {{round}}. Escribe tu pista.",
+    "skipped": "La mesa ha pasado. Escribe otra pista.",
+    "lobby": "De vuelta en la sala.",
+    "clue_reveal": "Todas las pistas están sobre la mesa.",
+    "discussion": "Hora de hablar.",
+    "voting": "Hora de votar. ¿Quién es el impostor?",
+    "defence": "Acusan a {{name}}, que tiene la última palabra.",
+    "defenceYou": "Te acusan. Di tus últimas palabras.",
+    "guess": "Han pillado a {{name}}, que tiene un intento para adivinar la palabra.",
+    "guessYou": "Te han pillado. Adivina la palabra para robar la ronda.",
+    "votes": "Ya están los votos. {{list}}.",
+    "over": "La ronda ha terminado.",
+    "tally_one": "{{name}}, {{count}} voto",
+    "tally_other": "{{name}}, {{count}} votos",
+    "cluesIn": "{{done}} de {{total}} pistas entregadas.",
+    "votesIn": "{{done}} de {{total}} votos entregados."
   }
 }

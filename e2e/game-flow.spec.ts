@@ -14,7 +14,7 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
       timeout: 120_000,
     })
     await page.getByRole('button', { name: /Start game|Empezar partida/i }).click()
-    await expect(page.getByText(/Write your clue|Escribe tu pista/i)).toBeVisible({
+    await expect(page.locator('#game').getByText(/Write your clue|Escribe tu pista/i)).toBeVisible({
       timeout: 30_000,
     })
   })
@@ -40,7 +40,7 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
       }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] })
     })
     await start.click()
-    await expect(page.getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('#game').getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
     const fades = await page.evaluate(() => (window as unknown as { fades: string[] }).fades)
     expect(fades[0]).toBe('none')
   })

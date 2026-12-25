@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog } from 'radix-ui'
 import { X } from 'lucide-react'
@@ -37,6 +38,19 @@ export function RulesDrawer({ gameState }: { gameState: GameState }) {
               <li key={line.key}>{t(line.key, line.values)}</li>
             ))}
           </ol>
+          <section className="flex flex-col gap-3 border-t border-border pt-4 text-sm">
+            <h3 className="text-base font-semibold">{t('rules.keysTitle')}</h3>
+            <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2">
+              {(['tab', 'enter', 'arrows', 'escape'] as const).map((k) => (
+                <Fragment key={k}>
+                  <dt>
+                    <kbd className="rounded border border-border bg-muted px-2 py-0.5 font-mono">{t(`rules.key_${k}`)}</kbd>
+                  </dt>
+                  <dd>{t(`rules.keyDoes_${k}`)}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </section>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

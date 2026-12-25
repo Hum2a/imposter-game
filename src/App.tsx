@@ -6,6 +6,7 @@ import {
   AppLoadingState,
 } from './components/layout/AppStates'
 import { PasswordRecoveryOverlay } from './components/PasswordRecoveryOverlay'
+import { Announcer } from './components/Announcer'
 import { PhaseBanner } from './components/PhaseBanner'
 import { PhaseScreenTransition } from './components/PhaseScreenTransition'
 import { WebProfileControls } from './components/WebProfileControls'
@@ -353,6 +354,17 @@ export default function App() {
   const shell = (body: ReactNode, phase: Phase) => (
     <GameAtmosphere>
     <div className="relative z-10 flex min-h-svh flex-col text-foreground">
+      <a
+        href="#game"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-semibold focus:text-primary-foreground"
+        onClick={(e) => {
+          // The address stays an invite link.
+          e.preventDefault()
+          document.getElementById('game')?.focus()
+        }}
+      >
+        {t('app.skipToGame')}
+      </a>
       {DISCORD_MOCK_ENABLED && !isDiscordActivity ? (
         <div
           className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-100"
@@ -525,6 +537,7 @@ export default function App() {
 
   return shell(
     <>
+    <Announcer gameState={gameState} myId={me.id} />
     <PhaseBanner phase={gameState.phase} />
     <PhaseScreenTransition phase={gameState.phase}>
       {(p) => (

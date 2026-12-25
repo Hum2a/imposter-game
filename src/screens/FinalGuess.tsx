@@ -43,7 +43,7 @@ export default function FinalGuess({ gameState, me, send }: FinalGuessProps) {
             <Badge variant="secondary">{t('finalGuess.badge')}</Badge>
             <TimerRing label={t('finalGuess.timeLeft')} endsAt={gameState.guessEndsAt} pausedAt={gameState.pausedAt} mine={guessing && !sent} />
           </div>
-          <CardTitle className="text-2xl" role="status">
+          <CardTitle className="text-2xl">
             {guessing
               ? t('finalGuess.titleYou')
               : t('finalGuess.titleOther', { name: accused?.name ?? '' })}
