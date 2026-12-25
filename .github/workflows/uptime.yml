@@ -1,0 +1,62 @@
+# Arrives like a player twice an hour. When the game is down it opens an issue, and closes it when the game is back.
+# What to do about it, and how to switch it on: docs/UPTIME.md
+name: Uptime
+
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+    # The note about last month.
+    - cron: '23 9 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime-${{ github.event.schedule || 'by-hand' }}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  DOCS: ${{ github.server_url }}/${{ github.repository }}/blob/master/docs
+
+jobs:
+  probe:
+    if: github.event_name == 'workflow_dispatch' || (vars.UPTIME == 'on' && github.event.schedule != '23 9 1 * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - id: probe
+        run: node scripts/probe.mjs
+        env:
+          SITE: https://imposter-game.site
+          PARTY: ${{ secrets.VITE_PARTYKIT_HOST }}
+          TOKEN_URL: ${{ secrets.VITE_DISCORD_TOKEN_URL }}
+      - name: Open or close the issue
+        if: github.event_name == 'schedule'
+        env:
+          UP: ${{ steps.probe.outputs.up }}
+          PROBLEMS: ${{ steps.probe.outputs.problems }}
+        run: |
+          gh label create downtime --color b60205 --description 'The game was down. Opened and closed by the Uptime workflow.' 2>/dev/null || true
+          open=$(gh issue list --label downtime --state open --json number --jq '.[0].number // empty')
+          if [ "$UP" = true ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment 'The game is back.'
+          elif [ "$UP" = false ] && [ -z "$open" ]; then
+            gh issue create --label downtime --assignee "$GITHUB_REPOSITORY_OWNER" --title 'The game is down' \
+              --body "$PROBLEMS"$'\n\n'"What to do: $DOCS/UPTIME.md#the-game-is-down"
+          fi
+
+  month:
+    if: vars.UPTIME == 'on' && github.event.schedule == '23 9 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write the note about last month
+        run: |
+          note=$(gh issue list --label downtime --state all --limit 500 --json createdAt,closedAt | node scripts/uptime-report.mjs)
+          url=$(gh issue create --assignee "$GITHUB_REPOSITORY_OWNER" --title "$(jq -r .title <<<"$note")" --body "$(jq -r .body <<<"$note")")
+          gh issue close "$url"
