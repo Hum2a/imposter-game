@@ -1,0 +1,40 @@
+name: Set up
+description: Node from .nvmrc, all packages, and Chromium when asked
+inputs:
+  browser:
+    description: Also install Chromium for Playwright
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: |
+          package-lock.json
+          server/package-lock.json
+
+    - name: Install packages (client + server)
+      shell: bash
+      run: |
+        npm ci
+        npm ci --prefix server
+
+    - name: Playwright version
+      id: playwright
+      if: inputs.browser == 'true'
+      shell: bash
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Chromium from the last run
+      if: inputs.browser == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - name: Install Chromium
+      if: inputs.browser == 'true'
+      shell: bash
+      run: npx playwright install --with-deps chromium

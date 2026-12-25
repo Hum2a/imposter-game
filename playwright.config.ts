@@ -8,23 +8,27 @@ function e2eEnv(name: string, fallback: string): string {
   return t === '' ? fallback : t
 }
 
+/** Set to try a site that is already up: PREVIEW_URL=https://… npx playwright test preview.spec */
+const preview = process.env.PREVIEW_URL?.trim()
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: 'list',
+  // A test that only passed the second time gets a warning on the pull request.
+  reporter: process.env.CI ? [['list'], ['./e2e/flaky-reporter.ts']] : 'list',
   /** Default 30s is shorter than several expects (120s); slow cold builds + PartyKit need headroom. */
   timeout: 120_000,
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: preview || 'http://127.0.0.1:4173',
     trace: 'on-first-retry',
     // Files answered by the offline copy are invisible to `page.route`. offline.spec.ts turns it on.
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
+  webServer: preview ? undefined : {
     // Always build here so the env below (VITE_DISCORD_MOCK=1) is baked
     // into the bundle. CI's earlier build step has no mock flag, and
     // previewing that bundle puts the host in a random web-guest room

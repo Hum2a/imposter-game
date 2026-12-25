@@ -26,18 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            server/package-lock.json
-
-      - name: Install dependencies (client + server)
-        run: |
-          npm ci
-          npm ci --prefix server
+      - uses: ./.github/actions/setup
 
       - name: Unit tests
         run: npm run test:unit

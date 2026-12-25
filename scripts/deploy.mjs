@@ -14,6 +14,7 @@
  *   party   — wrangler deploy -c wrangler.party.toml (JOIN_* / filter vars + JOIN_JWT_SECRET)
  *   pages   — Vite build from .env.deploy, then wrangler pages deploy
  *   sync    — only push OAuth Worker secrets (no deploys)
+ *   preview — a pull request's own party worker and Pages address (docs/PREVIEWS.md)
  *
  * Add --dry-run to print what would run, without the secret values, and change nothing.
  */
@@ -371,7 +372,24 @@ function cmdAll(vars) {
   console.log('[deploy] all targets finished.')
 }
 
+/**
+ * A pull request's copy. It gets no secrets and no database, and may only use names made for it.
+ * @param {Record<string, string>} vars
+ */
+function cmdPreview(vars) {
+  const pr = /^imposter-party-pr-(\d+)$/.exec(vars.PARTY_WORKER_NAME ?? '')?.[1]
+  if (!pr || vars.CF_PAGES_BRANCH !== `pr-${pr}`) {
+    console.error('[deploy] A preview needs PARTY_WORKER_NAME=imposter-party-pr-<number> and CF_PAGES_BRANCH=pr-<number>.')
+    process.exit(1)
+  }
+  const { CF_PAGES_PROJECT_NAME, CF_PAGES_BRANCH, PARTY_WORKER_NAME, VITE_DISCORD_CLIENT_ID } = vars
+  const own = { CF_PAGES_PROJECT_NAME, CF_PAGES_BRANCH, PARTY_WORKER_NAME, VITE_DISCORD_CLIENT_ID: VITE_DISCORD_CLIENT_ID ?? '' }
+  maybeAdoptPartyHost(own, cmdParty(own))
+  cmdPages(own)
+}
+
 const commands = {
+  preview: cmdPreview,
   sync: cmdSync,
   worker: cmdWorker,
   party: cmdParty,

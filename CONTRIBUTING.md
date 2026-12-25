@@ -55,6 +55,7 @@ cd server && npx tsc --noEmit -p .
 
 ## Pull requests
 
+- What must pass, and the merge rules: [`docs/CI.md`](./docs/CI.md). To try one online: [`docs/PREVIEWS.md`](./docs/PREVIEWS.md).
 - Keep changes focused; match existing patterns (see shadcn/ui usage in `src/components/ui/`).
 - **Text:** every new line goes in all three files in `src/i18n/locales/`. A unit test checks.
 - **Looks:** a change to a screen needs new pictures ([`docs/LOOKS.md`](./docs/LOOKS.md)).

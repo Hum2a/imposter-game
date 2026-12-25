@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { finished } from '../scripts/clean-previews.mjs'
 
-const plan = (vars: Record<string, string>) => {
+const plan = (vars: Record<string, string>, command = 'all') => {
   const { PATH, SystemRoot } = process.env
-  const run = spawnSync(process.execPath, ['scripts/deploy.mjs', 'all', '--dry-run'], {
+  const run = spawnSync(process.execPath, ['scripts/deploy.mjs', command, '--dry-run'], {
     encoding: 'utf8',
     env: { PATH, SystemRoot, DEPLOY_FROM_ENV: 'true', DISCORD_CLIENT_SECRET: 'hush-1', ROUND_RESULT_SECRET: 'hush-2', ...vars } as NodeJS.ProcessEnv,
   })
@@ -38,4 +39,40 @@ test('a normal deploy uses the live names, and never prints a secret', () => {
 test('staging has the same settings as production', () => {
   const names = (file: string) => [...readFileSync(file, 'utf8').matchAll(/^(?:# ?)?([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]).sort()
   assert.deepEqual(names('.env.deploy.staging.example'), names('.env.deploy.example'))
+})
+
+const preview = (vars: Record<string, string>) => plan({ CF_PAGES_PROJECT_NAME: 'imposter-game', ...vars }, 'preview')
+
+test('a preview only uses names made for its pull request, and gets no secrets or database', () => {
+  const { status, commands } = preview({
+    PARTY_WORKER_NAME: 'imposter-party-pr-7',
+    CF_PAGES_BRANCH: 'pr-7',
+    VITE_SUPABASE_URL: 'https://real.example',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'k',
+  })
+  assert.equal(status, 0)
+  assert.equal(commands.length, 2)
+  assert.match(commands[0]!, /--name imposter-party-pr-7$/)
+  assert.match(commands[1]!, /--branch pr-7$/)
+  assert.doesNotMatch(commands.join(), /secret put|SUPABASE/)
+})
+
+test('a preview with a live name or branch is refused', () => {
+  for (const vars of [
+    { PARTY_WORKER_NAME: 'imposter-party', CF_PAGES_BRANCH: 'pr-7' },
+    { PARTY_WORKER_NAME: 'imposter-party-pr-7', CF_PAGES_BRANCH: 'master' },
+    { PARTY_WORKER_NAME: 'imposter-party-pr-7' } as Record<string, string>,
+  ]) {
+    const { status, commands } = preview(vars as Record<string, string>)
+    assert.equal(status, 1)
+    assert.deepEqual(commands, [])
+  }
+})
+
+test('cleaning up only removes previews nobody needs', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z')
+  const pr = (number: number, updatedAt: string, label = 'preview') => ({ number, updatedAt, labels: [{ name: label }] })
+  const workers = ['imposter-party', 'imposter-party-staging', 'imposter-discord-oauth', ...[1, 2, 3, 4].map((n) => `imposter-party-pr-${n}`)]
+  const open = [pr(1, '2026-12-24T00:00:00Z'), pr(2, '2026-12-01T00:00:00Z'), pr(3, '2026-12-25T00:00:00Z', 'other')]
+  assert.deepEqual(finished(workers, open, now), ['imposter-party-pr-2', 'imposter-party-pr-3', 'imposter-party-pr-4'])
 })

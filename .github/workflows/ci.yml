@@ -21,18 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            server/package-lock.json
-
-      - name: Install dependencies (client + server)
-        run: |
-          npm ci
-          npm ci --prefix server
+          browser: 'true'
 
       - name: Unit tests
         run: npm run test:unit
@@ -51,9 +42,7 @@ jobs:
         run: npx tsc --noEmit -p .
 
       - name: Speed on a phone (docs/SPEED.md)
-        run: |
-          npx playwright install --with-deps chromium
-          npm run speed
+        run: npm run speed
 
   # Each part has its own machine and party server.
   e2e:
@@ -66,26 +55,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            server/package-lock.json
-
-      - name: Install dependencies (client + server)
-        run: |
-          npm ci
-          npm ci --prefix server
+          browser: 'true'
 
       - name: Start party server (e2e dependency)
         run: |
           npm run dev --prefix server &
           npx wait-on tcp:127.0.0.1:1999 -t 120000
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
 
       - name: E2E tests
         env:
@@ -94,7 +71,49 @@ jobs:
           VITE_DISCORD_MOCK: '1'
           VITE_PARTYKIT_HOST: 127.0.0.1:1999
           VITE_DISCORD_TOKEN_URL: https://example.com/api/token
-        run: npm run test:e2e -- --shard=${{ matrix.part }}/3
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/3 --grep-invert @flaky
+
+  # Tests known to fail now and then (docs/CI.md). They run and report, but do not hold anything up.
+  flaky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Are there any?
+        id: any
+        run: grep -rqE "@flaky" e2e --include='*.spec.ts' && echo "yes=true" >> "$GITHUB_OUTPUT" || echo "None."
+
+      - uses: ./.github/actions/setup
+        if: steps.any.outputs.yes
+        with:
+          browser: 'true'
+
+      - name: Run them
+        if: steps.any.outputs.yes
+        env:
+          CI: true
+        run: |
+          npm run dev --prefix server &
+          npx wait-on tcp:127.0.0.1:1999 -t 120000
+          npm run test:e2e -- --grep @flaky
+
+  # The description says what changed and how to try it (.github/pull_request_template.md).
+  description:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+      # Asked for fresh, so a corrected description passes on a re-run.
+      - name: Check it is filled in
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" --jq '.body // ""' | node scripts/check-pr-text.mjs
 
   # Pictures of every screen (docs/LOOKS.md). Needs no game server.
   looks:
@@ -105,15 +124,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: '22'
-          cache: npm
-
-      - name: Install dependencies
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+          browser: 'true'
 
       - name: Compare every screen
         run: npx playwright test looks --retries=0
@@ -140,8 +153,11 @@ jobs:
   # One result for the whole run.
   build:
     if: always()
-    needs: [checks, e2e, looks]
+    needs: [checks, e2e, looks, description]
     runs-on: ubuntu-latest
     steps:
       - name: Everything passed
-        run: test "${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.looks.result }}" = 'success success success'
+        run: |
+          test "${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.looks.result }}" = 'success success success'
+          # Skipped on pushes and for Dependabot.
+          [[ "${{ needs.description.result }}" =~ ^(success|skipped)$ ]]

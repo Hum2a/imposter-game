@@ -1,0 +1,18 @@
+# Humza is asked to review changes here. The last matching line wins.
+
+# What decides the game, and who may sit at a table
+/server/                       @Hum2a
+/workers/                      @Hum2a
+/supabase/                     @Hum2a
+/src/lib/supabase-client.ts    @Hum2a
+
+# How it goes live
+/.github/                      @Hum2a
+/scripts/deploy.mjs            @Hum2a
+/wrangler*.toml                @Hum2a
+
+# How it looks
+/docs/ART_DIRECTION.md         @Hum2a
+/src/index.css                 @Hum2a
+/src/lib/theme.ts              @Hum2a
+/src/legal/                    @Hum2a

@@ -1,0 +1,99 @@
+# A copy of a pull request to try: its own website address and its own game server.
+# Starts when somebody with write access adds the label "preview". See docs/PREVIEWS.md.
+name: Preview
+
+on:
+  pull_request:
+    types: [labeled, synchronize, closed]
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  deploy:
+    # Forks never get the keys.
+    if: >-
+      github.event_name == 'pull_request' && github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && contains(github.event.pull_request.labels.*.name, 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: preview-${{ github.event.number }}
+      cancel-in-progress: true
+    env:
+      PR: ${{ github.event.number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Is there a key?
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Previews need the CLOUDFLARE_API_TOKEN repo secret (docs/DEPLOY_WORKFLOWS.md)."
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup
+        with:
+          browser: 'true'
+
+      # No Supabase address: a preview never writes to the real database.
+      - name: Deploy
+        env:
+          DEPLOY_FROM_ENV: 'true'
+          DEPLOY_TARGET: preview
+          PARTY_WORKER_NAME: imposter-party-pr-${{ github.event.number }}
+          CF_PAGES_PROJECT_NAME: imposter-game
+          CF_PAGES_BRANCH: pr-${{ github.event.number }}
+          VITE_DISCORD_CLIENT_ID: ${{ secrets.VITE_DISCORD_CLIENT_ID }}
+        run: |
+          set -o pipefail
+          node scripts/deploy.mjs preview | tee deploy.log
+          echo "SITE=https://pr-$PR.imposter-game-f3k.pages.dev" >> "$GITHUB_ENV"
+          echo "PARTY=$(grep -oE 'party worker host: [^ ]+' deploy.log | tail -1 | cut -d' ' -f4)" >> "$GITHUB_ENV"
+
+      - name: Start a round on it
+        run: PREVIEW_URL="$SITE" npx playwright test preview.spec
+
+      - name: Post the address
+        if: always() && env.SITE != ''
+        env:
+          RESULT: ${{ job.status == 'success' && 'A table opened and a round started on it.' || 'The test round on it failed. See the Preview workflow.' }}
+        run: |
+          body="<!-- preview -->
+          **Preview:** $SITE
+
+          $RESULT
+
+          It has its own game server (\`$PARTY\`) and no accounts, so nothing here reaches real players. It goes away when this pull request closes, or after 7 quiet days. Trying it inside Discord: \`docs/PREVIEWS.md\`."
+          body=$(printf '%s\n' "$body" | sed 's/^          //')
+          old=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- preview -->")) | .id' | head -1)
+          if [ -n "$old" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$old" -f body="$body" --silent
+          else gh pr comment "$PR" --body "$body"; fi
+
+  # On close, and every night for pull requests that closed or went quiet.
+  clean:
+    if: github.event_name != 'pull_request' || github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Remove previews nobody needs
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No key, so there are no previews."; exit 0; fi
+          node scripts/clean-previews.mjs
