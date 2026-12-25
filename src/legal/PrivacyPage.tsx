@@ -36,6 +36,12 @@ export function PrivacyPage() {
             related gameplay metadata you submit.
           </li>
           <li>
+            <strong className="text-foreground">Table totals.</strong> The game server adds one to a
+            daily total when a table fills up, starts, gives clues, votes, finishes and plays again.
+            With it goes only whether that was the website or Discord, a rough number of players and
+            which built-in word pack.
+          </li>
+          <li>
             <strong className="text-foreground">Visit totals.</strong> On the website we add one to a
             daily total when a tab opens the site, sits down, starts a round, finishes one or plays
             again, along with how it arrived (for example an invite link or a QR code). Nothing

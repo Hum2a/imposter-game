@@ -24,6 +24,7 @@ import { newReplayId, replayStore, type ReplaysEnv } from './replays'
 import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
 import { tableDirectory, type TablesEnv } from './tables'
 import { FROM_HEADER, type RateLimiter } from './door'
+import { newSteps, newTableCount, sendSteps, type CountEnv, type TableCount } from './table-count'
 import { pairFailsProfanityFilter, SWAPPED_NAME, textFailsProfanityFilter } from './word-profanity'
 import {
   clueTurnOrder,
@@ -213,6 +214,7 @@ interface RoomSnapshot {
   receipts: [string, RoundReceipt][]
   usedPairs: string[]
   predictions: Record<string, string>
+  tableCount?: TableCount
 }
 
 interface GameState {
@@ -437,7 +439,7 @@ function roundResultSecret(env: PartyEnv): string | null {
   return s.length >= 32 ? s : null
 }
 
-export type PartyEnv = TablesEnv & ReplaysEnv & {
+export type PartyEnv = TablesEnv & ReplaysEnv & CountEnv & {
   /** Durable Object binding. Kebab-case `main` is the PartySocket party name. */
   Main: DurableObjectNamespace<ImposterRoom>
   JOIN_VERIFY?: string
@@ -564,6 +566,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   private predictions: Record<string, string> = {}
   /** Banned players. Never sent to anyone. */
   private bans: Ban[] = []
+  /** How far this table has got, for anonymous daily totals. */
+  private tableCount: TableCount = newTableCount()
   /** Network address per socket, only while it is open. Never in room state. */
   private addresses = new Map<string, string>()
   private messageCounts = new Map<string, { since: number; count: number }>()
@@ -620,6 +624,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       receipts: [...this.receipts],
       usedPairs: this.usedPairs,
       predictions: this.predictions,
+      tableCount: this.tableCount,
     }
     const json = JSON.stringify(body)
     if (json === this.lastSnapshot) return
@@ -666,6 +671,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.receipts = new Map(snap.receipts ?? [])
     this.usedPairs = snap.usedPairs ?? []
     this.predictions = snap.predictions ?? {}
+    this.tableCount = snap.tableCount ?? newTableCount()
 
     // The restart closed every socket: everyone gets the normal grace to return.
     for (const p of Object.values(this.state.players)) {
@@ -2275,6 +2281,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.resetRound()
       this.nextCustomPair = null
       this.state = { ...this.defaultState(), stats, round }
+      this.tableCount = newTableCount()
       // Nobody is left to broadcast to, but the public list still has to hear.
       this.updateListing()
       this.saveSnapshot()
@@ -3187,8 +3194,18 @@ export class ImposterRoom extends Server<PartyEnv> {
       .catch(() => {})
   }
 
+  /** Practice against bots is not a table. */
+  private countSteps() {
+    const { phase, winner, players, pairPackId } = this.state
+    if (this.isPractice()) return
+    const playing = Object.values(players).filter((p) => !p.isSpectator).length
+    const steps = newSteps(this.tableCount, { phase, winner, players: playing, packId: pairPackId ?? null })
+    sendSteps(this.env, steps, /^lobby-/.test(this.name ?? '') ? 'web' : 'discord', this.tableCount)
+  }
+
   broadcast() {
     this.updateListing()
+    this.countSteps()
     this.saveSnapshot()
     this.planBots()
     for (const conn of this.getConnections()) {

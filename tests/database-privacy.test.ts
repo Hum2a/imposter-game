@@ -4,6 +4,8 @@ import { before, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 
+import { TABLE_SIZES, TABLE_STEPS } from '../server/src/table-count.ts'
+import { WORD_PACKS } from '../server/src/word-packs.ts'
 import { SOURCES } from '../src/lib/funnel.ts'
 import { factFromRow } from '../src/lib/player-record.ts'
 
@@ -69,6 +71,46 @@ test('visits are only ever counted, never read back or made up', async () => {
   const { rows } = await db.query<Record<string, unknown>>('select source, visits, finished, played_again, finished_per_100_visits from v_funnel_weekly')
   assert.deepEqual(rows, [{ source: 'qr', visits: 2, finished: 1, played_again: 0, finished_per_100_visits: 50 }])
   for (const source of SOURCES) await as('anon', '', `select count_step('return', '${source}')`)
+})
+
+test('tables are counted by place, size and pack, and a drop raises an alert', async () => {
+  const count = (step: string, place = 'web', size = '3-4', pack = 'classic') =>
+    as('anon', '', `select count_table_step('${step}', '${place}', '${size}', '${pack}')`)
+  for (const step of TABLE_STEPS) for (const size of TABLE_SIZES) await count(step, 'discord', size)
+  for (const pack of [...Object.keys(WORD_PACKS), 'own', 'any']) await count('start', 'web', '3-4', pack)
+  await assert.rejects(count('dance'), /check constraint/)
+  await assert.rejects(count('start', 'moon'), /check constraint/)
+  await assert.rejects(count('start', 'web', '3-4', 'My Secret Word'), /check constraint/)
+  for (const role of ['anon', 'authenticated'] as const) {
+    for (const name of ['table_funnel_daily', 'v_table_funnel_weekly', 'v_table_drops', 'v_weekly_note']) {
+      await assert.rejects(as(role, ADA, `select * from ${name}`), /permission denied/, name)
+    }
+  }
+  await db.exec(`insert into table_funnel_daily (step, place, size, pack) select 'start', 'web', '10+', 'made-up-' || n from generate_series(1, 1000) n`)
+  await count('start', 'web', '10+', 'one-more')
+  const more = await db.query(`select 1 from table_funnel_daily where pack = 'one-more'`)
+  assert.equal(more.rows.length, 0, 'made-up packs stop adding rows')
+
+  await db.exec('delete from table_funnel_daily')
+  const add = (daysAgo: number, step: string, total: number, size = step === 'seated' ? 'any' : '5-6') =>
+    db.exec(`insert into table_funnel_daily values ((now() at time zone 'utc')::date - ${daysAgo}, '${step}', 'discord', '${size}', '${step === 'seated' ? 'any' : 'classic'}', ${total})`)
+  for (const [step, before, now] of [['seated', 100, 50], ['start', 80, 40], ['clues', 78, 38], ['vote', 70, 20], ['finish', 65, 18], ['rematch', 40, 10]] as const) {
+    await add(20, step, before)
+    await add(2, step, now)
+  }
+  // 90% to 53% at the vote. Later steps have too few tables to say.
+  assert.deepEqual((await as('anon', '', 'select funnel_alerts() as a')).map((r) => r.a), ['discord: fewer tables get from clues to vote'])
+  await db.exec('delete from table_funnel_daily')
+  assert.deepEqual(await as('anon', '', 'select funnel_alerts()'), [])
+  assert.deepEqual((await db.query('select note from v_weekly_note')).rows, [{ note: 'Nobody filled a table last week.' }])
+  const [{ d }] = (await db.query<{ d: number }>(`select (now() at time zone 'utc')::date - (date_trunc('week', now() at time zone 'utc')::date - 4) as d`)).rows as [{ d: number }]
+  for (const [step, n] of [['seated', 10], ['start', 8], ['clues', 8], ['vote', 7], ['finish', 6], ['rematch', 3]] as const) await add(d, step, n)
+  assert.deepEqual((await db.query<{ note: string }>('select note from v_weekly_note')).rows.map((r) => r.note), [
+    '10 tables filled up, 8 started, 6 finished a round, 3 played again.',
+    'discord: 80% of full tables start, 75% of those finish, 50% play again.',
+    'Table size 5-6 finishes 75% of the time (8 tables).',
+    'Pack "classic": 8 tables, 50% played again.',
+  ])
 })
 
 test('nobody can ask who is friends with, or has blocked, whom', async () => {

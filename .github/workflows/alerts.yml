@@ -1,0 +1,26 @@
+# Asks the database once a day whether anything looks wrong, and fails if so: GitHub then emails you.
+# What to do about it: docs/FUNNEL.md
+name: Daily alerts
+
+on:
+  schedule:
+    - cron: '37 17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  funnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Has any step of the game started losing tables?
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+          KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          alerts=$(curl -sS --fail-with-body --retry 3 --max-time 30 -X POST "$URL/rest/v1/rpc/funnel_alerts" \
+            -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}')
+          echo "$alerts" | jq -r '.[] | "::error::\(.). See docs/FUNNEL.md"'
+          [ "$(echo "$alerts" | jq length)" = 0 ]

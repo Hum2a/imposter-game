@@ -257,6 +257,12 @@ function cmdParty(vars) {
     '--var',
     `ALLOW_DISCORD_ACTIVITY_ORIGINS=${allowDiscordActivityOrigins}`,
   ]
+  // For the anonymous totals (docs/FUNNEL.md). Both are public values. Left out of wrangler.party.toml so local games never count.
+  const supabaseUrl = vars.VITE_SUPABASE_URL?.trim()
+  const supabaseKey = (vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY || '').trim()
+  if (supabaseUrl && supabaseKey) {
+    args.push('--var', `SUPABASE_URL=${supabaseUrl}`, '--var', `SUPABASE_PUBLISHABLE_KEY=${supabaseKey}`)
+  }
   if (workerName) args.push('--name', workerName)
   console.log(
     `[deploy] party worker (JOIN_VERIFY=${joinVerify}, WORD_PROFANITY_FILTER=${wordProfanity}, JOIN_JWT_REQUIRED=${joinJwtRequired}, ALLOWED_WEB_ORIGINS=${allowedWebOrigins ? '[set]' : '[empty]'})`
