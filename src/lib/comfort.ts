@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { isWeak, thisDevice } from './device.ts'
+
 /** `full`: everything. `reduced`: no sparks, confetti or glow, but cards still turn. `minimal`: nothing moves. */
 export const MOTIONS = ['full', 'reduced', 'minimal'] as const
 export type Motion = (typeof MOTIONS)[number]
@@ -33,8 +35,9 @@ export function parseComfort(saved: string | null): Comfort {
   }
 }
 
-/** A device set to less motion gets none, unless the player chooses otherwise here. */
-export const motionFor = (chosen: Motion | null, deviceCalm: boolean): Motion => chosen ?? (deviceCalm ? 'minimal' : 'full')
+/** A device set to less motion gets none, and one that struggles gets no decoration, unless the player chooses otherwise. */
+export const motionFor = (chosen: Motion | null, deviceCalm: boolean, deviceWeak = false): Motion =>
+  chosen ?? (deviceCalm ? 'minimal' : deviceWeak ? 'reduced' : 'full')
 
 function read(): Comfort {
   try {
@@ -47,6 +50,7 @@ function read(): Comfort {
 const calmQuery = () => (typeof window === 'undefined' ? null : (window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null))
 
 let current: Comfort | null = null
+let weak = false
 const listeners = new Set<() => void>()
 const tell = () => {
   apply()
@@ -54,7 +58,7 @@ const tell = () => {
 }
 
 export const comfort = (): Comfort => (current ??= read())
-export const motionLevel = (): Motion => motionFor(comfort().motion, calmQuery()?.matches ?? false)
+export const motionLevel = (): Motion => motionFor(comfort().motion, calmQuery()?.matches ?? false, weak)
 /** Nothing should move. */
 export const isStill = () => motionLevel() === 'minimal'
 /** Leave out decoration: sparks, confetti, glows, magnets. */
@@ -82,8 +86,15 @@ export function setComfort(change: Partial<Comfort>): void {
   tell()
 }
 
+/** The game is stuttering here: leave out the decoration, unless the player asked for it. */
+export function calmForDevice(): void {
+  weak = true
+  tell()
+}
+
 /** Call once, before the first screen. */
 export function initComfort(): void {
+  weak = isWeak(thisDevice())
   apply()
   calmQuery()?.addEventListener('change', tell)
 }
@@ -95,5 +106,8 @@ const subscribe = (listener: () => void) => {
 
 export const useComfort = () => useSyncExternalStore(subscribe, comfort)
 export const useMotionLevel = () => useSyncExternalStore(subscribe, motionLevel)
+/** True when the calm is our doing, not the player's. */
+export const useCalmedForDevice = () =>
+  useSyncExternalStore(subscribe, () => weak && comfort().motion === null && motionLevel() === 'reduced')
 export const useStill = () => useMotionLevel() === 'minimal'
 export const usePlain = () => useMotionLevel() !== 'full'

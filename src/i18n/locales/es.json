@@ -1407,6 +1407,7 @@
     "motion_minimal": "Quieto",
     "motionHelp_full": "Cartas, confeti y chispas.",
     "motionHelp_reduced": "Las cartas aún se giran. Sin confeti, chispas ni brillos.",
-    "motionHelp_minimal": "Nada se mueve."
+    "motionHelp_minimal": "Nada se mueve.",
+    "calmed": "Hemos bajado el ritmo para que el juego vaya rápido en este dispositivo. Elige Todo si prefieres las chispas."
   }
 }

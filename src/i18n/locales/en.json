@@ -1407,6 +1407,7 @@
     "motion_minimal": "Still",
     "motionHelp_full": "Cards, confetti and sparks.",
     "motionHelp_reduced": "Cards still turn. No confetti, sparks or glows.",
-    "motionHelp_minimal": "Nothing moves."
+    "motionHelp_minimal": "Nothing moves.",
+    "calmed": "We’ve calmed things down to keep the game quick on this device. Pick Full if you’d rather have the sparks."
   }
 }

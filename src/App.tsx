@@ -17,6 +17,8 @@ import { trackEvent } from './lib/analytics'
 import { displayInviteCodeFromPartyRoomId } from './lib/party-room'
 import { readSeatKey } from './lib/seat-key'
 import { takeSeatCodeFromUrl } from './lib/seat-link'
+import { calmForDevice, usePlain } from './lib/comfort'
+import { watchFrames } from './lib/device'
 import { isSupabaseConfigured } from './lib/supabase-client'
 import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
@@ -58,6 +60,9 @@ const DISCORD_MOCK_ENABLED = import.meta.env.VITE_DISCORD_MOCK === '1'
 
 export default function App() {
   const { t } = useTranslation()
+  // Only worth counting frames while there is decoration to drop.
+  const plain = usePlain()
+  useEffect(() => (plain ? undefined : watchFrames(calmForDevice)), [plain])
   const partyJwtMode = usePartyJoinJwtEnabled()
   const {
     auth,

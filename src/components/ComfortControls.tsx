@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { FONTS, MOTIONS, setComfort, TEXT_SIZES, useComfort, useMotionLevel } from '@/lib/comfort'
+import { FONTS, MOTIONS, setComfort, TEXT_SIZES, useCalmedForDevice, useComfort, useMotionLevel } from '@/lib/comfort'
 import { cn } from '@/lib/utils'
 
 /** How the game reads and moves on this device. */
@@ -13,6 +13,7 @@ export function ComfortControls() {
   const { t } = useTranslation()
   const { text, spacing, font } = useComfort()
   const motion = useMotionLevel()
+  const calmed = useCalmedForDevice()
   const spacingId = useId()
 
   return (
@@ -58,7 +59,7 @@ export function ComfortControls() {
             value={motion}
             onChange={(v) => setComfort({ motion: v })}
             label={(v) => t(`comfort.motion_${v}`)}
-            help={t(`comfort.motionHelp_${motion}`)}
+            help={calmed ? t('comfort.calmed') : t(`comfort.motionHelp_${motion}`)}
           />
         </Popover.Content>
       </Popover.Portal>

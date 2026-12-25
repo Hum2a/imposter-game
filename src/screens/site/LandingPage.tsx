@@ -10,8 +10,7 @@ import { ComfortControls } from '@/components/ComfortControls'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { RecentTables } from '@/components/RecentTables'
 import { InviteQr } from '@/components/InviteQr'
-import { buildWebInviteUrl, playPath } from '@/lib/party-room'
-import { peekStoredWebLobbyCode } from '@/lib/web-session'
+import { buildWebInviteUrl, peekStoredWebLobbyCode, playPath } from '@/lib/party-room'
 
 export function LandingPage() {
   const { t } = useTranslation()

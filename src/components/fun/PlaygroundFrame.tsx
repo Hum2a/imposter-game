@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { getSpecimenFrameProps } from '@hum2a/playground'
 import { isPlain } from '@/lib/comfort'
 
 type FrameProps = {
@@ -27,9 +26,13 @@ export function PlaygroundFrame({
   useEffect(() => {
     let cancelled = false
     const reduced = isPlain()
-    void getSpecimenFrameProps(id, { forceReducedMotion: reduced }).then((next) => {
-      if (!cancelled) setFrame(next ?? null)
-    })
+    // Half a megabyte, so it comes after the words. Without it the page still reads fine.
+    void import('@hum2a/playground')
+      .then(({ getSpecimenFrameProps }) => getSpecimenFrameProps(id, { forceReducedMotion: reduced }))
+      .then((next) => {
+        if (!cancelled) setFrame(next ?? null)
+      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
