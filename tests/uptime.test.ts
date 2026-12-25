@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
 
-import { probe } from '../scripts/probe.mjs'
+import { checkSite, probe } from '../scripts/probe.mjs'
 import { report } from '../scripts/uptime-report.mjs'
 
 test('a month is counted from how long the issues were open', () => {
@@ -41,4 +41,21 @@ test('a page built for another server, a broken worker and a missing table are e
     'The sign-in worker answers 503',
     'The probe could not connect to a table',
   ])
+})
+
+test('a check for robots at the main address is not an outage, but a plain refusal is', async (t) => {
+  const servers: Server[] = []
+  const serve = async (handler: Parameters<typeof createServer>[1]) => {
+    const server = createServer(handler)
+    servers.push(server)
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  }
+  t.after(() => servers.forEach((s) => s.close()))
+  const wall = await serve((_, res) => res.writeHead(403, { 'cf-mitigated': 'challenge' }).end())
+  const refusal = await serve((_, res) => res.writeHead(403).end())
+  const copy = await serve((_, res) => res.setHeader('Content-Security-Policy', 'connect-src wss://party.example').end('<div id="root"></div>'))
+  await checkSite(wall, 'party.example', copy)
+  await assert.rejects(checkSite(wall, 'party.example', refusal), /answers 403/)
+  await assert.rejects(checkSite(refusal, 'party.example', copy), /answers 403/)
 })

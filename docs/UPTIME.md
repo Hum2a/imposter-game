@@ -37,6 +37,7 @@ GitHub emails you an issue called "The game is down". It closes itself once the 
 
 ## What it does not see
 
+- Cloudflare's bot protection stops GitHub's machines at `imposter-game.site`. The probe then checks the same build at its `pages.dev` address. A fault that only stops real people at the main address goes unseen.
 - An outage shorter than half an hour can fall between two visits, and GitHub sometimes starts late or skips one. Each outage is counted from the visit that found it to the visit that found it gone.
 - It does not play a round, sign in to Discord or read the database. Broken rounds show up as errors ([RUNBOOK_ERRORS.md](./RUNBOOK_ERRORS.md)).
 - Its own table uses about 2% of the free allowance.

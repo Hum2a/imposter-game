@@ -3464,7 +3464,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (this.isPractice()) return
     const playing = Object.values(players).filter((p) => !p.isSpectator).length
     const steps = newSteps(this.tableCount, { phase, winner, players: playing, packId: pairPackId ?? null })
-    if (!isOff(this.env, 'analytics')) sendSteps(this.env, steps, /^lobby-/.test(this.name ?? '') ? 'web' : 'discord', this.tableCount)
+    // The uptime probe sits down too (scripts/probe.mjs), and is nobody.
+    if (this.name !== 'uptime-probe' && !isOff(this.env, 'analytics')) sendSteps(this.env, steps, /^lobby-/.test(this.name ?? '') ? 'web' : 'discord', this.tableCount)
   }
 
   private lookForLog() {

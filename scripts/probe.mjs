@@ -22,9 +22,15 @@ const get = (url, who) =>
 /** @param {string} host */
 const secure = (host) => !/^(localhost|127\.0\.0\.1)(:|$)/.test(host)
 
-/** The page loads, and it was built to talk to this game server. @param {string} site @param {string} party */
-export async function checkSite(site, party) {
-  const res = await get(site, 'The website')
+/** The page loads, and it was built to talk to this game server. @param {string} site @param {string} party @param {string} [copy] */
+export async function checkSite(site, party, copy) {
+  let res = await get(site, 'The website')
+  // Cloudflare's bot protection stops a machine like this one, not a player. The same build has a second address without it.
+  if (copy && res.status === 403 && res.headers.get('cf-mitigated') === 'challenge') {
+    await res.body?.cancel()
+    console.log('Cloudflare asked the probe to prove it is a person, so it looked at the copy.')
+    res = await get(copy, 'The website’s copy')
+  }
   const page = await res.text()
   if (!res.ok || !page.includes('id="root"')) throw new Error(`The website answers ${res.status}`)
   if (!(res.headers.get('content-security-policy') ?? '').includes(party)) throw new Error('The website is built for another game server')
@@ -67,11 +73,11 @@ export function sitDown(party, site) {
   })
 }
 
-/** @param {{ site: string, party: string, tokenUrl?: string }} where @returns {Promise<{ joinMs: number | null, problems: string[] }>} */
-export async function probe({ site, party, tokenUrl }) {
+/** @param {{ site: string, party: string, tokenUrl?: string, copy?: string }} where @returns {Promise<{ joinMs: number | null, problems: string[] }>} */
+export async function probe({ site, party, tokenUrl, copy }) {
   let joinMs = null
   const checks = [
-    checkSite(site, party),
+    checkSite(site, party, copy),
     checkServer(party),
     ...(tokenUrl ? [checkSignIn(tokenUrl)] : []),
     sitDown(party, site).then((ms) => {
@@ -84,9 +90,9 @@ export async function probe({ site, party, tokenUrl }) {
 }
 
 async function main() {
-  const { SITE, PARTY, TOKEN_URL, GITHUB_OUTPUT } = process.env
+  const { SITE, SITE_COPY, PARTY, TOKEN_URL, GITHUB_OUTPUT } = process.env
   if (!SITE || !PARTY) throw new Error('Set SITE and PARTY.')
-  const where = { site: SITE, party: PARTY.trim().replace(/^\w+:\/\//, '').replace(/\/$/, ''), tokenUrl: TOKEN_URL?.trim() }
+  const where = { site: SITE, party: PARTY.trim().replace(/^\w+:\/\//, '').replace(/\/$/, ''), tokenUrl: TOKEN_URL?.trim(), copy: SITE_COPY }
   let result
   for (let i = 0; i < TRIES; i++) {
     if (i > 0) await new Promise((r) => setTimeout(r, 20_000))

@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 
 import { countRound, countStep, countVisit, mayCount, sourceOf } from '../src/lib/funnel.ts'
+import { databaseAddress } from '../src/lib/database-address.ts'
 
 const shelf = () => {
   const m = new Map<string, string>()
@@ -58,4 +60,12 @@ test('browsers that ask not to be tracked are left out', () => {
   assert.equal(mayCount({}), true)
   assert.equal(mayCount({ doNotTrack: '1' }), false)
   assert.equal(mayCount({ globalPrivacyControl: true }), false)
+})
+
+test('counting finds the database under every name its key has had, wrangler.toml included', () => {
+  for (const name of ['VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY', 'VITE_SUPABASE_PUBLISHABLE_KEY'])
+    assert.deepEqual(databaseAddress({ VITE_SUPABASE_URL: 'https://db.example/', [name]: ' k ' }), { url: 'https://db.example', key: 'k' }, name)
+  assert.equal(databaseAddress({ VITE_SUPABASE_URL: 'https://db.example' }), null)
+  const live = Object.fromEntries([...readFileSync('wrangler.toml', 'utf8').matchAll(/^(VITE_\w+) = "(.*)"/gm)].map((m) => [m[1], m[2]]))
+  assert.ok(databaseAddress(live), 'the live website knows its database')
 })

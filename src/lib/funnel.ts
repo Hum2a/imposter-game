@@ -1,3 +1,4 @@
+import { databaseAddress } from './database-address.ts'
 import { isOff } from './flags.ts'
 import type { SiteRoute } from './site-routes'
 
@@ -37,9 +38,9 @@ type Navigatorish = { doNotTrack?: string | null; globalPrivacyControl?: boolean
 export const mayCount = (nav: Navigatorish) => nav.doNotTrack !== '1' && nav.globalPrivacyControl !== true
 
 function send(step: Step, source: Source): void {
-  const url = import.meta.env?.VITE_SUPABASE_URL?.trim()
-  const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-  if (!url || !key || isOff('analytics')) return
+  const database = databaseAddress()
+  if (!database || isOff('analytics')) return
+  const { url, key } = database
   // A plain request, so the front page does not have to load the database client.
   void fetch(`${url}/rest/v1/rpc/count_step`, {
     method: 'POST',
