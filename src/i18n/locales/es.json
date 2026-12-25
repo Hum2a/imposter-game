@@ -1031,7 +1031,12 @@
     "reportTitle": "¿Qué ha hecho {{name}}?",
     "reportBody": "Guardamos su nombre y lo que escribió durante unos días para poder revisarlo. Si tres personas de mesas distintas denuncian a alguien, no podrá sentarse en mesas públicas durante un tiempo.",
     "nameSwapped": "Tu nombre contiene una palabrota, así que en esta mesa te llamas {{name}}.",
-    "trace": "¿Algo falló? Menciona la referencia de mesa {{code}}."
+    "trace": "¿Algo falló? Menciona la referencia de mesa {{code}}.",
+    "FULL": "No queda ninguna silla",
+    "FULL_help": "Quédate aquí: seguimos intentándolo, y la primera persona que llegue a una silla libre se la queda.",
+    "openOwn": "O abre tu propia mesa",
+    "QUIET": "La mesa se ha dormido",
+    "QUIET_help": "Nadie ha hecho nada en media hora, así que hemos recogido las sillas. El código sigue sirviendo."
   },
   "rules": {
     "open": "Reglas",
