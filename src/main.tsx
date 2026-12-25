@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './i18n/config'
+import { languageReady } from './i18n/config'
 import './index.css'
 import { Root } from './Root.tsx'
 import { initAnalytics, trackEvent } from './lib/analytics'
@@ -30,8 +30,10 @@ if (typeof window !== 'undefined') {
 initTheme()
 initComfort()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
+void languageReady.then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>
+  )
 )

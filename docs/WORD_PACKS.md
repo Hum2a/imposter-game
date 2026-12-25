@@ -1,6 +1,6 @@
 # Word packs
 
-Each pack is one text file in `server/src/packs`. `parsePack` in `server/src/word-packs.ts` explains the format. The words are British English and are not translated.
+Each pack is one text file in `server/src/packs`. `parsePack` in `server/src/word-packs.ts` explains the format. The words are British English and are not translated ([why](LANGUAGES.md#what-stays-in-english)).
 
 ## Adding pairs or packs
 

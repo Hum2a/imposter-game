@@ -37,7 +37,6 @@
   },
   "common": {
     "cancel": "Cancel",
-    "confirm": "Confirm",
     "delete": "Delete"
   },
   "theme": {
@@ -74,20 +73,14 @@
     "buzz_strong": "Strong"
   },
   "game": {
-    "discussion": "Discussion",
     "clueWrite": "Write your clue",
     "spectator": "Spectator",
     "watchingTitle": "You’re watching this round",
-    "watchingDesc": "You joined after the round started. Listen to the clues — you’ll play when the host starts the next round or returns to the lobby.",
     "watchingClueDesc": "Players are writing one-word clues. You’ll join the next clue round or after the host returns to the lobby.",
-    "votingIn": "Time left",
-    "votingSoon": "Reveal in",
     "clueTimeLeft": "Time left",
     "clueCycle": "Clue round {{current}} / {{max}}",
     "yourWord": "Your word",
     "yourWordImposter": "Your word (imposter)",
-    "imposterBlurb": "You have a different word than the crew. Blend in without saying it outright.",
-    "crewBlurb": "Describe it without naming it — the imposter is listening.",
     "imposterClueBlurb": "Submit a clue word that fits your word without giving it away.",
     "crewClueBlurb": "Submit a clue word that fits the crew word — the imposter is listening.",
     "submitClueTitle": "Your clue",
@@ -105,7 +98,6 @@
     "endGameModalTitle": "End the match?",
     "endGameConfirm": "End the match and reset the room to lobby? Stats for this session stay in the scoreboard.",
     "tabHidden": "Tab in background — the timer still runs on the server. Come back before time runs out.",
-    "tipTitle": "Tip: give clues that only someone who knows the real word would understand.",
     "yourTurn": "Your turn — write your clue",
     "waitingTurn": "Waiting for {{name}} to write their clue",
     "nextUp": "Next up: {{name}}",
@@ -150,7 +142,6 @@
     "voted": "voted",
     "thinking": "still thinking…",
     "whoImposter": "Who is the imposter?",
-    "instructions": "Tap a player, then confirm. You can’t vote for yourself.",
     "instructionsV2": "Vote to skip (majority skip returns to clues) or accuse a player. Wrong accusation ends the game. You can’t vote for yourself.",
     "skipVote": "Skip vote",
     "skipAria": "Vote to skip — majority returns everyone to clue rounds",
@@ -522,16 +513,9 @@
     "historyRoomRecordValue": "{{rounds}} rounds · Crew {{crew}} · Imposter {{imp}}",
     "historyLoadMore": "Load more",
     "historyUnknown": "—",
-    "roundHistoryTitle": "Recent rounds (cloud)",
-    "roundHistoryDesc": "Saved when you use an online profile and finish a reveal.",
     "roundHistoryEmpty": "No saved rounds yet.",
-    "roundHistoryLoadError": "Could not load history.",
-    "roundLine": "Round {{n}} · {{winner}} · {{role}}{{vote}}{{reason}}",
     "roundRoleCrew": "Crew",
     "roundRoleImposter": "Imposter",
-    "roundVote": " · voted",
-    "roundTagWrong": " · wrong accusation",
-    "roundTagCaught": " · caught imposter",
     "historyChecked": "Result",
     "historyCheckedYes": "Confirmed by the game room",
     "historyCheckedNo": "Reported by your browser",
@@ -573,7 +557,8 @@
   "lang": {
     "label": "Language",
     "en": "English",
-    "es": "Español"
+    "es": "Español",
+    "pt": "Português (Brasil)"
   },
   "site": {
     "brand": "Imposter",
@@ -584,7 +569,6 @@
     "navAbout": "About",
     "navTerms": "Terms",
     "navPrivacy": "Privacy",
-    "landingKicker": "A party game",
     "landingTitle": "Someone at the table has the wrong word.",
     "landingLead": "Give one-word clues, side-eye your friends, and vote before the imposter blends in. Play in the browser or drop it into a Discord voice channel.",
     "playerSweetSpot": "players is when the table gets loud",
@@ -609,7 +593,6 @@
     "howRule4": "Vote for a player or skip. If more than half the table skips, you go back to another clue round with the same words.",
     "howRule5": "If the vote lands on the wrong player, the imposter wins. If it catches the imposter, they get one timed guess at the crew word: right steals the win, wrong and the crew takes it.",
     "howRule6": "The host can start the next round or return to the lobby. Spectators who joined mid-round play from the next lobby or round.",
-    "notFoundCode": "404",
     "notFoundTitle": "That page wandered off.",
     "notFoundBody": "No game lives at this address. Head home or jump straight into a lobby.",
     "notFoundHome": "Back home",
@@ -1330,7 +1313,8 @@
     "switch": "Put this table on the public list",
     "switchHint": "Anyone can find it and sit down. Rude words are blocked while it’s listed, and you can remove or ban people from the Table menu.",
     "listed": "This table is public: anyone can find it and join.",
-    "delist": "Take it off the list"
+    "delist": "Take it off the list",
+    "pt": "Portuguese"
   },
   "presence": {
     "lobby": "Waiting for players",

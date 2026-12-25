@@ -1,31 +1,28 @@
+import { Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Label } from '@/components/ui/label'
-import { persistLanguage } from '@/i18n/config'
+import { setLanguage } from '@/i18n/config'
+import { asLanguage, LANGUAGES } from '@/i18n/languages'
 
 export function LanguageSwitcher() {
   const { i18n, t } = useTranslation()
-  const lng = i18n.language?.startsWith('es') ? 'es' : 'en'
 
   return (
-    <div className="flex items-center gap-2">
-      <Label htmlFor="app-language" className="sr-only">
-        {t('lang.label')}
-      </Label>
+    <span className="flex max-w-full items-center gap-1">
+      <Languages className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <select
         id="app-language"
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
-        value={lng}
-        onChange={(e) => {
-          const next = e.target.value === 'es' ? 'es' : 'en'
-          void i18n.changeLanguage(next)
-          persistLanguage(next)
-        }}
+        className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+        value={asLanguage(i18n.language) ?? 'en'}
+        onChange={(e) => void setLanguage(asLanguage(e.target.value) ?? 'en')}
         aria-label={t('lang.label')}
       >
-        <option value="en">{t('lang.en')}</option>
-        <option value="es">{t('lang.es')}</option>
+        {LANGUAGES.map((l) => (
+          <option key={l} value={l} lang={l}>
+            {t(`lang.${l}`)}
+          </option>
+        ))}
       </select>
-    </div>
+    </span>
   )
 }

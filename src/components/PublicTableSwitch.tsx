@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ReportTable } from '@/components/ReportTable'
+import { asLanguage } from '@/i18n/languages'
 import { PUBLIC_QUERY, type TableLanguage } from '@/lib/public-tables'
 import type { ClientMessage } from '@/types/game'
 
@@ -15,7 +16,7 @@ type PublicTableSwitchProps = {
 /** The host's switch for the public list. Everybody else is told when strangers can join. */
 export function PublicTableSwitch({ publicTable, isHost, code, send }: PublicTableSwitchProps) {
   const { t, i18n } = useTranslation()
-  const language: TableLanguage = i18n.language.startsWith('es') ? 'es' : 'en'
+  const language: TableLanguage = asLanguage(i18n.language) ?? 'en'
   const asked = useRef(false)
 
   // Opened from "Open a public table": list it once, then forget the request.

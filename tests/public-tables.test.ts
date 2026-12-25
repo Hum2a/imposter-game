@@ -11,9 +11,11 @@ import {
   REPORTS_TO_HIDE,
   reportTable,
   STALE_MS,
+  TABLE_LANGUAGES,
   tidy,
   type PublicTable,
 } from '../server/src/table-list.ts'
+import { LANGUAGES } from '../src/i18n/languages.ts'
 import { PUBLIC_SEATS as CLIENT_SEATS, quickSeat } from '../src/lib/public-tables.ts'
 import { disconnect, join, makeRoom, send, startWithWords, submitAllClues, type Room } from './helpers/room-harness.ts'
 
@@ -34,6 +36,7 @@ test('the list puts free seats first, forgets silent tables and never grows with
   assert.equal(quickSeat(listTables(data))?.code, 'BBBB')
   assert.equal(quickSeat([table('X', { playing: true }), table('Y', { players: PUBLIC_SEATS })]), null)
   assert.equal(CLIENT_SEATS, PUBLIC_SEATS)
+  assert.deepEqual(TABLE_LANGUAGES, LANGUAGES)
 
   putTable(data, 'AAAA', table('AAAA'), STALE_MS - 1)
   data = tidy(data, STALE_MS)
@@ -119,9 +122,9 @@ test('a host lists a table, it keeps up with the room, and comes off again', asy
   assert.deepEqual(await list(), [], 'private to begin with')
   await send(room, conns.get('bob'), { type: 'SET_PUBLIC_TABLE', on: true })
   assert.deepEqual(await list(), [], 'only the host may')
-  await send(room, host, { type: 'SET_PUBLIC_TABLE', on: true, language: 'es' })
-  assert.deepEqual(await list(), [{ code: 'ABCD23', host: 'ada', players: 3, packId: room.state.wordPackId, language: 'es', playing: false }])
-  assert.deepEqual(conns.get('bob').lastState().publicTable, { language: 'es' }, 'everybody at the table can tell')
+  await send(room, host, { type: 'SET_PUBLIC_TABLE', on: true, language: 'pt' })
+  assert.deepEqual(await list(), [{ code: 'ABCD23', host: 'ada', players: 3, packId: room.state.wordPackId, language: 'pt', playing: false }])
+  assert.deepEqual(conns.get('bob').lastState().publicTable, { language: 'pt' }, 'everybody at the table can tell')
 
   await startWithWords(room, conns)
   assert.equal((await list())[0]!.playing, true)

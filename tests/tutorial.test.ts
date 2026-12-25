@@ -22,7 +22,7 @@ test('the imposter is caught whoever the player votes for', () => {
 
 test('the practice round has its own page and every script line in both languages', () => {
   assert.equal(resolveSiteRoute('/tutorial', '', { discordActivity: false, mock: false }), 'tutorial')
-  const [en, es] = ['en.json', 'es.overrides.json'].map(
+  const [en, es] = ['en.json', 'es.json'].map(
     (f) => JSON.parse(readFileSync(new URL(`../src/i18n/locales/${f}`, import.meta.url), 'utf8')).tutorial
   )
   assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort())
