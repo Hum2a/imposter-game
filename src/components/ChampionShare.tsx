@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { championImage, championText, type ChampionCard } from '../lib/champion-card'
 import { isDiscordActivity } from '../lib/discord-context'
+import { downloadPicture, sharePicture } from '../lib/share-picture'
 import type { Standing } from '../types/game'
+
+const FILE = 'imposter-champion.png'
 
 type ChampionShareProps = { winners: Standing[]; rows: Standing[]; seriesRounds: number }
 
@@ -37,22 +40,12 @@ export function ChampionShare({ winners, rows, seriesRounds }: ChampionShareProp
   const savePicture = async () => {
     const blob = await championImage(card)
     if (!blob) return setNote(t('match.pictureFailed'))
-    const file = new File([blob], 'imposter-champion.png', { type: 'image/png' })
     // Phones get their share sheet; everything else a download.
-    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] })
-        return
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-      }
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      if ((await sharePicture(blob, FILE)) !== 'saved') return
+    } else {
+      downloadPicture(blob, FILE)
     }
-    const href = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = href
-    link.download = file.name
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(href), 10_000)
     setNote(t('match.pictureSaved'))
   }
 

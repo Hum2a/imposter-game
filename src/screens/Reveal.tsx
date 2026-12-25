@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
+import { ResultShare } from '@/components/ResultShare'
 import { BadgeToast } from '@/components/BadgeToast'
 import { CASE_STEPS, CaseClosed } from '@/components/CaseClosed'
 import { useStaggeredCount } from '@/hooks/useStaggeredCount'
 import { claimNewBadges, keepLocalRound, localRounds } from '@/lib/local-record'
 import type { BadgeId } from '@/lib/player-record'
 import { cloudRounds } from '@/lib/profile-share'
-import { outcomeFor, roundAwards } from '@/lib/round-awards'
+import { awardNames, outcomeFor, roundAwards } from '@/lib/round-awards'
 import { cue } from '@/sfx/engine'
 import { NextRoundPlan } from '../components/NextRoundPlan'
 import { SeerTable } from '../components/SpectatorPick'
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/card'
 import { recordPlayerRoundIfNeeded } from '@/lib/record-player-round'
 import { VOTE_SKIP_VALUE } from '../types/game'
+import { compareStandings } from '../lib/champion-card'
 import { categoryLabel } from '../lib/category-label'
 import type { AuthUserProps } from './types'
 import type { ClientMessage, RoundEvent, RoundReceipt } from '../types/game'
@@ -227,6 +229,16 @@ export default function Reveal({
             ? t('reveal.tooFewPlayers', { name: gameState.departedName ?? '' })
             : t('reveal.noVotes')
 
+  const words = [
+    { label: t('reveal.crewWord'), word: gameState.word || '—', imposter: false },
+    {
+      label: t(categoryOnly ? 'reveal.imposterCategory' : 'reveal.imposterWord'),
+      word: (categoryOnly ? categoryLabel(gameState.category, t) : gameState.imposterWord) || '—',
+      imposter: true,
+    },
+  ]
+  const awards = roundAwards(gameState)
+
   return (
     <GameScreen>
       {isSpectator ? (
@@ -241,15 +253,8 @@ export default function Reveal({
         verdict={winnerLabel}
         outcome={outcome}
         imposters={imposters}
-        words={[
-          { label: t('reveal.crewWord'), word: gameState.word || '—', imposter: false },
-          {
-            label: t(categoryOnly ? 'reveal.imposterCategory' : 'reveal.imposterWord'),
-            word: (categoryOnly ? categoryLabel(gameState.category, t) : gameState.imposterWord) || '—',
-            imposter: true,
-          },
-        ]}
-        awards={roundAwards(gameState)}
+        words={words}
+        awards={awards}
       >
         {gameState.revealReason === 'twist' ? (
           <p className="text-sm text-muted-foreground">
@@ -281,6 +286,29 @@ export default function Reveal({
       {/* The rest would give the ending away. */}
       {beats.done ? (
         <>
+      {abandoned ? null : (
+        <ResultShare
+          card={{
+            verdict: winnerLabel,
+            imposters:
+              imposters.length > 0
+                ? t('result.imposters', { count: imposters.length, names: imposters.map((p) => p.name).join(' & ') })
+                : t('result.noImposter'),
+            words,
+            awards: awards.map((a) => ({ title: t(`reveal.award_${a.id}`), names: awardNames(a) })),
+            scores: Object.values(gameState.players)
+              .filter((p) => !p.isSpectator)
+              .map((p) => ({ id: p.id, name: p.name, points: gameState.scores?.[p.id] ?? 0 }))
+              .filter((p) => p.points > 0)
+              .sort(compareStandings)
+              .slice(0, 4)
+              .map((p) => ({ name: p.name, points: t('match.points', { count: p.points }) })),
+            url: 'imposter-game.site',
+          }}
+          imposters={imposters}
+          playing={!gameState.matchWinners?.length}
+        />
+      )}
       <Card className="transition-shadow duration-200 motion-reduce:transition-none">
         <CardHeader>
           <CardTitle className="text-lg">{t('reveal.votesTitle')}</CardTitle>

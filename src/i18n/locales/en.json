@@ -245,9 +245,10 @@
     "imposterStamp": "Imposter",
     "skip": "Skip to the end",
     "awards": "Awards",
-    "award_sharp": "Sharp eye",
     "award_smooth": "Smooth liar",
-    "award_herring": "Red herring"
+    "award_detective": "Sharpest detective",
+    "award_suspicious": "Most suspicious",
+    "award_clue": "Best clue"
   },
   "lobby": {
     "badge": "Lobby",
@@ -1260,5 +1261,23 @@
     "well_read_how": "Play with 5 different word packs.",
     "regular": "The usual, please",
     "regular_how": "Finish 50 rounds."
+  },
+  "result": {
+    "open": "Share this round",
+    "title": "One for the group chat",
+    "desc": "Here’s the whole round in one picture.",
+    "spoiler": "Careful, spoilers",
+    "spoilerDesc": "This gives away both words and the imposter. Anyone still in the round, or about to play that pack, will see them.",
+    "drawing": "Developing the photo…",
+    "failed": "Couldn’t draw the picture. You can still copy the result.",
+    "share": "Share picture",
+    "save": "Save picture",
+    "copy": "Copy as text",
+    "copied": "Copied.",
+    "saved": "Picture saved.",
+    "close": "Close",
+    "imposters_one": "The imposter: {{names}}",
+    "imposters_other": "The imposters: {{names}}",
+    "noImposter": "There was no imposter"
   }
 }
