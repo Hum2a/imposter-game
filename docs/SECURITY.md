@@ -31,6 +31,8 @@ The room keeps the full assignment in memory. `serializeForViewer` sends each co
 
 This stops a modified client from reading other players' roles off the socket. It does not stop a player from saying their word out loud.
 
+`tests/role-leaks.test.ts` plays the same round twice with only the secret changed, and requires everybody else to receive exactly the same bytes: other players, late arrivals, people coming back, second tabs, sockets that never joined, the invite preview, and after a server restart. It also lists every field a player may be sent before the result, so a new one fails until somebody has decided whether it gives anything away.
+
 ## Invite previews
 
 `GET /parties/main/<room>` says whether anyone is in a room. Unless the host turns it off, it also gives the host's name, the player count and whether a game is on. Anyone with the code could see the same by joining. It never includes words, roles or other names. Room codes are left out of analytics.

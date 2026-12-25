@@ -33,4 +33,4 @@ Guest-first: no Supabase sign-in until the user chooses **Save progress online**
 
 ## Post-deploy checklist
 
-See `docs/POST_LAUNCH.md`. Deploy order: OAuth worker secrets → party worker → Pages build with all `VITE_*`. `CLOUDFLARE_ACCOUNT_ID` belongs in `.env.deploy`.
+See `docs/DEPLOY.md`. Deploy order: OAuth worker secrets → party worker → Pages build with all `VITE_*`. `CLOUDFLARE_ACCOUNT_ID` belongs in `.env.deploy`.

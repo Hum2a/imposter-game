@@ -1,12 +1,12 @@
 # Imposter — portfolio & handoff brief
 
-**Purpose:** Give another agent (or a portfolio site generator) enough context to describe this project accurately: what it does, why the stack is interesting, and where it lives online. **Replace bracketed placeholders** with your current production URLs from Cloudflare / PartyKit / Discord.
+**Purpose:** Give another agent (or a portfolio site generator) enough context to describe this project accurately: what it does, why the stack is interesting, and where it lives online. **Replace bracketed placeholders** with your current production URLs from Cloudflare and Discord.
 
 ---
 
 ## One-line pitch
 
-**Imposter** is a real-time, multiplayer “word imposter” party game: players get a secret word (or a different word as the imposter), write one-word clues across timed rounds, then vote. It ships as a **Discord Activity** (voice-channel embedded app) **and** a standalone **web/PWA** experience, sharing one React client and one authoritative **PartyKit** game server.
+**Imposter** is a real-time, multiplayer “word imposter” party game: players get a secret word (or a different word as the imposter), write one-word clues across timed rounds, then vote. It ships as a **Discord Activity** (voice-channel embedded app) **and** a standalone **web/PWA** experience, sharing one React client and one authoritative **PartyServer** game server.
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TB
     P[Pages - static React/Vite app]
     WK[Worker - POST /api/token, optional party JWT]
   end
-  PK[PartyKit - WebSocket rooms, authoritative game state]
+  PK[PartyServer - WebSocket rooms, authoritative game state]
   SB[(Supabase - optional auth, RLS, Postgres)]
   D --> P
   W --> P
@@ -51,7 +51,7 @@ flowchart TB
   W -. optional profile/history .-> SB
 ```
 
-- **Single source of truth for gameplay:** PartyKit `ImposterRoom` holds room state, validates messages, advances phases, and broadcasts snapshots to connected clients.
+- **Single source of truth for gameplay:** PartyServer `ImposterRoom` holds room state, validates messages, advances phases, and broadcasts snapshots to connected clients.
 - **Split Worker config:** Root `wrangler.toml` targets Pages; `wrangler.worker.toml` deploys the OAuth/JWT worker; `wrangler.party.toml` deploys the PartyServer room (`scripts/deploy.mjs` order: oauth worker → party worker → pages). Set `CLOUDFLARE_ACCOUNT_ID` in `.env.deploy`.
 
 ---
@@ -62,12 +62,12 @@ flowchart TB
 |------|---------|
 | **UI** | React 19, Vite 8, TypeScript 6, Tailwind CSS v4, shadcn-style UI (Radix primitives, CVA), `tw-animate-css` |
 | **i18n** | `i18next` + `react-i18next`; English base + Spanish overrides pattern |
-| **Realtime** | PartyKit (`server/`), `partysocket` on client |
+| **Realtime** | PartyServer on Cloudflare Durable Objects (`server/`), `partysocket` on client |
 | **Discord** | `@discord/embedded-app-sdk`, Activities URL mappings |
 | **Auth (browser)** | Cloudflare Worker exchanges OAuth `code` for tokens; optional Supabase Auth (anon, email, Discord) |
 | **Data (optional)** | Supabase Postgres + RLS; migrations in `supabase/migrations/` (profiles → Discord link column → rounds → saved lists → stats → usage events + SQL views) |
 | **Quality** | ESLint, Playwright e2e (`e2e/`), GitHub Actions CI |
-| **Deploy** | Node orchestration script; Wrangler Pages deploy; PartyKit CLI deploy |
+| **Deploy** | Node orchestration script; Wrangler Pages deploy; Wrangler deploys for both workers |
 
 ---
 
@@ -75,7 +75,7 @@ flowchart TB
 
 Use these verbatim or shorten for case studies / interviews.
 
-1. **Dual-runtime client, one game server** — Same React app runs inside Discord’s constrained iframe (CSP, URL mappings) and in a normal browser, talking to the same PartyKit host. Requires careful handling of token URLs (`/api/token` in Discord vs full Worker URL on web).
+1. **Dual-runtime client, one game server** — Same React app runs inside Discord’s constrained iframe (CSP, URL mappings) and in a normal browser, talking to the same game server. Requires careful handling of token URLs (`/api/token` in Discord vs full Worker URL on web).
 
 2. **Authoritative multiplayer state machine** — All game rules (phases, timers, clue validation, voting, imposter selection, host rotation, end-game) live server-side in TypeScript; clients send intent messages (`JOIN`, `START_GAME`, `SUBMIT_CLUE`, `CAST_VOTE`, etc.) and render state. Reduces cheating surface vs trust-the-client.
 
@@ -89,7 +89,7 @@ Use these verbatim or shorten for case studies / interviews.
 
 7. **Polished UX layer** — Themed palettes + system/light/dark; localized strings; accessible confirm flows (Radix **Alert Dialog** instead of `window.confirm`); **phase cross-fades** between lobby and play; collapsible **account panel** with CSS `grid-template-rows` height animation and `inert` when collapsed; SFX with reduced-motion awareness; haptics hooks where supported.
 
-8. **Deploy pipeline as code** — `npm run deploy` reads `.env.deploy`, pushes Worker secrets, deploys PartyKit with env vars, builds Vite with baked `VITE_*`, uploads Pages — documented in `docs/LAUNCH_PLAN.md` with phase ordering (e.g. Worker URL must exist before client bake).
+8. **Deploy pipeline as code** — `npm run deploy` reads `.env.deploy`, pushes Worker secrets, deploys the game server with its settings, builds Vite with baked `VITE_*`, uploads Pages — documented in `docs/LAUNCH_PLAN.md` with phase ordering (e.g. Worker URL must exist before client bake).
 
 ---
 
@@ -101,7 +101,7 @@ Use these verbatim or shorten for case studies / interviews.
 | `src/hooks/useParty.ts` | WebSocket lifecycle, message merge, game settings defaults |
 | `src/hooks/useDiscord.ts` | Web session, Supabase profile hooks, lobby join/create |
 | `src/types/game.ts` | Client/server shared message and state types (keep in sync with server) |
-| `server/src/room.ts` | PartyKit room: state, message handlers, timers, validation |
+| `server/src/room.ts` | Game room: state, message handlers, timers, validation |
 | `workers/` | Cloudflare Worker: Discord OAuth token route, optional JWT minting |
 | `supabase/migrations/` | Ordered SQL: profiles, rounds, lists, stats, usage |
 | `docs/LAUNCH_PLAN.md` | Production checklist, example deploy hostnames |
@@ -113,7 +113,7 @@ Use these verbatim or shorten for case studies / interviews.
 
 ## Links to fill in (portfolio site)
 
-**Replace the placeholders** with values from your Cloudflare dashboard, PartyKit dashboard, and Discord Developer Portal. Example shape (from internal launch notes — **verify before publishing**):
+**Replace the placeholders** with values from your Cloudflare dashboard and the Discord Developer Portal. Example shape (from internal launch notes — **verify before publishing**):
 
 | Role | Placeholder | Where to find / example pattern |
 |------|-------------|----------------------------------|
@@ -127,7 +127,6 @@ Use these verbatim or shorten for case studies / interviews.
 **Recorded in-repo examples** (may drift after redeploys — confirm in `docs/LAUNCH_PLAN.md` “Recorded deploy outputs”):
 
 - Worker hostname cited: `imposter-discord-oauth.humzab1711.workers.dev` → token at `/api/token`
-- Old PartyKit host `server.hum2a.partykit.dev` is retired. Use the party worker `workers.dev` hostname.
 - Pages: pattern `*.imposter-game-*.pages.dev` (exact name from dashboard)
 
 ---
@@ -149,7 +148,7 @@ Use these verbatim or shorten for case studies / interviews.
 npm install && cd server && npm install && cd ..
 npm run build      # tsc + Vite production build
 npm run lint
-# e2e: start PartyKit on 127.0.0.1:1999, then:
+# e2e: start the game server on 127.0.0.1:1999, then:
 npm run test:e2e
 ```
 
@@ -157,7 +156,7 @@ npm run test:e2e
 
 ## License & attribution
 
-MIT (see repo `LICENSE`). Third-party: PartyKit, Discord Embedded App SDK, Cloudflare, Supabase — see `README.md` acknowledgements.
+MIT (see repo `LICENSE`). Third-party: PartyServer, Discord Embedded App SDK, Cloudflare, Supabase — see `README.md` acknowledgements.
 
 ---
 

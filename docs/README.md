@@ -1,33 +1,47 @@
-# Documentation index
+# Documentation
 
-Start here when you need depth beyond the root [README](../README.md).
+New here? The [README](../README.md) gets the game running on your computer. [CONTRIBUTING.md](../CONTRIBUTING.md) covers making a change.
 
-| Doc | Purpose |
-|-----|---------|
-| [LAUNCH_PLAN.md](./LAUNCH_PLAN.md) | **Primary runbook** — phases from repo sanity → production Discord Activity, env order, verification. |
-| [ART_DIRECTION.md](./ART_DIRECTION.md) | The look: colours, fonts, spacing and motion, and what each is for. |
-| [SOUND.md](./SOUND.md) | Music, sound effects and vibration: what plays when, and how to change it. |
-| [EFFECTS.md](./EFFECTS.md) | Which visual effects are used, which were removed, and why. |
-| [SECURITY_HEADERS.md](./SECURITY_HEADERS.md) | What browsers are told to allow, and how to add something. |
-| [LOOKS.md](./LOOKS.md) | Picture tests: what they cover, and accepting a new look. |
-| [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in. |
+## The game
+
+| Guide | What it covers |
+|---|---|
+| [GAME_MODES.md](./GAME_MODES.md) | Modes, scoring and rules. |
+| [WORD_PACKS.md](./WORD_PACKS.md) | Writing and checking words. |
+| [LANGUAGES.md](./LANGUAGES.md) | English, Spanish and Portuguese, and adding another. |
+| [FRIENDS_ROADMAP.md](./FRIENDS_ROADMAP.md) | How friends, invites and blocks work, and why. |
+
+## Look and sound
+
+| Guide | What it covers |
+|---|---|
+| [ART_DIRECTION.md](./ART_DIRECTION.md) | Colours, fonts, spacing and motion. |
+| [EFFECTS.md](./EFFECTS.md) | Which visual effects are used, and which were removed. |
+| [SOUND.md](./SOUND.md) | Music, sound effects and vibration. |
+| [ACCESSIBILITY.md](./ACCESSIBILITY.md) | Keyboard, screen reader and comfort settings. |
+
+## Working on it
+
+| Guide | What it covers |
+|---|---|
+| [LOOKS.md](./LOOKS.md) | Picture tests, and accepting a new look. |
 | [SPEED.md](./SPEED.md) | Size and speed limits every pull request must meet. |
 | [OFFLINE.md](./OFFLINE.md) | Installing the game, opening it offline, and how updates arrive. |
-| [CAPACITY.md](./CAPACITY.md) | How many tables the free plan holds, and the load test. |
-| [FUNNEL.md](./FUNNEL.md) | The Monday look: how far tables and visits get, and drop alerts. |
+| [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in. |
+| [SECURITY.md](./SECURITY.md) | Joining, secrets, rate limits and what players may see. |
+| [SECURITY_HEADERS.md](./SECURITY_HEADERS.md) | What browsers may load, and how to add something. |
+
+## Running it
+
+| Guide | What it covers |
+|---|---|
+| [DEPLOY.md](./DEPLOY.md) | Putting it live, checking it, and common problems. |
+| [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) | Deploys and database changes from GitHub, and the secrets they need. |
+| [STAGING.md](./STAGING.md) | A second copy to try things on. |
+| [DISCORD_SETUP.md](./DISCORD_SETUP.md) | The Discord developer portal, step by step. |
+| [DISCORD_ACTIVITY_URLS.md](./DISCORD_ACTIVITY_URLS.md) | What goes in each address field there. |
 | [RUNBOOK_ERRORS.md](./RUNBOOK_ERRORS.md) | What to do when an error alert arrives. |
-| [ROADMAP.md](./ROADMAP.md) | Audit of what works, what was unfinished, and the checklist for this pass. |
-| [POST_LAUNCH.md](./POST_LAUNCH.md) | Short post-deploy checklist and follow-ups. |
-| [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) | Deploys and database migrations from GitHub Actions, and the secrets they need. |
-| [STAGING.md](./STAGING.md) | Staging deploys with `.env.deploy.staging`. |
-| [DISCORD_ACTIVITY_URLS.md](./DISCORD_ACTIVITY_URLS.md) | Portal URL mappings, ToS/Privacy, Interactions / Linked Roles checklist. |
-| [DISCORD_SETUP.md](./DISCORD_SETUP.md) | Step-by-step Developer Portal setup, secrets, and how to test the Activity. |
-| [SECURITY.md](./SECURITY.md) | Threat model notes: `JOIN` verification, JWT mode, rate limits, Supabase URLs. |
-| [GAMEPLAY_V2_CHECKLIST.md](./GAMEPLAY_V2_CHECKLIST.md) | Gameplay iteration checklist. |
-| [FRIENDS_ROADMAP.md](./FRIENDS_ROADMAP.md) | Friends / social roadmap notes. |
-| [USER_FEEDBACK_BACKLOG.md](./USER_FEEDBACK_BACKLOG.md) | User feedback backlog. |
-| [PORTFOLIO_HANDOFF.md](./PORTFOLIO_HANDOFF.md) | **Portfolio / agent handoff** — product summary, impressive technical angles, link placeholders, repo map. |
+| [FUNNEL.md](./FUNNEL.md) | The Monday look at how far tables and visits get. |
+| [CAPACITY.md](./CAPACITY.md) | How many tables the free plan holds. |
 
-**Supabase:** apply SQL under [`../supabase/migrations/`](../supabase/migrations/) in numeric order (see README “Website auth” section).
-
-**Cursor / AI:** architecture and conventions in [`.cursor/rules/`](../.cursor/rules/).
+[PORTFOLIO_HANDOFF.md](./PORTFOLIO_HANDOFF.md) is a project summary for a portfolio. Finished plans are in the [archive](./archive/README.md). Rules for AI agents are in [AGENTS.md](../AGENTS.md) and [`.cursor/rules/`](../.cursor/rules/).
