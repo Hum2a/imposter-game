@@ -63,3 +63,7 @@ This is a party word game (crew share a secret word, one imposter has a differen
 - [ ] Friends graph (`docs/FRIENDS_ROADMAP.md`).
 - [ ] Strict turn order and other rule presets.
 - [ ] Production Discord portal clicks and Cloudflare deploys — Humza only.
+
+### Keeping secrets secret
+
+`tests/role-leaks.test.ts` plays the same round twice with only the secret changed and requires everybody else to receive exactly the same bytes: other players, late arrivals, people coming back, second tabs, sockets that never joined, the invite preview, and after a server restart. It also lists every field a player may be sent before the result, so a new one fails until somebody has decided whether it gives anything away. It runs with the unit tests, which CI needs to pass before a merge.
