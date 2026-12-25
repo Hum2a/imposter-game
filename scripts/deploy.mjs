@@ -233,7 +233,7 @@ function cmdWorker(vars) {
   cmdSync(vars)
   const deployArgs = ['deploy', '--name', workerNames(vars).oauth]
   if (vars.DISCORD_REDIRECT_URI && vars.DISCORD_REDIRECT_URI.trim() !== '') {
-    deployArgs.push('--var', `DISCORD_REDIRECT_URI=${vars.DISCORD_REDIRECT_URI}`)
+    deployArgs.push('--var', `DISCORD_REDIRECT_URI:${vars.DISCORD_REDIRECT_URI}`)
   }
   console.log('[deploy] wrangler deploy (token worker)')
   runWrangler([...wranglerWorkerConfig, ...deployArgs], { cwd: root })
@@ -280,25 +280,25 @@ function cmdParty(vars) {
     'deploy',
     ...partyWorkerConfig,
     '--var',
-    `JOIN_VERIFY=${joinVerify}`,
+    `JOIN_VERIFY:${joinVerify}`,
     '--var',
-    `WORD_PROFANITY_FILTER=${wordProfanity}`,
+    `WORD_PROFANITY_FILTER:${wordProfanity}`,
     '--var',
-    `JOIN_JWT_REQUIRED=${joinJwtRequired}`,
+    `JOIN_JWT_REQUIRED:${joinJwtRequired}`,
     '--var',
-    `ALLOWED_WEB_ORIGINS=${allowedWebOrigins}`,
+    `ALLOWED_WEB_ORIGINS:${allowedWebOrigins}`,
     '--var',
-    `ALLOW_DISCORD_ACTIVITY_ORIGINS=${allowDiscordActivityOrigins}`,
+    `ALLOW_DISCORD_ACTIVITY_ORIGINS:${allowDiscordActivityOrigins}`,
   ]
   const release = spawnSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim()
-  if (release) args.push('--var', `RELEASE=${release}`)
+  if (release) args.push('--var', `RELEASE:${release}`)
   const clientId = (vars.DISCORD_CLIENT_ID || vars.VITE_DISCORD_CLIENT_ID || '').trim()
-  if (clientId) args.push('--var', `DISCORD_CLIENT_ID=${clientId}`)
+  if (clientId) args.push('--var', `DISCORD_CLIENT_ID:${clientId}`)
   // For the anonymous totals (docs/FUNNEL.md). Both are public values. Left out of wrangler.party.toml so local games never count.
   const supabaseUrl = vars.VITE_SUPABASE_URL?.trim()
   const supabaseKey = (vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY || '').trim()
   if (supabaseUrl && supabaseKey) {
-    args.push('--var', `SUPABASE_URL=${supabaseUrl}`, '--var', `SUPABASE_PUBLISHABLE_KEY=${supabaseKey}`)
+    args.push('--var', `SUPABASE_URL:${supabaseUrl}`, '--var', `SUPABASE_PUBLISHABLE_KEY:${supabaseKey}`)
   }
   args.push('--name', workerName)
   console.log(

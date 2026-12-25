@@ -76,3 +76,16 @@ test('cleaning up only removes previews nobody needs', () => {
   const open = [pr(1, '2026-12-24T00:00:00Z'), pr(2, '2026-12-01T00:00:00Z'), pr(3, '2026-12-25T00:00:00Z', 'other')]
   assert.deepEqual(finished(workers, open, now), ['imposter-party-pr-2', 'imposter-party-pr-3', 'imposter-party-pr-4'])
 })
+
+test('settings are written NAME:value, or Wrangler makes a setting with the wrong name and no value', () => {
+  const { commands } = plan({
+    CF_PAGES_PROJECT_NAME: 'imposter-game',
+    DISCORD_REDIRECT_URI: 'https://example.com/',
+    ALLOWED_WEB_ORIGINS: 'https://example.com',
+    VITE_SUPABASE_URL: 'https://db.example.com',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'public',
+  })
+  const settings = commands.flatMap((line) => [...line.matchAll(/--var (\S+)/g)].map((m) => m[1]!))
+  assert.ok(settings.includes('ALLOWED_WEB_ORIGINS:https://example.com') && settings.includes('DISCORD_REDIRECT_URI:https://example.com/'))
+  assert.deepEqual(settings.filter((s) => !/^[A-Z_]+:/.test(s)), [])
+})
