@@ -158,7 +158,6 @@
     "you": "You",
     "confirmVote": "Confirm vote",
     "voteSubmitted": "Vote submitted",
-    "confirmAriaVoted": "Vote already submitted",
     "confirmAriaSelect": "Confirm vote — select a player first",
     "confirmAriaFor": "Confirm vote for {{name}}",
     "timeLeft": "Time left to vote",
@@ -169,7 +168,12 @@
     "yourVoteSkip": "You voted to skip. You can change it until everyone has voted.",
     "yourVoteMark": "Your vote",
     "changeVote": "Change vote",
-    "undoVote": "Take my vote back"
+    "undoVote": "Take my vote back",
+    "wanted": "Wanted",
+    "skipHint": "Not sure? Go back for more clues.",
+    "tallyCount_one": "{{count}} vote",
+    "tallyCount_other": "{{count}} votes",
+    "tallyFrom": "From {{names}}"
   },
   "reveal": {
     "spectatorNote": "You joined as a spectator this round — you’ll play normally after the next lobby or round start.",

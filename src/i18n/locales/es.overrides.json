@@ -128,7 +128,6 @@
     "you": "Tú",
     "confirmVote": "Confirmar voto",
     "voteSubmitted": "Voto enviado",
-    "confirmAriaVoted": "Ya votaste",
     "confirmAriaSelect": "Confirmar voto — elige un jugador primero",
     "confirmAriaFor": "Confirmar voto por {{name}}",
     "whoImposterTwo": "¿Quién es uno de los impostores?",
@@ -137,7 +136,12 @@
     "yourVoteSkip": "Has votado pasar. Puedes cambiarlo hasta que voten todos.",
     "yourVoteMark": "Tu voto",
     "changeVote": "Cambiar voto",
-    "undoVote": "Retirar mi voto"
+    "undoVote": "Retirar mi voto",
+    "wanted": "Se busca",
+    "skipHint": "¿No lo ves claro? Volved a por más pistas.",
+    "tallyCount_one": "{{count}} voto",
+    "tallyCount_other": "{{count}} votos",
+    "tallyFrom": "De {{names}}"
   },
   "reveal": {
     "spectatorNote": "Entraste como espectador — jugarás con normalidad tras el próximo lobby o inicio de ronda.",

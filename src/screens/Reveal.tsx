@@ -7,6 +7,7 @@ import { Avatar } from '../components/Avatar'
 import { NextRoundPlan } from '../components/NextRoundPlan'
 import { SeerTable } from '../components/SpectatorPick'
 import { Standings } from '../components/Standings'
+import { VoteTally } from '@/components/VoteTally'
 import { PairRating } from '../components/PairRating'
 import { RuleWheel } from '../components/RuleWheel'
 import { GameScreen } from '../components/layout/GameScreen'
@@ -353,39 +354,7 @@ export default function Reveal({
           <CardDescription>{t('reveal.votesDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="space-y-2 text-sm">
-            {Object.entries(gameState.votes).map(([voterId, targetId]) => {
-              const voter = gameState.players[voterId]
-              const target =
-                targetId === VOTE_SKIP_VALUE ? null : gameState.players[targetId]
-              const skip = targetId === VOTE_SKIP_VALUE
-              const votedImposter = !skip && target?.isImposter === true
-              const borderClass = skip
-                ? 'border-l-amber-500/80 bg-amber-500/5'
-                : votedImposter
-                  ? 'border-l-emerald-500/80 bg-emerald-500/5'
-                  : 'border-l-primary/50 bg-primary/5'
-              return (
-                <li
-                  key={voterId}
-                  className={`flex flex-wrap items-baseline gap-x-2 rounded-md border border-border/60 border-l-4 px-3 py-2 transition-colors duration-150 motion-reduce:transition-none ${borderClass}`}
-                >
-                  <span className="font-medium text-foreground">
-                    {voter?.name ?? voterId}
-                  </span>
-                  <span className="text-muted-foreground">→</span>
-                  <span className={skip ? 'font-medium text-amber-800 dark:text-amber-200' : ''}>
-                    {skip
-                      ? t('voting.skipVote')
-                      : (target?.name ?? targetId)}
-                  </span>
-                </li>
-              )
-            })}
-            {Object.keys(gameState.votes).length === 0 ? (
-              <li className="text-muted-foreground">{t('reveal.noVotesList')}</li>
-            ) : null}
-          </ul>
+          <VoteTally votes={gameState.votes} players={gameState.players} />
         </CardContent>
       </Card>
 

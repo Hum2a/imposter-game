@@ -568,6 +568,44 @@ html.dark #social .button-icon {
   background: repeating-linear-gradient(45deg, oklch(0.42 0.1 158) 0 6px, oklch(0.36 0.1 158) 6px 12px);
 }
 
+/* A wanted poster on the ballot. Paper in every theme, so its colours are fixed. */
+.poster {
+  --stamp: oklch(0.5 0.2 27);
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 1rem;
+  border: 2px solid oklch(0.72 0.06 80);
+  border-radius: 4px;
+  background: oklch(0.95 0.03 90);
+  color: oklch(0.25 0.03 60);
+  box-shadow: 0 3px 0 oklch(0.72 0.06 80);
+  outline: none;
+  transition:
+    transform 150ms,
+    box-shadow 150ms;
+}
+.poster:disabled {
+  opacity: 0.55;
+}
+.poster:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.poster-picked {
+  border-color: oklch(0.5 0.2 27);
+  box-shadow: 0 0 0 3px oklch(0.5 0.2 27);
+  transform: rotate(-1.5deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster {
+    transition: none;
+  }
+}
+
 /* The paper tag tied to a piece of evidence. */
 .evidence-tag {
   display: inline-block;
