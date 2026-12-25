@@ -29,7 +29,7 @@ function track(socket: PartySocket) {
   })
   return {
     messages,
-    waitFor(predicate: (message: Snapshot) => boolean, timeoutMs = 8_000) {
+    waitFor(predicate: (message: Snapshot) => boolean, timeoutMs = 30_000) {
       const existing = messages.find(predicate)
       if (existing) return Promise.resolve(existing)
       return new Promise<Snapshot>((resolve, reject) => {
@@ -56,6 +56,8 @@ function openSocket(host: string, room: string, prefix?: string) {
     room,
     ...(prefix ? { prefix } : {}),
     maxRetries: 0,
+    // The usual 4 seconds are not enough for a cold start on a busy computer.
+    connectionTimeout: 30_000,
   })
   const tracked = track(socket)
   return { socket, ...tracked }

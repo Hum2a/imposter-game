@@ -1,3 +1,6 @@
+/** Discord's fingerprint of a picture. Checked, because the token comes from other players and goes into an address. */
+export const isDiscordPictureHash = (hash: string) => /^(a_)?[0-9a-f]{32}$/.test(hash)
+
 /**
  * Compact Discord avatar token for web (Supabase user id ≠ Discord snowflake).
  * Stored as `d:${snowflake}:${hash}` so PartyKit `player.avatar` stays within length limits.
@@ -11,7 +14,7 @@ export function parseDiscordLinkedAvatar(
   if (colon <= 0) return null
   const snowflake = rest.slice(0, colon)
   const hash = rest.slice(colon + 1)
-  if (!/^\d{5,32}$/.test(snowflake) || !hash || hash.length > 40) return null
+  if (!/^\d{5,32}$/.test(snowflake) || !isDiscordPictureHash(hash)) return null
   return { snowflake, hash }
 }
 

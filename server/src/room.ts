@@ -27,6 +27,7 @@ import { tableDirectory, type TablesEnv } from './tables'
 import { reportServerError, type ErrorEnv } from './errors'
 import { isOff } from './flags'
 import { mayDo, readMessage } from './messages'
+import { knownPicture, plainText } from './plain-text'
 import { RoomLog, type LogEnv, type LogMemory } from './room-log'
 import { FROM_HEADER, type RateLimiter } from './door'
 import { newSteps, newTableCount, sendSteps, type CountEnv, type TableCount } from './table-count'
@@ -1776,7 +1777,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         break
       case 'DEFEND': {
         if (typeof msg.text !== 'string') break
-        const code = this.handleDefence(this.userForConn(sender), msg.text)
+        const code = this.handleDefence(this.userForConn(sender), plainText(msg.text))
         if (code) sender.send(JSON.stringify({ type: 'ERROR', code }))
         break
       }
@@ -1796,7 +1797,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         }
         break
       case 'SUBMIT_GUESS':
-        if (typeof msg.text === 'string') this.handleGuess(this.userForConn(sender), msg.text)
+        if (typeof msg.text === 'string') this.handleGuess(this.userForConn(sender), plainText(msg.text))
         break
       case 'NEXT_ROUND':
         if (this.userForConn(sender) === this.state.hostId) await this.nextRound()
@@ -1814,9 +1815,9 @@ export class ImposterRoom extends Server<PartyEnv> {
           typeof msg.word === 'string' &&
           typeof msg.imposterWord === 'string'
         ) {
-          const pair = normalizeWordPair(msg.word, msg.imposterWord)
+          const pair = normalizeWordPair(plainText(msg.word), plainText(msg.imposterWord))
           const text =
-            typeof msg.category === 'string' ? msg.category.trim().slice(0, WORD_MAX_LEN) : ''
+            typeof msg.category === 'string' ? plainText(msg.category).slice(0, WORD_MAX_LEN) : ''
           // A category that is the crew word would hand it to the imposter.
           if (!pair || isCorrectGuess(text, pair.word)) {
             sender.send(JSON.stringify({ type: 'ERROR', code: 'INVALID_NEXT_WORDS' }))
@@ -1945,7 +1946,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       case 'SUBMIT_CLUE': {
         const uid = this.userForConn(sender)
         if (!uid || typeof msg.text !== 'string') break
-        const code = this.submitClue(uid, msg.text)
+        const code = this.submitClue(uid, plainText(msg.text))
         if (code) sender.send(JSON.stringify({ type: 'ERROR', code }))
         break
       }
@@ -2516,8 +2517,9 @@ export class ImposterRoom extends Server<PartyEnv> {
     sender: Connection
   ) {
     const userId = msg.userId.trim().slice(0, 64)
-    const name = this.seatName(msg.name.trim().slice(0, 40))
-    const avatar = msg.avatar.trim().slice(0, 64)
+    // A name of nothing but invisible characters still gets a chair.
+    const name = this.seatName(plainText(msg.name).slice(0, 40).trim() || (msg.name.trim() && SWAPPED_NAME))
+    const avatar = knownPicture(msg.avatar)
     // Bot seats have no key, so nobody may claim one.
     if (!userId || !name || userId.startsWith(BOT_ID_PREFIX)) return
 

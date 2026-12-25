@@ -95,6 +95,13 @@ This stops a modified client from reading other players' roles off the socket. I
 
 A new message goes in that list and in `tests/authorization.test.ts`, which tries every message as every kind of person. `tests/fuzz.test.ts` sends 30,000 broken and hostile ones.
 
+## What players type
+
+- React writes it as text, and nothing in the code turns text into markup. `tests/plain-text.test.ts` fails if that changes. The page's own rules would stop a script anyway ([SECURITY_HEADERS.md](./SECURITY_HEADERS.md)).
+- The server takes out characters nobody can see, ones that turn the reading direction around, and piles of accents (`plain-text.ts`). A name with nothing left becomes "Guest".
+- **Pictures** are a drawn suspect, a preset, or the fingerprint of a Discord picture. Never an address: a made-up one could show everybody at the table any file on Discord's server.
+- `e2e/hostile-text.spec.ts` seats eight players whose names and pictures are attacks and plays a round with them.
+
 ## Strangers and abuse
 
 | Guard | What it does | Where |
