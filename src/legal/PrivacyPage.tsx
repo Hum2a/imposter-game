@@ -36,6 +36,12 @@ export function PrivacyPage() {
             related gameplay metadata you submit.
           </li>
           <li>
+            <strong className="text-foreground">Public tables.</strong> When a host lists a table,
+            anyone can see the host’s name, how many are playing, the word pack and the language. If
+            you report a table we keep the reason and a scrambled form of your network address for a
+            day, so each person counts once.
+          </li>
+          <li>
             <strong className="text-foreground">Your record.</strong> Finished rounds are kept in
             your browser so we can show your numbers and badges. With an online profile they are
             kept with your account too. Your record is private unless you turn on sharing. While

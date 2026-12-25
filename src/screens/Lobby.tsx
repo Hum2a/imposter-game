@@ -27,6 +27,7 @@ import { FriendsPanel } from '@/components/FriendsPanel'
 import { pairIssue, parseAllPastedPairs, parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
+import { PublicTableSwitch } from '@/components/PublicTableSwitch'
 import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
 import { ConnectionBadge } from '../components/Connection'
@@ -391,6 +392,12 @@ export default function Lobby({
                       {t('join.previewSetting')}
                     </label>
                   ) : null}
+                  <PublicTableSwitch
+                    publicTable={gameState.publicTable ?? null}
+                    isHost={isHost}
+                    code={webShareCode}
+                    send={send}
+                  />
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground font-mono break-all">

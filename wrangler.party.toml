@@ -16,12 +16,18 @@ compatibility_flags = ["nodejs_compat"]
 
 [durable_objects]
 bindings = [
-  { name = "Main", class_name = "ImposterRoom" }
+  { name = "Main", class_name = "ImposterRoom" },
+  # The public table list (server/src/tables.ts).
+  { name = "Tables", class_name = "TableDirectory" }
 ]
 
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ImposterRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TableDirectory"]
 
 # Non-secret flags. `npm run deploy` overrides these from `.env.deploy` via `--var`.
 # JOIN_JWT_SECRET is a Worker secret (`wrangler secret put`), not a var.
@@ -31,3 +37,5 @@ WORD_PROFANITY_FILTER = "false"
 JOIN_JWT_REQUIRED = "false"
 ALLOWED_WEB_ORIGINS = ""
 ALLOW_DISCORD_ACTIVITY_ORIGINS = "true"
+# "false" closes the public table list.
+PUBLIC_TABLES = "true"

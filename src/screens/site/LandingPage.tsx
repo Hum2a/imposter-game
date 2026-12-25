@@ -40,6 +40,7 @@ export function LandingPage() {
           </a>
           <nav aria-label={t('site.navLabel')} className="flex flex-wrap items-center gap-3 text-sm">
             <a className="underline-offset-4 hover:underline" href="/play">{t('site.navPlay')}</a>
+            <a className="underline-offset-4 hover:underline" href="/tables">{t('tables.nav')}</a>
             <a className="underline-offset-4 hover:underline" href="/daily">{t('daily.title')}</a>
             <a className="underline-offset-4 hover:underline" href="/how-to-play">{t('site.navHow')}</a>
             <a className="underline-offset-4 hover:underline" href="/about">{t('site.navAbout')}</a>
@@ -59,6 +60,9 @@ export function LandingPage() {
               {t('site.landingPlay')}
             </StarBorder>
           </Magnet>
+          <a className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline" href="/tables">
+            {t('tables.find')}
+          </a>
           <a className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline" href="/tutorial">
             {t('tutorial.open')}
           </a>

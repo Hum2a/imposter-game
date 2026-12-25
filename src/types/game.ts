@@ -183,6 +183,8 @@ export interface GameState {
   /** The table's own settings while the wheel lends it a rule. */
   ownSettings?: GameSettings | null
   invitePreview?: boolean
+  /** On the public list, where anyone can find it. */
+  publicTable?: { language: 'en' | 'es' } | null
   /** Spectators' record of spotting the imposter, by player id. */
   seers?: Record<string, { name: string; right: number; total: number }>
   /** At reveal: who each spectator suspected. */
@@ -319,6 +321,8 @@ export type ClientMessage =
   | { type: 'EXTEND_CLOCK' }
   /** Host only: may invite links show the host's name and the player count? */
   | { type: 'SET_INVITE_PREVIEW'; on: boolean }
+  /** Host, lobby: put the table on the public list. Taking it off works in any phase. */
+  | { type: 'SET_PUBLIC_TABLE'; on: boolean; language?: 'en' | 'es' }
   /** Spectators only, before anyone is caught. Can be changed. */
   | { type: 'PREDICT'; targetId: string }
   /** Take your vote back while voting is open. */

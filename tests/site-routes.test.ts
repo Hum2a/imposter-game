@@ -23,6 +23,7 @@ test('/play/CODE shows the table first, and bad codes do not crash', () => {
   assert.equal(resolveSiteRoute('/play/ABCD12', '', web), 'invite')
   assert.equal(resolveSiteRoute('/play/', '', web), 'play')
   assert.equal(resolveSiteRoute('/player/abc', '', web), 'player')
+  assert.equal(resolveSiteRoute('/tables', '', web), 'tables')
   assert.equal(resolveSiteRoute('/play', '?room=ABCD12', web), 'play', 'old links still work')
   assert.equal(lobbyCodeFromPath('/play/abcd12/'), 'ABCD12')
   assert.equal(lobbyCodeFromPath('/play/x'), null)

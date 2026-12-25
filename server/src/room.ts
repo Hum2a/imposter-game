@@ -19,6 +19,8 @@ import {
   type WordLevel,
 } from './word-packs'
 import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
+import { REFRESH_MS, type PublicTable } from './table-list'
+import { tableDirectory, type TablesEnv } from './tables'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
 import {
   clueTurnOrder,
@@ -300,6 +302,8 @@ interface GameState {
   nextPackId: string | null
   /** Invite links may show the host's name and how many are here. */
   invitePreview: boolean
+  /** On the public list, in the language spoken there. Null is private. */
+  publicTable: { language: 'en' | 'es' } | null
   /** Spectators' record of spotting the imposter, by player id, oldest first. */
   seers: Record<string, { name: string; right: number; total: number }>
 }
@@ -417,7 +421,7 @@ function roundResultSecret(env: PartyEnv): string | null {
   return s.length >= 32 ? s : null
 }
 
-export type PartyEnv = {
+export type PartyEnv = TablesEnv & {
   /** Durable Object binding. Kebab-case `main` is the PartySocket party name. */
   Main: DurableObjectNamespace<ImposterRoom>
   JOIN_VERIFY?: string
@@ -853,6 +857,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       gone: [],
       nextPackId: null,
       invitePreview: true,
+      publicTable: null,
       seers: {},
     }
   }
@@ -1397,6 +1402,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       avatar?: string
       targetId?: string
       on?: unknown
+      language?: unknown
       wager?: unknown
       phrase?: unknown
       rating?: unknown
@@ -1458,6 +1464,18 @@ export class ImposterRoom extends Server<PartyEnv> {
       case 'EXTEND_CLOCK':
         if (this.userForConn(sender) === this.state.hostId) this.extendClock()
         break
+      case 'SET_PUBLIC_TABLE': {
+        if (this.userForConn(sender) !== this.state.hostId) break
+        if (msg.on !== true) {
+          this.state.publicTable = null
+        } else {
+          // Listing starts in the lobby, so nobody is surprised by strangers mid-round.
+          if (this.state.phase !== 'lobby' || !this.publicCode() || !tableDirectory(this.env)) break
+          this.state.publicTable = { language: msg.language === 'es' ? 'es' : 'en' }
+        }
+        this.broadcast()
+        break
+      }
       case 'SET_INVITE_PREVIEW':
         if (this.userForConn(sender) === this.state.hostId) {
           this.state.invitePreview = msg.on === true
@@ -2071,6 +2089,8 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.resetRound()
       this.nextCustomPair = null
       this.state = { ...this.defaultState(), stats, round }
+      // Nobody is left to broadcast to, but the public list still has to hear.
+      this.updateListing()
       this.saveSnapshot()
       return true
     }
@@ -2654,7 +2674,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
   /** Always on for family packs, otherwise a server setting. */
   private blocksRudeWords() {
-    return profanityFilterEnabled(this.env) || getWordPack(this.state.wordPackId).family === true
+    return this.state.publicTable !== null || profanityFilterEnabled(this.env) || getWordPack(this.state.wordPackId).family === true
   }
 
   private startNewMatch() {
@@ -2923,7 +2943,54 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.broadcast()
   }
 
+  /** The code strangers would join with. Discord rooms have none and cannot be listed. */
+  private publicCode(): string | null {
+    return /^lobby-([A-Z0-9]{4,16})$/.exec(this.name ?? '')?.[1] ?? null
+  }
+
+  private listed = ''
+  private listTimer: ReturnType<typeof setTimeout> | null = null
+
+  /** Keeps the public list in step with the room. Only calls when something changed, or to check in. */
+  private updateListing(checkIn = false) {
+    const code = this.publicCode()
+    const tables = tableDirectory(this.env)
+    if (!code || !tables) return
+    const people = Object.values(this.state.players).filter((p) => !p.isBot)
+    // An empty table goes private, so whoever opens it next decides again.
+    if (people.length === 0) this.state.publicTable = null
+    const { publicTable } = this.state
+    let table: PublicTable | null = null
+    if (publicTable) {
+      const host = this.state.players[this.state.hostId]?.name ?? ''
+      table = {
+        code,
+        host: textFailsProfanityFilter(host) ? '' : host,
+        players: people.length,
+        packId: this.state.wordPackId,
+        language: publicTable.language,
+        playing: this.state.phase !== 'lobby',
+      }
+    }
+    const next = table ? JSON.stringify(table) : ''
+    if (next === this.listed && !checkIn) return
+    this.listed = next
+    if (this.listTimer) clearTimeout(this.listTimer)
+    this.listTimer = table ? setTimeout(() => this.updateListing(true), REFRESH_MS) : null
+    // Without the list the game goes on; the next check-in tries again.
+    Promise.resolve(tables.put(code, table))
+      .then((kept) => {
+        // Reported off the list: tell the table it is private now.
+        if (table && !kept && this.state.publicTable) {
+          this.state.publicTable = null
+          this.broadcast()
+        }
+      })
+      .catch(() => {})
+  }
+
   broadcast() {
+    this.updateListing()
     this.saveSnapshot()
     this.planBots()
     for (const conn of this.getConnections()) {

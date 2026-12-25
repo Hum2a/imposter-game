@@ -1,5 +1,5 @@
-import { partyRoomIdFromNormalizedCode } from './party-room'
-import { normalizedPartyKitHost, PARTY_NAME } from './partykit-host'
+import { partyRoomIdFromNormalizedCode } from './party-room.ts'
+import { normalizedPartyKitHost, PARTY_NAME } from './partykit-host.ts'
 
 export type RoomPreview =
   | { status: 'open'; players?: number; host?: string | null; playing?: boolean }
@@ -9,12 +9,18 @@ export type RoomPreview =
 
 const isLocal = (host: string) => /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host)
 
+/** The game server over plain web requests. Empty when it is not set up. */
+export function gameServerUrl(): string {
+  const host = normalizedPartyKitHost()
+  return host ? `${isLocal(host) ? 'http' : 'https'}://${host}` : ''
+}
+
 /** Asks the room whether anyone is there, without joining it. */
 export async function fetchRoomPreview(code: string): Promise<RoomPreview> {
-  const host = normalizedPartyKitHost()
-  if (!host) return { status: 'unknown' }
+  const server = gameServerUrl()
+  if (!server) return { status: 'unknown' }
   const room = encodeURIComponent(partyRoomIdFromNormalizedCode(code))
-  const url = `${isLocal(host) ? 'http' : 'https'}://${host}/parties/${PARTY_NAME}/${room}`
+  const url = `${server}/parties/${PARTY_NAME}/${room}`
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(6_000) })
     if (!res.ok) return { status: 'unknown' }
