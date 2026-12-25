@@ -100,7 +100,7 @@ export function lobbyCodeFromPath(pathname: string): string | null {
 export const playPath = (code: string) => `/play?${PARTY_ROOM_QUERY}=${encodeURIComponent(code)}`
 
 /** Invite link for a lobby code. Nothing else from the address bar goes into it. */
-export function buildWebInviteUrl(normalizedCode: string): string {
+export function buildWebInviteUrl(normalizedCode: string, via?: 'qr' | 'share'): string {
   if (typeof window === 'undefined') return ''
-  return `${window.location.origin}/play/${encodeURIComponent(normalizedCode)}`
+  return `${window.location.origin}/play/${encodeURIComponent(normalizedCode)}${via ? `?via=${via}` : ''}`
 }

@@ -36,6 +36,13 @@ export function PrivacyPage() {
             related gameplay metadata you submit.
           </li>
           <li>
+            <strong className="text-foreground">Visit totals.</strong> On the website we add one to a
+            daily total when a tab opens the site, sits down, starts a round, finishes one or plays
+            again, along with how it arrived (for example an invite link or a QR code). Nothing
+            about you, your device, the table or the words is sent. We do not count browsers that
+            ask not to be tracked.
+          </li>
+          <li>
             <strong className="text-foreground">Shared replays.</strong> Anyone who played a round
             can share it as a link. The copy holds names, drawn faces, clues, votes and the words,
             and never account ids or photos. It deletes itself after a week. The person who shared
