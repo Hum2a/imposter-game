@@ -1,11 +1,16 @@
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
-import { Fragment, useState } from 'react'
+import { Fragment, useCallback, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Minus, ThumbsDown } from 'lucide-react'
+import { FastForward, Flame, Minus, ThumbsDown } from 'lucide-react'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { ConnectionBadge } from '../components/Connection'
 import { SeatedTable } from '@/components/SeatedTable'
+import { useStaggeredCount } from '@/hooks/useStaggeredCount'
+import { lightVoteHaptic } from '@/lib/haptics'
+import { cn } from '@/lib/utils'
+import { useSfx } from '@/sfx/use-sfx'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -29,6 +34,11 @@ type ClueRevealProps = AuthUserProps & {
   onDismissPartyError?: () => void
 }
 
+/** One clue turns over every this often. */
+const FLIP_MS = 450
+/** Marks it takes for a card to run as hot as it goes. */
+const MAX_HEAT = 5
+
 export default function ClueReveal({
   gameState,
   me,
@@ -42,6 +52,14 @@ export default function ClueReveal({
   const players = Object.values(gameState.players).filter((p) => !p.isSpectator)
   const isSpectator = me.isSpectator === true
   const lastCycle = gameState.clueCycle >= gameState.gameSettings.maxClueRounds
+
+  const { play, sfxEnabled } = useSfx()
+  const still = useReducedMotion() === true
+  const onFlip = useCallback(() => {
+    play('vote')
+    if (sfxEnabled) lightVoteHaptic()
+  }, [play, sfxEnabled])
+  const flips = useStaggeredCount(players.length, FLIP_MS, still, onFlip)
 
   const partyErr = (() => {
     switch (partyErrorCode) {
@@ -96,18 +114,32 @@ export default function ClueReveal({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <ClueMutatorRule mutator={gameState.mutator} />
+          {still ? null : (
+            <Button
+              type="button"
+              variant="outline"
+              // Keeps its space when done, so the table doesn't jump.
+              className={cn('min-h-11 self-center', flips.done && 'invisible')}
+              onClick={flips.finish}
+            >
+              <FastForward aria-hidden />
+              {t('clueReveal.showAll')}
+            </Button>
+          )}
           <SeatedTable
             label={t('clueReveal.title')}
             centre={t('seats.centreClues')}
             meId={me.id}
             pointing={gameState.pointing}
-            seats={players.map((p) => {
+            seats={players.map((p, i) => {
+              const faceUp = i < flips.count
               const clue = gameState.revealedClues[p.id] ?? ''
               const marks = gameState.suspicion[p.id] ?? 0
               const target = gameState.players[gameState.pointing?.[p.id] ?? '']
               return {
                 id: p.id,
                 className: marks > 0 ? 'border-stamp' : undefined,
+                heat: Math.min(1, marks / MAX_HEAT),
                 content: (
                   <>
                     <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
@@ -117,9 +149,17 @@ export default function ClueReveal({
                         <ConnectionBadge player={p} />
                       </p>
                       <p className="max-w-full">
-                        <span className="evidence-tag max-w-full break-words">
-                          {clue || t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
-                        </span>
+                        <motion.span
+                          key={faceUp ? 'face' : 'back'}
+                          initial={still || !faceUp ? false : { rotateX: -90 }}
+                          animate={{ rotateX: 0 }}
+                          transition={{ duration: 0.22, ease: 'easeOut' }}
+                          className={cn('evidence-tag max-w-full break-words', !faceUp && 'evidence-tag-back')}
+                        >
+                          <span className={cn(!faceUp && 'invisible')}>
+                            {clue || t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
+                          </span>
+                        </motion.span>
                       </p>
                       {target ? (
                         <p className="max-w-full truncate text-xs text-muted-foreground @3xl:group-data-[ring]/table:sr-only">
@@ -130,7 +170,7 @@ export default function ClueReveal({
                     <div className="flex w-full flex-wrap items-center justify-end gap-2 empty:hidden @3xl:group-data-[ring]/table:justify-center">
                       {marks > 0 ? (
                         <Badge variant="outline" className="mr-auto gap-1 bg-card tabular-nums @3xl:group-data-[ring]/table:absolute @3xl:group-data-[ring]/table:-top-3 @3xl:group-data-[ring]/table:right-2 @3xl:group-data-[ring]/table:mr-0 @3xl:group-data-[ring]/table:border-stamp">
-                          <AlertTriangle className="size-3.5 text-amber-600" aria-hidden />
+                          <Flame className="size-3.5 text-stamp" aria-hidden />
                           {t('clueReveal.suspicionCount', { count: marks })}
                         </Badge>
                       ) : null}

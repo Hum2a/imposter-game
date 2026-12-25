@@ -7,6 +7,8 @@ export type Seat = {
   id: string
   content: ReactNode
   className?: string
+  /** 0 to 1: how suspicious the table is of them. Warms the card up. */
+  heat?: number
 }
 
 type SeatedTableProps = {
@@ -75,9 +77,15 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
             return (
               <li
                 key={seat.id}
-                style={{ '--x': `${(x / RING_WIDTH) * 100}%`, '--y': `${(y / height) * 100}%` } as CSSProperties}
+                style={
+                  {
+                    '--x': `${(x / RING_WIDTH) * 100}%`,
+                    '--y': `${(y / height) * 100}%`,
+                    '--heat': seat.heat ?? 0,
+                  } as CSSProperties
+                }
                 className={cn(
-                  'relative flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-3 text-card-foreground shadow-[0_4px_0_var(--card-edge)]',
+                  'relative flex min-w-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-3 text-card-foreground seat-heat',
                   ring &&
                     '@3xl:absolute @3xl:left-(--x) @3xl:top-(--y) @3xl:w-44 @3xl:-translate-x-1/2 @3xl:-translate-y-1/2 @3xl:flex-col @3xl:flex-nowrap @3xl:gap-1.5 @3xl:px-2 @3xl:text-center',
                   seat.className

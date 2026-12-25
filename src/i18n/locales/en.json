@@ -135,7 +135,8 @@
     "newPairNextCycleHint": "Fresh words (and maybe a new imposter) are drawn when the host starts the next clue round.",
     "endGameHost": "End match",
     "endGameModalTitle": "End match?",
-    "endGameConfirm": "Reset everyone to the lobby and clear the current round?"
+    "endGameConfirm": "Reset everyone to the lobby and clear the current round?",
+    "showAll": "Show them all"
   },
   "voting": {
     "voting": "Voting",
@@ -1146,5 +1147,12 @@
     "pointsAt": "Side-eyeing {{name}}",
     "suspectAria": "Add suspicion to {{name}}",
     "unsuspectAria": "Remove one suspicion mark from {{name}}"
+  },
+  "peek": {
+    "title": "Your secret card",
+    "desc": "Check who’s looking, then take a peek.",
+    "back": "No peeking",
+    "hold": "Hold to peek",
+    "help": "It flips back when you let go. On a keyboard, press Enter to turn it over."
   }
 }
