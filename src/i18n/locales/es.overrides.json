@@ -106,7 +106,8 @@
     "newPairNextCycleHint": "Al pasar a la siguiente ronda de pistas, habrá palabras nuevas (y quizá un impostor distinto).",
     "endGameHost": "Terminar partida",
     "endGameModalTitle": "¿Terminar partida?",
-    "endGameConfirm": "¿Devolver a todos al lobby y borrar la ronda actual?"
+    "endGameConfirm": "¿Devolver a todos al lobby y borrar la ronda actual?",
+    "showAll": "Mostrar todas"
   },
   "voting": {
     "voting": "Votación",

@@ -135,7 +135,8 @@
     "newPairNextCycleHint": "Fresh words (and maybe a new imposter) are drawn when the host starts the next clue round.",
     "endGameHost": "End match",
     "endGameModalTitle": "End match?",
-    "endGameConfirm": "Reset everyone to the lobby and clear the current round?"
+    "endGameConfirm": "Reset everyone to the lobby and clear the current round?",
+    "showAll": "Show them all"
   },
   "voting": {
     "voting": "Voting",

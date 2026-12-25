@@ -552,6 +552,22 @@ html.dark #social .button-icon {
   transform: rotate(-2deg);
 }
 
+/* Suspicion: the card reddens and glows as marks pile up. --heat runs 0 to 1. */
+.seat-heat {
+  background: color-mix(in oklab, var(--stamp) calc(var(--heat, 0) * 22%), var(--card));
+  box-shadow:
+    0 4px 0 var(--card-edge),
+    0 0 calc(var(--heat, 0) * 28px) calc(var(--heat, 0) * 4px) color-mix(in oklab, var(--stamp) 70%, transparent);
+  transition:
+    background-color 200ms,
+    box-shadow 200ms;
+}
+
+/* A clue still face down: the tag keeps its size, so nothing jumps when it turns. */
+.evidence-tag.evidence-tag-back {
+  background: repeating-linear-gradient(45deg, oklch(0.42 0.1 158) 0 6px, oklch(0.36 0.1 158) 6px 12px);
+}
+
 /* The paper tag tied to a piece of evidence. */
 .evidence-tag {
   display: inline-block;
