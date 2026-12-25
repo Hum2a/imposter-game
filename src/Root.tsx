@@ -29,6 +29,10 @@ const InvitePage = lazy(() =>
   import('./screens/site/InvitePage').then((m) => ({ default: m.InvitePage }))
 )
 
+const PlayerPage = lazy(() =>
+  import('./screens/site/PlayerPage').then((m) => ({ default: m.PlayerPage }))
+)
+
 const DailyPage = lazy(() =>
   import('./screens/site/DailyPage').then((m) => ({ default: m.DailyPage }))
 )
@@ -53,6 +57,9 @@ export function Root() {
       break
     case 'invite':
       page = <InvitePage />
+      break
+    case 'player':
+      page = <PlayerPage />
       break
     case 'landing':
       page = <LandingPage />

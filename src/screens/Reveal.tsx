@@ -1,9 +1,13 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
+import { BadgeToast } from '@/components/BadgeToast'
 import { CASE_STEPS, CaseClosed } from '@/components/CaseClosed'
 import { useStaggeredCount } from '@/hooks/useStaggeredCount'
+import { claimNewBadges, keepLocalRound, localRounds } from '@/lib/local-record'
+import type { BadgeId } from '@/lib/player-record'
+import { cloudRounds } from '@/lib/profile-share'
 import { outcomeFor, roundAwards } from '@/lib/round-awards'
 import { cue } from '@/sfx/engine'
 import { NextRoundPlan } from '../components/NextRoundPlan'
@@ -112,6 +116,7 @@ export default function Reveal({
 
   const outcome = outcomeFor(me, gameState)
   const told = beats.count >= CASE_STEPS
+  const [badges, setBadges] = useState<BadgeId[]>([])
   useEffect(() => {
     if (told && outcome !== 'neutral') cue(outcome === 'won' ? 'win' : 'lose')
   }, [told, outcome])
@@ -130,13 +135,32 @@ export default function Reveal({
       me.votedFor && me.votedFor !== VOTE_SKIP_VALUE
         ? gameState.players[me.votedFor]?.name?.trim().slice(0, 80) ?? null
         : null
-    void recordPlayerRoundIfNeeded({
+    const wasImposter = me.isImposter || me.role === 'decoy'
+    const fresh = keepLocalRound(
+      `${partyRoomId}:${gameState.round}:${gameState.stats.roundsCompleted}`,
+      {
+        w: (gameState.winner === 'imposter') === wasImposter,
+        i: wasImposter,
+        v: voteWasSkip
+          ? 'skip'
+          : !me.votedFor
+            ? 'none'
+            : gameState.players[me.votedFor]?.isImposter
+              ? 'right'
+              : 'wrong',
+        n: playerCount,
+        r: gameState.revealReason,
+        h: isHost,
+        k: gameState.wordPackId || null,
+      }
+    )
+    const saved = recordPlayerRoundIfNeeded({
       receipt: roundReceipt,
       partyRoomId,
       roundIndex: gameState.round,
       winner: gameState.winner,
       // The side they played for: the decoy wins and loses with the imposters.
-      wasImposter: me.isImposter || me.role === 'decoy',
+      wasImposter,
       votedFor: me.votedFor,
       revealReason: gameState.revealReason,
       wasHost: isHost,
@@ -158,6 +182,13 @@ export default function Reveal({
       roomImposterWins: gameState.stats.imposterWins,
       roomRoundsCompleted: gameState.stats.roundsCompleted,
     })
+    if (fresh) {
+      // The account's rounds when there is one, this browser's otherwise.
+      void saved
+        .then(cloudRounds)
+        .catch(() => null)
+        .then((rounds) => setBadges(claimNewBadges(rounds ?? localRounds())))
+    }
   }, [
     partyRoomId,
     roundReceipt,
@@ -424,6 +455,7 @@ export default function Reveal({
       )}
         </>
       ) : null}
+      <BadgeToast badges={told ? badges : []} />
     </GameScreen>
   )
 }

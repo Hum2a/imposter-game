@@ -4,6 +4,8 @@ import { before, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 
+import { factFromRow } from '../src/lib/player-record.ts'
+
 const ADA = '00000000-0000-4000-8000-00000000000a'
 const BOB = '00000000-0000-4000-8000-00000000000b'
 const folder = new URL('../supabase/migrations/', import.meta.url)
@@ -125,4 +127,40 @@ test('friends see a name, a face, online and an open table, and strangers see no
   assert.deepEqual(await call(CAT, 'select * from list_lobby_invites()'), [], 'a block clears invites')
   assert.deepEqual(await call(DOT, `select * from find_friend_candidate('Cat')`), [])
   assert.deepEqual(await call(DOT, 'select * from list_blocks()'), [], 'the blocked person is not told')
+})
+
+test('a record is private until shared, and says only what it should', async () => {
+  const FAY = '00000000-0000-4000-8000-00000000000f'
+  const rows = [
+    `('${FAY}', 1, 'crew', false, 'p2', false, 'p2', 'Bob & Cat', 'Bob', 5, 'caught_imposter', true, 'food', 'SECRET-ROOM', now() - interval '3 hours')`,
+    `('${FAY}', 2, 'crew', false, 'p3', false, 'p2', 'Bob & Cat', 'Cat', 5, 'caught_imposter', false, 'food', 'SECRET-ROOM', now() - interval '2 hours')`,
+    `('${FAY}', 3, 'imposter', false, '__SKIP__', true, 'p2', 'Bob', null, 4, 'wrong_accusation', false, null, 'SECRET-ROOM', now() - interval '1 hour')`,
+    `('${FAY}', 4, 'none', true, null, null, null, null, null, 4, null, false, null, 'SECRET-ROOM', now())`,
+  ]
+  await db.exec(`
+    insert into web_profiles (id, display_name) values ('${FAY}', 'Fay');
+    insert into player_rounds (user_id, round_index, winner, was_imposter, voted_for, vote_was_skip, imposter_player_id,
+      imposter_display_name, voted_target_name, player_count, reveal_reason, was_host, word_pack_id, party_room_id, created_at)
+    values ${rows.join(',')}`)
+  const call = async (uid: string, sql: string) => (await as('authenticated', uid, `select ${sql} as r`))[0]!.r
+  const look = async (id: unknown) => (await as('anon', '', `select get_shared_profile('${String(id)}') as r`))[0]!.r
+
+  assert.equal(await call(FAY, `my_shared_profile('')`), null, 'asking does not share')
+  const link = await call(FAY, `set_profile_shared(true, 's:1')`)
+  assert.equal(await call(FAY, `set_profile_shared(true, 's:1')`), link, 'the link stays the same')
+  assert.equal(await call(FAY, `my_shared_profile('s:2')`), link)
+
+  const shared = await look(link)
+  const saved = (await db.query(`select * from player_rounds where user_id = '${FAY}' order by created_at`)).rows
+  assert.deepEqual(shared, { name: 'Fay', avatar: 's:2', rounds: saved.map((r) => factFromRow(r as never)) })
+  for (const secret of [FAY, 'SECRET-ROOM', 'Bob', 'Cat', 'p2']) assert.ok(!JSON.stringify(shared).includes(secret), secret)
+
+  // Nobody can list the links, or share on somebody else's behalf.
+  await assert.rejects(as('authenticated', ADA, 'select * from shared_profiles'), /permission denied/)
+  await assert.rejects(as('anon', '', `select set_profile_shared(true, '')`), /permission denied/)
+  assert.equal(await look(ADA), null)
+
+  assert.equal(await call(FAY, `set_profile_shared(false, '')`), null)
+  assert.equal(await look(link), null, 'the old link is dead')
+  assert.notEqual(await call(FAY, `set_profile_shared(true, '')`), link, 'and stays dead')
 })
