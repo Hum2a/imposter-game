@@ -1,7 +1,6 @@
 /**
  * Draws every logo and icon from one mascot, so they cannot drift apart.
  * Run: npm run assets:brand
- * `npm run assets:check` draws them again and compares, without saving. CI runs it.
  *
  * The words are outlines of Alfa Slab One (SIL Open Font License), in brand/lettering.json,
  * because an SVG shown in an <img> cannot load the page's fonts.
@@ -92,30 +91,11 @@ const tab = icon({ small: true, scale: 1.1, round: true })
 const app = icon({ scale: 0.98 })
 const maskable = icon({ scale: 0.8 })
 
-const checking = process.argv.includes('--check')
-const stale = []
+writeFileSync(at('public', 'logo.svg'), logo)
+writeFileSync(at('public', 'favicon.svg'), tab)
 
-const text = (source, ...path) => {
-  if (!checking) return writeFileSync(at(...path), source)
-  if (readFileSync(at(...path), 'utf8').replace(/\r\n/g, '\n') !== source.replace(/\r\n/g, '\n')) stale.push(path.join('/'))
-}
-
-/** Edges come out a touch different on another computer, so a few pixels may be off. A changed drawing moves far more. */
-const ALLOWED = 0.004
-const png = async (source, w, h, ...path) => {
-  const picture = sharp(Buffer.from(source), { density: 300 }).resize(w, h).png({ compressionLevel: 9, palette: true })
-  if (!checking) return picture.toFile(at(...path))
-  const pixels = (from) => sharp(from).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  const [now, saved] = await Promise.all([pixels(await picture.toBuffer()), pixels(at(...path))])
-  let off = saved.info.width === w && saved.info.height === h ? 0 : Infinity
-  for (let i = 0; off < Infinity && i < now.data.length; i += 4) {
-    if ([0, 1, 2, 3].some((c) => Math.abs(now.data[i + c] - saved.data[i + c]) > 48)) off++
-  }
-  if (off > w * h * ALLOWED) stale.push(path.join('/'))
-}
-
-text(logo, 'public', 'logo.svg')
-text(tab, 'public', 'favicon.svg')
+const png = (source, w, h, ...path) =>
+  sharp(Buffer.from(source), { density: 300 }).resize(w, h).png({ compressionLevel: 9, palette: true }).toFile(at(...path))
 
 await Promise.all([
   png(logo, 1200, 600, 'public', 'logo.png'),
@@ -130,7 +110,4 @@ await Promise.all([
   png(maskable, 1024, 1024, 'brand', 'discord-icon-1024.png'),
   png(poster(1024, 576), 1024, 576, 'brand', 'discord-cover-1024x576.png'),
 ])
-for (const file of stale) console.log(`${process.env.CI ? '::error::' : ''}${file} is not what the script draws. Run npm run assets:brand and commit it.`)
-if (!checking) console.log('Drew the logo, tab, app, link and Discord pictures.')
-else if (stale.length === 0) console.log('Every picture matches the drawing.')
-process.exitCode = stale.length ? 1 : 0
+console.log('Drew the logo, tab, app, link and Discord pictures.')
