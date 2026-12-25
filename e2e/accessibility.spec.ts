@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import PartySocket from 'partysocket'
 import { openMoreRules, openWords } from './mock-room'
+import { settled } from './settled'
 
 /**
  * Automated accessibility audit (MUD-255): every screen, light and dark,
@@ -15,15 +16,7 @@ test.use({ reducedMotion: 'reduce' })
 const findings: string[] = []
 
 async function expectNoSeriousViolations(page: Page, screen: string) {
-  // A colour caught halfway through a change is not one anybody reads.
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-        .map((a) => a.finished)
-    )
-  )
+  await settled(page)
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     // Deferred: @hum2a/playground specimen iframes are upstream sandboxed

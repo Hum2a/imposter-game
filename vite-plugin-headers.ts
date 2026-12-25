@@ -1,0 +1,68 @@
+import { createHash } from 'node:crypto'
+import { getSpecimenFrameProps } from '@hum2a/playground'
+import type { Plugin } from 'vite'
+
+const LOCAL = /^(localhost|127\.0\.0\.1)(:|$)/
+const web = (address: string | undefined) => {
+  try {
+    return address?.trim() ? [new URL(address.trim()).origin] : []
+  } catch {
+    return []
+  }
+}
+
+export type Addresses = { party: string; supabase?: string; token?: string; plausible?: string }
+
+/** The headers for every page. Only the addresses this build really uses are allowed. See docs/SECURITY_HEADERS.md. */
+export function securityHeaders(to: Addresses, inlineScripts: readonly string[] = []): Record<string, string> {
+  const party = to.party && (LOCAL.test(to.party) ? [`http://${to.party}`, `ws://${to.party}`] : [`https://${to.party}`, `wss://${to.party}`])
+  const plausible = web(to.plausible)
+  const hashes = inlineScripts.map((code) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`)
+  const policy: Record<string, string[]> = {
+    'default-src': ["'self'"],
+    'script-src': ["'self'", ...hashes, ...plausible],
+    // Positions, colours and animations are set on the elements themselves.
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'img-src': ["'self'", 'data:', 'blob:', 'https://cdn.discordapp.com'],
+    'font-src': ["'self'", 'data:'],
+    'media-src': ["'self'", 'blob:'],
+    'connect-src': ["'self'", ...party, ...web(to.supabase), ...web(to.token), ...plausible],
+    'worker-src': ["'self'"],
+    'object-src': ["'none'"],
+    'base-uri': ["'self'"],
+    'form-action': ["'self'"],
+    'frame-ancestors': ["'self'", 'https://discord.com', 'https://*.discord.com', 'https://*.discordsays.com'],
+  }
+  return {
+    'Content-Security-Policy': Object.entries(policy).map(([name, from]) => `${name} ${[...new Set(from)].join(' ')}`).join('; '),
+    'Strict-Transport-Security': 'max-age=31536000',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  }
+}
+
+/** The About page's little toy runs in its own sandboxed frame, which follows this page's rules. */
+async function toyScripts(): Promise<string[]> {
+  // Browsers turn Windows line endings into plain ones before they check a script.
+  const toy = await getSpecimenFrameProps('party-join-handoff')
+  return [...(toy?.srcDoc ?? '').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!.replace(/\r\n?/g, '\n'))
+}
+
+/** Writes dist/_headers for Cloudflare Pages, and sends the same from `vite preview` so the browser tests run under it. */
+export function headersPlugin(to: Addresses): Plugin {
+  return {
+    name: 'security-headers',
+    async generateBundle() {
+      const lines = Object.entries(securityHeaders(to, await toyScripts())).map(([name, value]) => `  ${name}: ${value}`)
+      this.emitFile({ type: 'asset', fileName: '_headers', source: ['/*', ...lines, ''].join('\n') })
+    },
+    async configurePreviewServer(server) {
+      const headers = securityHeaders(to, await toyScripts())
+      server.middlewares.use((_req, res, next) => {
+        for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
+        next()
+      })
+    },
+  }
+}

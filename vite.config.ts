@@ -5,6 +5,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { discordTokenDevPlugin } from './vite-plugin-discord-token'
+import { headersPlugin } from './vite-plugin-headers'
 import { offlinePlugin } from './vite-plugin-offline'
 
 /** Trim, strip wrapping quotes, strip scheme/slashes — same intent as `normalizedPartyKitHost()`. */
@@ -76,6 +77,7 @@ export default defineConfig(({ mode }) => {
   }
 
   const release = releaseId()
+  const given = (name: string) => process.env[name] ?? env[name]
   return {
     define: {
       __RELEASE__: JSON.stringify(release),
@@ -106,6 +108,12 @@ export default defineConfig(({ mode }) => {
       react(),
       babel({ presets: [reactCompilerPreset()] }),
       offlinePlugin(release),
+      headersPlugin({
+        party: embeddedPartyKitHost,
+        supabase: given('VITE_SUPABASE_URL'),
+        token: given('VITE_DISCORD_TOKEN_URL'),
+        plausible: given('VITE_PLAUSIBLE_DOMAIN') ? given('VITE_PLAUSIBLE_SCRIPT_URL') || 'https://plausible.io' : undefined,
+      }),
     ],
   }
 })
