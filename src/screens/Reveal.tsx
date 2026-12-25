@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
+import { ReplayShare } from '@/components/ReplayShare'
+import { ReplayViewer } from '@/components/ReplayViewer'
 import { ResultShare } from '@/components/ResultShare'
 import { BadgeToast } from '@/components/BadgeToast'
 import { CASE_STEPS, CaseClosed } from '@/components/CaseClosed'
@@ -9,6 +11,7 @@ import { useStaggeredCount } from '@/hooks/useStaggeredCount'
 import { claimNewBadges, keepLocalRound, localRounds } from '@/lib/local-record'
 import type { BadgeId } from '@/lib/player-record'
 import { cloudRounds } from '@/lib/profile-share'
+import { eventLabel, makeReplay } from '@/lib/replay'
 import { awardNames, outcomeFor, roundAwards } from '@/lib/round-awards'
 import { cue } from '@/sfx/engine'
 import { NextRoundPlan } from '../components/NextRoundPlan'
@@ -31,65 +34,13 @@ import { VOTE_SKIP_VALUE } from '../types/game'
 import { compareStandings } from '../lib/champion-card'
 import { categoryLabel } from '../lib/category-label'
 import type { AuthUserProps } from './types'
-import type { ClientMessage, RoundEvent, RoundReceipt } from '../types/game'
+import type { ClientMessage, RoundReceipt } from '../types/game'
 
 type RevealProps = AuthUserProps & {
   isHost: boolean
   send: (msg: ClientMessage) => void
   partyRoomId: string
   roundReceipt: RoundReceipt | null
-}
-
-function timelineLabel(
-  event: RoundEvent,
-  nameOf: (id: string | undefined) => string,
-  t: (key: string, opts?: Record<string, unknown>) => string
-): string {
-  switch (event.kind) {
-    case 'phase':
-      if (event.phase === 'clue_write')
-        return t('reveal.timelinePhaseClueWrite', { cycle: event.cycle ?? 1 })
-      if (event.phase === 'clue_reveal')
-        return t('reveal.timelinePhaseClueReveal', { cycle: event.cycle ?? 1 })
-      if (event.phase === 'discussion') return t('reveal.timelinePhaseDiscussion')
-      if (event.phase === 'defence') return t('reveal.timelinePhaseDefence')
-      if (event.phase === 'final_guess') return t('reveal.timelinePhaseFinalGuess')
-      return t('reveal.timelinePhaseVoting')
-    case 'clue':
-      return event.clue
-        ? t('reveal.timelineClue', { name: nameOf(event.playerId), clue: event.clue })
-        : t('reveal.timelineNoClue', { name: nameOf(event.playerId) })
-    case 'call_vote':
-      return t('reveal.timelineCallVote', { name: nameOf(event.playerId) })
-    case 'vote':
-      return event.targetId === VOTE_SKIP_VALUE
-        ? t('reveal.timelineVoteSkip', { name: nameOf(event.playerId) })
-        : t('reveal.timelineVote', {
-            name: nameOf(event.playerId),
-            target: nameOf(event.targetId),
-          })
-    case 'timeout':
-      return event.phase === 'voting'
-        ? t('reveal.timelineTimeoutVote')
-        : t('reveal.timelineTimeoutClue')
-    case 'final_guess':
-      return event.clue
-        ? t('reveal.finalGuessMade', { name: nameOf(event.playerId), guess: event.clue })
-        : t('reveal.finalGuessTimeout', { name: nameOf(event.playerId) })
-    case 'defence':
-      return event.clue
-        ? t('reveal.timelineDefence', { name: nameOf(event.playerId), text: event.clue })
-        : t('reveal.timelineNoDefence', { name: nameOf(event.playerId) })
-    case 'skip_return':
-      return t('reveal.timelineSkipReturn')
-    case 'reveal':
-      if (event.voided) return t('reveal.timelineRevealVoid')
-      if (event.special === 'twist') return t('reveal.timelineRevealTwist')
-      if (event.special === 'jester_won') return t('reveal.jesterWon')
-      return event.winner === 'crew'
-        ? t('reveal.timelineRevealCrew')
-        : t('reveal.timelineRevealImposter')
-  }
 }
 
 /** Long enough to gasp. */
@@ -238,6 +189,10 @@ export default function Reveal({
     },
   ]
   const awards = roundAwards(gameState)
+  const [watching, setWatching] = useState(false)
+  const replay = gameState.roundTimeline?.length
+    ? makeReplay(gameState, gameState.roundTimeline, VOTE_SKIP_VALUE)
+    : null
 
   return (
     <GameScreen>
@@ -391,45 +346,51 @@ export default function Reveal({
         </Card>
       ) : null}
 
-      {gameState.roundTimeline && gameState.roundTimeline.length > 0 ? (
+      {replay ? (
         <Card className="transition-shadow duration-200 motion-reduce:transition-none">
           <CardHeader>
             <CardTitle className="text-lg">{t('reveal.timelineTitle')}</CardTitle>
             <CardDescription>{t('reveal.timelineDesc')}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-6">
+            {watching ? (
+              <ReplayViewer replay={replay} />
+            ) : (
+              <Button type="button" variant="outline" className="min-h-11 self-center" onClick={() => setWatching(true)}>
+                {t('replay.watch')}
+              </Button>
+            )}
+            <ReplayShare
+              link={gameState.replayLink}
+              sharerName={gameState.players[gameState.replayLink?.by ?? '']?.name ?? ''}
+              canShare={!isSpectator}
+              canRemove={isHost || gameState.replayLink?.by === me?.id}
+              send={send}
+            />
             <ol
               aria-label={t('reveal.timelineTitle')}
               className="relative space-y-3 border-l-2 border-primary/30 pl-5 text-sm"
             >
-              {[...gameState.roundTimeline]
-                .sort((a, b) => a.seq - b.seq)
-                .map((event) => {
-                  const isPhase = event.kind === 'phase' || event.kind === 'reveal'
-                  return (
-                    <li key={event.seq} className="relative min-w-0">
-                      <span
-                        aria-hidden
-                        className={`absolute top-1.5 -left-[1.65rem] size-2.5 rounded-full ${
-                          isPhase ? 'bg-primary' : 'bg-accent-foreground/40'
-                        }`}
-                      />
-                      <span
-                        className={`break-words ${
-                          isPhase
-                            ? 'font-semibold text-foreground'
-                            : 'text-muted-foreground'
-                        }`}
-                      >
-                        {timelineLabel(
-                          event,
-                          (id) => (id ? (gameState.players[id]?.name ?? id) : ''),
-                          t
-                        )}
-                      </span>
-                    </li>
-                  )
-                })}
+              {replay.events.map((event, i) => {
+                const isPhase = event.kind === 'phase' || event.kind === 'reveal'
+                return (
+                  <li key={i} className="relative min-w-0">
+                    <span
+                      aria-hidden
+                      className={`absolute top-1.5 -left-[1.65rem] size-2.5 rounded-full ${
+                        isPhase ? 'bg-primary' : 'bg-accent-foreground/40'
+                      }`}
+                    />
+                    <span
+                      className={`break-words ${
+                        isPhase ? 'font-semibold text-foreground' : 'text-muted-foreground'
+                      }`}
+                    >
+                      {eventLabel(event, replay, t)}
+                    </span>
+                  </li>
+                )
+              })}
             </ol>
           </CardContent>
         </Card>

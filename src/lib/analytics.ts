@@ -6,7 +6,7 @@
 /** The page, without the room code: `/play/CODE`, `?room=` and the hash never leave the browser. */
 export function analyticsUrl(href: string): string {
   const url = new URL(href)
-  return url.origin + url.pathname.replace(/^\/(play|player)\/.*/, '/$1')
+  return url.origin + url.pathname.replace(/^\/(play|player|replay)\/.*/, '/$1')
 }
 
 export type AnalyticsProps = Record<string, string | number | boolean>

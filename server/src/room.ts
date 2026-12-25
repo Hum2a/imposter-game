@@ -19,6 +19,8 @@ import {
   type WordLevel,
 } from './word-packs'
 import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
+import { makeReplay } from './replay-data'
+import { newReplayId, replayStore, type ReplaysEnv } from './replays'
 import { REFRESH_MS, type PublicTable } from './table-list'
 import { tableDirectory, type TablesEnv } from './tables'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
@@ -83,6 +85,8 @@ type Phase =
   | 'reveal'
 
 const MAX_PHRASES_PER_PLAYER = 6
+/** Suspicion marks kept for the replay, per round. */
+const MAX_MARK_EVENTS = 60
 
 interface RoomStats {
   roundsCompleted: number
@@ -147,7 +151,7 @@ type RevealReason =
  */
 export interface RoundEvent {
   seq: number
-  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'defence' | 'final_guess' | 'reveal'
+  kind: 'phase' | 'clue' | 'suspect' | 'unsuspect' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'defence' | 'final_guess' | 'reveal'
   phase?: Phase
   playerId?: string
   targetId?: string
@@ -307,6 +311,8 @@ interface GameState {
   invitePreview: boolean
   /** On the public list, in the language spoken there. Null is private. */
   publicTable: { language: 'en' | 'es' } | null
+  /** Reveal only: this round's shared replay, and who shared it. */
+  replayLink: { id: string; by: string; expiresAt: number } | null
   /** Spectators' record of spotting the imposter, by player id, oldest first. */
   seers: Record<string, { name: string; right: number; total: number }>
 }
@@ -425,7 +431,7 @@ function roundResultSecret(env: PartyEnv): string | null {
   return s.length >= 32 ? s : null
 }
 
-export type PartyEnv = TablesEnv & {
+export type PartyEnv = TablesEnv & ReplaysEnv & {
   /** Durable Object binding. Kebab-case `main` is the PartySocket party name. */
   Main: DurableObjectNamespace<ImposterRoom>
   JOIN_VERIFY?: string
@@ -862,6 +868,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       nextPackId: null,
       invitePreview: true,
       publicTable: null,
+      replayLink: null,
       seers: {},
     }
   }
@@ -1163,6 +1170,51 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.talkEndsAt = Date.now() + discussionSeconds * 1000
     this.logEvent({ kind: 'phase', phase: 'discussion', cycle: this.state.clueCycle })
     this.scheduleTalkEnd()
+    this.broadcast()
+  }
+
+  /** Marks can be pressed without end, so the timeline keeps only so many of them. */
+  private logMark(kind: 'suspect' | 'unsuspect', playerId: string, targetId: string) {
+    const marks = this.roundEvents.filter((e) => e.kind === 'suspect' || e.kind === 'unsuspect').length
+    if (marks < MAX_MARK_EVENTS) this.logEvent({ kind, playerId, targetId })
+  }
+
+  private sharingReplay = false
+
+  /** Anybody who played may share the round. The whole table is shown that it is public. */
+  private async shareReplay(userId: string | undefined) {
+    const { round } = this.state
+    const sharer = this.state.players[userId ?? '']
+    if (this.state.phase !== 'reveal' || !sharer || sharer.isSpectator) return
+    if (this.state.replayLink || this.sharingReplay || this.roundEvents.length === 0) return
+    const id = newReplayId()
+    const store = replayStore(this.env, id)
+    if (!store) return
+    this.sharingReplay = true
+    try {
+      const expiresAt = await store.save(makeReplay(this.state, this.roundEvents, VOTE_SKIP))
+      // The table moved on while it was saving: nobody has the link, so drop it.
+      if (this.state.phase !== 'reveal' || this.state.round !== round) await store.remove()
+      else {
+        this.state.replayLink = { id, by: sharer.id, expiresAt }
+        this.broadcast()
+      }
+    } catch {
+      /* not shared; they can press again */
+    } finally {
+      this.sharingReplay = false
+    }
+  }
+
+  private async unshareReplay(userId: string | undefined) {
+    const link = this.state.replayLink
+    if (!link || !userId || (userId !== link.by && userId !== this.state.hostId)) return
+    try {
+      await replayStore(this.env, link.id)?.remove()
+    } catch {
+      return
+    }
+    if (this.state.replayLink?.id === link.id) this.state.replayLink = null
     this.broadcast()
   }
 
@@ -1541,6 +1593,12 @@ export class ImposterRoom extends Server<PartyEnv> {
       case 'SAY':
         this.handlePhrase(this.userForConn(sender), msg.phrase, msg.targetId)
         break
+      case 'SHARE_REPLAY':
+        await this.shareReplay(this.userForConn(sender))
+        break
+      case 'UNSHARE_REPLAY':
+        await this.unshareReplay(this.userForConn(sender))
+        break
       case 'REACT':
         this.handleReaction(this.userForConn(sender), msg.reaction)
         break
@@ -1746,6 +1804,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           break
         this.state.suspicion[msg.targetId] = (this.state.suspicion[msg.targetId] ?? 0) + 1
         this.state.pointing[uid] = msg.targetId
+        this.logMark('suspect', uid, msg.targetId)
         this.broadcast()
         break
       }
@@ -1761,6 +1820,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         const cur = this.state.suspicion[msg.targetId] ?? 0
         if (cur <= 0) break
         this.state.suspicion[msg.targetId] = cur - 1
+        this.logMark('unsuspect', uid, msg.targetId)
         if (this.state.pointing[uid] === msg.targetId) delete this.state.pointing[uid]
         if (this.state.suspicion[msg.targetId] === 0) {
           delete this.state.suspicion[msg.targetId]
@@ -2012,6 +2072,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     s.accusedId = idOrNull(s.accusedId)
     s.innocentId = idOrNull(s.innocentId)
     for (const row of [...s.matchWinners, ...s.lastMatch]) row.id = id(row.id)
+    if (s.replayLink?.by === from) s.replayLink.by = to
     for (const line of [...s.phrases, ...this.roundEvents]) {
       if (line.playerId === from) line.playerId = to
       if (line.targetId === from) line.targetId = to
@@ -2523,6 +2584,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.receipts.clear()
     this.roundStartPlayers = ids.length
     this.roundEvents = []
+    this.state.replayLink = null
     this.enterClueWrite()
     this.broadcast()
   }
@@ -2876,6 +2938,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.startNewMatch()
     this.state.roundPoints = {}
     this.roundEvents = []
+    this.state.replayLink = null
     this.voteCalls.clear()
     this.receipts.clear()
     this.roundStartPlayers = 0

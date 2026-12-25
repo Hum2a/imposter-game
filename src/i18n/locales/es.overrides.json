@@ -302,7 +302,7 @@
     "copied": "¡Copiado!"
   },
   "profile": {
-    "showPanelAria": "Abrir cuenta y perfil para cambiar nombre, avatar y opciones de acceso",
+    "showPanelAria": "Cuenta y perfil: cambia tu nombre, avatar y opciones de acceso",
     "collapsedHint": "Abre Cuenta y perfil para cambiar cómo te ven (nombre, avatar, cuenta).",
     "collapsedBarAria": "Resumen de tu perfil web",
     "whereRoundControls": "Debajo de este panel, en el lobby, la tarjeta <gs>Ajustes de partida</gs> tiene paquetes, temporizadores, opción de palabras nuevas por ronda de pista, e iniciar partida (anfitrión). En pantallas anchas, <gs>Jugadores</gs> y <gs>Ajustes de partida</gs> van en columnas. Otros modos (turnos, anfitrión rotativo, etc.) siguen en la hoja de ruta.",
@@ -1136,5 +1136,35 @@
     "mute": "Ocultar reacciones",
     "unmute": "Mostrar reacciones",
     "said": "{{name}}: {{reaction}}"
+  },
+  "replay": {
+    "title": "Volver a verla",
+    "loading": "Buscando la cinta…",
+    "gone": "Esta repetición ya no está",
+    "goneDesc": "Las repeticiones duran una semana, y quien la compartió puede quitarla antes.",
+    "failed": "La cinta se ha atascado",
+    "failedDesc": "No hemos podido cargar la repetición. Prueba otra vez en un momento.",
+    "intro": "Descubre quién miente antes de que el final lo cuente.",
+    "until": "Esta repetición se borra sola el {{date}}.",
+    "watch": "Volver a verla",
+    "table": "La mesa",
+    "centre": "Ronda {{round}}",
+    "someone": "Alguien",
+    "suspect": "{{name}} sospecha de {{target}}",
+    "unsuspect": "{{name}} perdona a {{target}}",
+    "imposter": "Impostor",
+    "words": "La palabra era «{{word}}». El impostor tenía «{{other}}».",
+    "back": "Un momento atrás",
+    "next": "Momento siguiente",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "again": "Otra vez",
+    "position": "Momento",
+    "moment": "{{now}} de {{total}}",
+    "share": "Compartir esta repetición",
+    "shareHint": "Crea un enlace que cualquiera puede abrir durante una semana. Muestra nombres, pistas y votos.",
+    "shared": "{{name}} ha compartido esta ronda. Cualquiera con el enlace puede verla hasta el {{date}}.",
+    "copy": "Copiar enlace",
+    "remove": "Quitarla"
   }
 }

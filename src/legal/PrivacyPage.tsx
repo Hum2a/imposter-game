@@ -36,6 +36,12 @@ export function PrivacyPage() {
             related gameplay metadata you submit.
           </li>
           <li>
+            <strong className="text-foreground">Shared replays.</strong> Anyone who played a round
+            can share it as a link. The copy holds names, drawn faces, clues, votes and the words,
+            and never account ids or photos. It deletes itself after a week. The person who shared
+            it, or the host, can take it down until the next round starts.
+          </li>
+          <li>
             <strong className="text-foreground">Public tables.</strong> When a host lists a table,
             anyone can see the host’s name, how many are playing, the word pack and the language. If
             you report a table we keep the reason and a scrambled form of your network address for a
