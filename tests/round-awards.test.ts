@@ -57,7 +57,7 @@ test('the shared result is only what the table saw', () => {
 })
 
 test('a long word goes over two lines', () => {
-  assert.deepEqual(halves('a very long phrase'), ['a very', 'long phrase'])
+  assert.deepEqual(halves('a very long phrase'), ['a very long', 'phrase'])
   assert.deepEqual(halves('unbroken'), ['unbroken'])
 })
 
