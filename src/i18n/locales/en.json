@@ -2,9 +2,9 @@
   "app": {
     "connecting": "Connecting…",
     "connectingGameServer": "Connecting to game server…",
-    "reconnectingGameServer": "Reconnecting to game server…",
-    "reconnectingGameServerDesc": "Connection dropped. Trying again — you can keep this tab open.",
-    "reconnectBanner": "Reconnecting to the game server…",
+    "reconnectingGameServer": "The table isn’t answering",
+    "reconnectingGameServerDesc": "It’s probably us, not you. We keep knocking, so you can leave this open.",
+    "reconnectBanner": "Lost the table for a moment. We’re getting you back.",
     "unknownPhase": "Unknown phase",
     "joiningRound": "Joining this round…",
     "joiningRoundDesc": "If the game already started, you’ll appear as a spectator until the next lobby or round.",

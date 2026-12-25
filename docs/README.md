@@ -27,6 +27,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [LOOKS.md](./LOOKS.md) | Picture tests, and accepting a new look. |
 | [SPEED.md](./SPEED.md) | Size and speed limits every pull request must meet. |
 | [CACHING.md](./CACHING.md) | What browsers keep, for how long, and how a deploy reaches everybody. |
+| [OUTAGES.md](./OUTAGES.md) | What players see when a part is down, what to do, and what to tell them. |
 | [DOMAIN.md](./DOMAIN.md) | The address: records, certificate, email protection and renewal. |
 | [OFFLINE.md](./OFFLINE.md) | Installing the game, opening it offline, and how updates arrive. |
 | [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in. |
