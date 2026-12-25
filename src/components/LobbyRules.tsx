@@ -5,21 +5,22 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { DISCUSSION_SECONDS, MATCH_TARGETS, SERIES_ROUNDS } from '@/data/presets'
 import { sendRules } from '@/lib/host-rules'
-import { RULE_SWITCHES } from '@/lib/rules'
+import { RULE_SWITCHES, ruleNotes } from '@/lib/rules'
 import type { ClientMessage, GameSettings } from '@/types/game'
 import { LobbySection } from './LobbySection'
 
 type LobbyRulesProps = {
   settings: GameSettings
-  /** How many are here, when that is too few for two imposters. */
-  tooFewForTwo: number | null
+  /** How many are here. Some rules need more. */
+  players: number
   send: (msg: ClientMessage) => void
   onDismissPartyError?: () => void
 }
 
 /** Every rule the host can change. Drawn again only when a rule changed, not on every press at the table. */
-export const LobbyRules = memo(function LobbyRules({ settings, tooFewForTwo, send, onDismissPartyError }: LobbyRulesProps) {
+export const LobbyRules = memo(function LobbyRules({ settings, players, send, onDismissPartyError }: LobbyRulesProps) {
   const { t } = useTranslation()
+  const notes = ruleNotes(settings, players)
   const changeRules = (patch: Partial<GameSettings>) => sendRules(settings, patch, send, onDismissPartyError)
 
   return (
@@ -140,9 +141,7 @@ export const LobbyRules = memo(function LobbyRules({ settings, tooFewForTwo, sen
               className="text-xs leading-relaxed text-muted-foreground"
             >
               {t(`lobby.${key}Help`)}
-              {key === 'twoImposters' && tooFewForTwo !== null
-                ? ` ${t('lobby.twoImpostersTooSmall', { count: tooFewForTwo })}`
-                : ''}
+              {notes[key] ? <span className="mt-1 block font-semibold text-foreground">{t(notes[key].key, { count: notes[key].count })}</span> : null}
             </p>
           </div>
           <Switch

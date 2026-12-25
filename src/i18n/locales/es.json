@@ -402,7 +402,12 @@
     "switchRoom": "Unirse a otra sala o crearla",
     "gameSettingsDescGuest": "Lo que ha elegido el anfitrión.",
     "roundsBadge_one": "{{count}} ronda",
-    "roundsBadge_other": "{{count}} rondas"
+    "roundsBadge_other": "{{count}} rondas",
+    "chaosTooSmall": "Hacen falta tres jugadores. Hasta entonces, las rondas son normales.",
+    "rolesTooSmall": "Hacen falta cuatro jugadores. Hasta entonces, nadie recibe un rol.",
+    "rolesSome_one": "En tu mesa cabe un rol. Lo elegimos al azar.",
+    "rolesSome_other": "En tu mesa caben {{count}} roles. Los elegimos al azar.",
+    "newPairOneRound": "Con una sola ronda de pistas no hay un segundo par que sacar."
   },
   "profile": {
     "title": "Perfil",
