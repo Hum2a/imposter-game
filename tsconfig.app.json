@@ -29,5 +29,5 @@
     "noUncheckedSideEffectImports": true
   },
   "include": ["src", "gallery"],
-  "exclude": ["src/lib/server.ts", "gallery/vite.config.ts"]
+  "exclude": ["gallery/vite.config.ts"]
 }

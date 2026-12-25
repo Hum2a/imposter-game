@@ -1,4 +1,4 @@
-import { getSupabase } from '@/lib/supabase-client'
+import { getSignedInSupabase } from '@/lib/supabase-client'
 import type { WordPair } from '@/lib/paste-word-pairs'
 
 const MAX_LISTS_PER_USER = 40
@@ -28,7 +28,7 @@ function normalizePairs(raw: unknown): WordPair[] {
 }
 
 export async function fetchSavedWordLists(): Promise<SavedWordListRow[]> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return []
 
   const { data: sessionData } = await supabase.auth.getSession()
@@ -54,7 +54,7 @@ export async function fetchSavedWordLists(): Promise<SavedWordListRow[]> {
 }
 
 export async function countSavedWordLists(): Promise<number> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return 0
 
   const { data: sessionData } = await supabase.auth.getSession()
@@ -83,7 +83,7 @@ export async function insertSavedWordList(
   const clipped = pairs.slice(0, MAX_PAIRS_PER_LIST)
   if (clipped.length === 0) return { ok: false, error: 'no_pairs' }
 
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return { ok: false, error: 'no_supabase' }
 
   const { data: sessionData } = await supabase.auth.getSession()
@@ -113,7 +113,7 @@ export async function insertSavedWordList(
 }
 
 export async function deleteSavedWordList(id: string): Promise<boolean> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return false
 
   const { data: sessionData } = await supabase.auth.getSession()

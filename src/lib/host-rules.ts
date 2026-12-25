@@ -1,5 +1,5 @@
 import { PRESETS } from '../data/presets'
-import type { GameSettings } from '../types/game'
+import type { ClientMessage, GameSettings } from '../types/game'
 
 const KEY = 'imposter-host-rules'
 
@@ -10,6 +10,13 @@ export function saveHostRules(settings: GameSettings): void {
   } catch {
     /* private mode */
   }
+}
+
+/** The host changed a rule: tell the table, and remember it for next time. */
+export function sendRules(settings: GameSettings, patch: Partial<GameSettings>, send: (msg: ClientMessage) => void, onSent?: () => void): void {
+  onSent?.()
+  saveHostRules({ ...settings, ...patch })
+  send({ type: 'SET_GAME_SETTINGS', ...patch })
 }
 
 /** Saved rules, or null. Unknown or mistyped values fall back to Classic; the room checks ranges. */

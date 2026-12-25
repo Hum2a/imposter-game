@@ -22,6 +22,7 @@ import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
 import { OLDEST_CLIENT, PROTOCOL, protocolOf } from './protocol'
 import { makeReplay } from './replay-data'
 import { newReplayId, replayStore, type ReplaysEnv } from './replays'
+import { Wakeups } from './wakeups'
 import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
 import { tableDirectory, type TablesEnv } from './tables'
 import { reportServerError, type ErrorEnv } from './errors'
@@ -222,6 +223,8 @@ interface RoomSnapshot {
   predictions: Record<string, string>
   tableCount?: TableCount
   log?: LogMemory
+  botClues?: [string, string[]][]
+  usedPasses?: [string, number][]
 }
 
 interface GameState {
@@ -361,6 +364,11 @@ export const MAX_SEATS = 20
 export const MAX_SOCKETS = 60
 /** A table nobody touches costs as much as one being played, so it is closed. The code keeps working. */
 export const QUIET_MS = 30 * 60_000
+/** Moves closer together than this do not each write down a new end. */
+const QUIET_SLACK_MS = 60_000
+
+/** Written on each socket. */
+type SocketNote = { userId?: string | null; address?: string | null }
 /** Long enough for any game night, short enough that a reused room code is not haunted. */
 const BAN_MS = 24 * 60 * 60_000
 /** Far above anybody playing, far below a script. */
@@ -552,8 +560,12 @@ async function verifyDiscordUserId(
 
 
 export class ImposterRoom extends Server<PartyEnv> {
-  /** In-memory maps and phase timers must survive for the life of the sockets. */
-  static options = { hibernate: false }
+  /**
+   * With no clock running (the lobby, between clue rounds, the result) the room sleeps after 10 quiet seconds,
+   * and a sleeping room costs nothing. Sockets stay open. A pending `later()` keeps it awake, so clocks stay exact.
+   * It wakes with nothing but its snapshot and what `seat()` wrote on each socket: see `onStart`. docs/CAPACITY.md
+   */
+  static options = { hibernate: true }
 
   state: GameState
   private readonly connToUser = new Map<string, string>()
@@ -604,6 +616,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   /** Codes that move a seat to another device. One per player, used once, never saved. */
   private readonly seatCodes = new Map<string, { userId: string; expiresAt: number }>()
 
+  private readonly wakeups: Wakeups
+
   /** What happened here, for finding faults. Nothing private goes in. */
   private readonly log: RoomLog
 
@@ -614,6 +628,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   constructor(ctx: DurableObjectState, env: PartyEnv) {
     super(ctx, env)
     this.log = new RoomLog(env)
+    this.wakeups = new Wakeups(ctx.storage)
     this.state = this.defaultState()
   }
 
@@ -631,12 +646,27 @@ export class ImposterRoom extends Server<PartyEnv> {
       }
       const bansRaw = await this.ctx.storage.get<string>(STORAGE_BANS)
       if (bansRaw) this.bans = JSON.parse(bansRaw) as Ban[]
+      await this.wakeups.load()
     } catch {
       /* ignore corrupt storage */
     }
+    // Sockets that stayed open while the room slept, or while it got new code.
+    let open = 0
+    for (const conn of this.getConnections()) {
+      open += 1
+      const { userId, address } = (conn.state ?? {}) as SocketNote
+      if (userId) this.connToUser.set(conn.id, userId)
+      if (address) this.addresses.set(conn.id, address)
+    }
     try {
       const raw = await this.ctx.storage.get<string>(STORAGE_SNAPSHOT)
-      if (raw) this.restoreSnapshot(JSON.parse(raw) as RoomSnapshot)
+      if (raw) this.restoreSnapshot(JSON.parse(raw) as RoomSnapshot, open > 0)
+      if (open > 0) {
+        // Everybody already has this state and the public list has this table, so neither is told again.
+        this.lastSnapshot = JSON.stringify(this.snapshotBody())
+        const table = this.wakeups.has('list') ? this.listing() : null
+        this.listed = table ? JSON.stringify(table) : ''
+      }
     } catch {
       /* A damaged snapshot must not stop the room from opening. */
       const { stats, round } = this.state
@@ -644,8 +674,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
   }
 
-  private saveSnapshot() {
-    const body: Omit<RoomSnapshot, 'savedAt'> = {
+  private snapshotBody(): Omit<RoomSnapshot, 'savedAt'> {
+    return {
       state: this.state,
       privateClues: this.privateClues,
       seatKeys: [...this.seatKeys],
@@ -659,7 +689,13 @@ export class ImposterRoom extends Server<PartyEnv> {
       predictions: this.predictions,
       tableCount: this.tableCount,
       log: this.log.memory(),
+      botClues: [...this.botClues],
+      usedPasses: [...this.usedPasses],
     }
+  }
+
+  private saveSnapshot() {
+    const body = this.snapshotBody()
     const json = JSON.stringify(body)
     if (json === this.lastSnapshot) return
     this.lastSnapshot = json
@@ -671,7 +707,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       })
   }
 
-  private restoreSnapshot(snap: RoomSnapshot) {
+  private restoreSnapshot(snap: RoomSnapshot, stillOpen: boolean) {
     const now = Date.now()
     const { stats, round } = this.state
     const players = snap.state?.players
@@ -685,7 +721,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       snap.state.talkEndsAt ?? 0,
       snap.state.pauseEndsAt ?? 0
     )
-    if (!(now - lastActive <= SNAPSHOT_MAX_AGE_MS)) return
+    if (!stillOpen && !(now - lastActive <= SNAPSHOT_MAX_AGE_MS)) return
 
     const defaults = this.defaultState()
     this.state = {
@@ -706,10 +742,17 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.usedPairs = snap.usedPairs ?? []
     this.predictions = snap.predictions ?? {}
     this.tableCount = snap.tableCount ?? newTableCount()
-    this.log.restore(snap.log, this.state.phase)
+    for (const [id, clues] of snap.botClues ?? []) this.botClues.set(id, clues)
+    for (const [id, until] of snap.usedPasses ?? []) this.usedPasses.set(id, until)
+    this.log.restore(snap.log, this.state.phase, stillOpen)
 
-    // The restart closed every socket: everyone gets the normal grace to return.
+    // Whoever lost their socket gets the normal grace to return.
+    const here = new Set(this.connToUser.values())
     for (const p of Object.values(this.state.players)) {
+      if (here.has(p.id)) {
+        if (p.ready) this.watchReady(p.id)
+        continue
+      }
       p.ready = false
       if (!p.isBot) this.scheduleDisconnectGrace(p.id)
     }
@@ -726,6 +769,15 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
     this.runClock()
     this.planBots()
+    // A room only sleeps without a clock, so this was new code or a crash, and the clock just moved.
+    if (stillOpen && this.clockField()) this.broadcast()
+  }
+
+  /** Ties a socket to a player, and writes it on the socket, which remembers while the room sleeps. */
+  private seat(conn: Connection, userId: string | null) {
+    if (userId) this.connToUser.set(conn.id, userId)
+    else this.connToUser.delete(conn.id)
+    conn.setState({ userId, address: this.addresses.get(conn.id) ?? null } satisfies SocketNote)
   }
 
   /** Start the timer for whatever deadline this phase has. */
@@ -1520,27 +1572,34 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.turnAway(conn, 'FULL')
       return
     }
-    if (!this.quietTimer) {
-      this.lastMove = Date.now()
-      this.watchQuiet()
-    }
+    if (!this.wakeups.has('quiet')) this.moved()
     const address = ctx?.request.headers.get(FROM_HEADER)
     if (address) this.addresses.set(conn.id, address)
+    this.seat(conn, this.connToUser.get(conn.id) ?? null)
     const uid = this.connToUser.get(conn.id)
     conn.send(JSON.stringify(this.serializeForViewer(uid)))
   }
 
   private lastMove = 0
-  private quietTimer: ReturnType<typeof setTimeout> | null = null
 
-  private watchQuiet() {
-    this.quietTimer = this.later(() => {
-      this.quietTimer = null
-      const open = [...this.getConnections()]
-      if (open.length === 0) return
-      if (Date.now() - this.lastMove < QUIET_MS) this.watchQuiet()
-      else for (const conn of open) this.turnAway(conn, 'QUIET')
-    }, this.lastMove + QUIET_MS - Date.now())
+  /** Somebody at the table did something. */
+  private moved() {
+    this.lastMove = Date.now()
+    this.wakeups.set('quiet', this.lastMove + QUIET_MS, QUIET_SLACK_MS)
+  }
+
+  onAlarm() {
+    for (const name of this.wakeups.due(Date.now())) {
+      if (name === 'list') this.updateListing(true)
+      else if (name === 'quiet') this.sendQuietHome()
+    }
+  }
+
+  private sendQuietHome() {
+    const open = [...this.getConnections()]
+    if (open.length === 0) return
+    if (Date.now() - this.lastMove < QUIET_MS) this.wakeups.set('quiet', this.lastMove + QUIET_MS)
+    else for (const conn of open) this.turnAway(conn, 'QUIET')
   }
 
   /** A socket sending far more than anybody could play is ignored until it slows down. */
@@ -1606,6 +1665,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (this.isFlooding(sender)) return
     try {
       await this.handleMessage(sender, message)
+      // The room may sleep after this, and wakes with only what was saved.
+      this.saveSnapshot()
     } catch (error) {
       void reportServerError(this.env, 'message', error, this.log.trace)
     }
@@ -1652,7 +1713,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
 
     // A forgotten tab that reconnects is not somebody at the table.
-    if (msg.type !== 'JOIN' && this.userForConn(sender)) this.lastMove = Date.now()
+    if (msg.type !== 'JOIN' && this.userForConn(sender)) this.moved()
     if (this.state.pausedAt !== null && PLAY_MOVES.has(msg.type)) return
 
     switch (msg.type) {
@@ -2152,7 +2213,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private unseat(userId: string, code: 'KICKED' | 'BANNED' | 'BLOCKED' | 'SEAT_MOVED') {
     for (const conn of this.getConnections()) {
       if (this.connToUser.get(conn.id) !== userId) continue
-      this.connToUser.delete(conn.id)
+      this.seat(conn, null)
       conn.send(JSON.stringify({ type: 'ERROR', code }))
     }
   }
@@ -2240,6 +2301,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     const code = makeSeatCode()
     const expiresAt = Date.now() + SEAT_CODE_MS
     this.seatCodes.set(code, { userId, expiresAt })
+    // Codes are never saved, so the room stays awake while one is out.
+    this.later(() => this.seatCodes.delete(code), SEAT_CODE_MS)
     conn.send(JSON.stringify({ type: 'SEAT_CODE', code, expiresAt }))
   }
 
@@ -2610,11 +2673,11 @@ export class ImposterRoom extends Server<PartyEnv> {
         this.turnAway(sender, 'FULL')
         return
       }
-      this.lastMove = Date.now()
+      this.moved()
     }
     if (seatKey) this.seatKeys.set(userId, seatKey)
     if (moved) {
-      this.connToUser.set(sender.id, userId)
+      this.seat(sender, userId)
       this.log.about('moved', userId, this.state.phase)
       sender.send(
         JSON.stringify({ type: 'SEAT_CLAIMED', name: moved.name, avatar: moved.avatar })
@@ -2632,7 +2695,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     if (phase === 'lobby') {
       this.cancelGraceForUser(userId)
-      this.connToUser.set(sender.id, userId)
+      this.seat(sender, userId)
       if (!existing) {
         this.state.players[userId] = {
           id: userId,
@@ -2657,7 +2720,7 @@ export class ImposterRoom extends Server<PartyEnv> {
 
     if (existing) {
       this.cancelGraceForUser(userId)
-      this.connToUser.set(sender.id, userId)
+      this.seat(sender, userId)
       existing.name = name
       existing.avatar = avatar
       this.broadcast()
@@ -2665,7 +2728,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       return
     }
 
-    this.connToUser.set(sender.id, userId)
+    this.seat(sender, userId)
     this.state.players[userId] = {
       id: userId,
       name,
@@ -3331,34 +3394,36 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   private listed = ''
-  private listTimer: ReturnType<typeof setTimeout> | null = null
+
+  /** This table as the public list shows it, or null while it is private. */
+  private listing(): PublicTable | null {
+    const code = this.publicCode()
+    const { publicTable } = this.state
+    if (!code || !publicTable) return null
+    const host = this.state.players[this.state.hostId]?.name ?? ''
+    return {
+      code,
+      host: textFailsProfanityFilter(host) ? '' : host,
+      players: Object.values(this.state.players).filter((p) => !p.isBot).length,
+      packId: this.state.wordPackId,
+      language: publicTable.language,
+      playing: this.state.phase !== 'lobby',
+    }
+  }
 
   /** Keeps the public list in step with the room. Only calls when something changed, or to check in. */
   private updateListing(checkIn = false) {
     const code = this.publicCode()
     const tables = tableDirectory(this.env)
     if (!code || !tables) return
-    const people = Object.values(this.state.players).filter((p) => !p.isBot)
     // An empty table goes private, so whoever opens it next decides again.
-    if (people.length === 0) this.state.publicTable = null
-    const { publicTable } = this.state
-    let table: PublicTable | null = null
-    if (publicTable) {
-      const host = this.state.players[this.state.hostId]?.name ?? ''
-      table = {
-        code,
-        host: textFailsProfanityFilter(host) ? '' : host,
-        players: people.length,
-        packId: this.state.wordPackId,
-        language: publicTable.language,
-        playing: this.state.phase !== 'lobby',
-      }
-    }
+    if (Object.values(this.state.players).every((p) => p.isBot)) this.state.publicTable = null
+    const table = this.listing()
     const next = table ? JSON.stringify(table) : ''
     if (next === this.listed && !checkIn) return
     this.listed = next
-    if (this.listTimer) clearTimeout(this.listTimer)
-    this.listTimer = table ? this.later(() => this.updateListing(true), REFRESH_MS) : null
+    if (table) this.wakeups.set('list', Date.now() + REFRESH_MS)
+    else this.wakeups.clear('list')
     // Without the list the game goes on; the next check-in tries again.
     Promise.resolve(tables.put(code, table))
       .then((kept) => {

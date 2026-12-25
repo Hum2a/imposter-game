@@ -4,13 +4,15 @@ import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { UpdateToast } from './components/UpdateToast'
 import { isDiscordActivity } from './lib/discord-context'
 import { countVisit } from './lib/funnel'
+import { setSpeedScreen } from './lib/page-speed'
 import { resolveSiteRoute } from './lib/site-routes'
-import { LandingPage } from './screens/site/LandingPage'
-import { NotFoundPage } from './screens/site/NotFoundPage'
 
 // Each page is fetched when it is opened, so the front page does not carry the whole game.
 const loadApp = () => import('./App.tsx')
 const App = lazy(loadApp)
+const loadLanding = () => import('./screens/site/LandingPage')
+const LandingPage = lazy(() => loadLanding().then((m) => ({ default: m.LandingPage })))
+const NotFoundPage = lazy(() => import('./screens/site/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 const PrivacyPage = lazy(() =>
   import('./legal/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
@@ -63,8 +65,11 @@ const route =
         discordActivity: isDiscordActivity(),
         mock: import.meta.env.VITE_DISCORD_MOCK === '1',
       })
-// The game is the biggest page. Fetch it now, not after the language has loaded.
+// Fetch the two pages most people open now, not after the language has loaded.
 if (route === 'play') void loadApp().catch(() => {})
+if (route === 'landing') void loadLanding().catch(() => {})
+if (isDiscordActivity()) void import('@discord/embedded-app-sdk').catch(() => {})
+setSpeedScreen(route === 'landing' ? 'landing' : route === 'play' ? 'lobby' : 'other')
 // Discord blocks requests to other sites, so only the website is counted.
 if (typeof window !== 'undefined' && !isDiscordActivity()) countVisit(route, window.location.search)
 

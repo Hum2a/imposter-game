@@ -49,6 +49,13 @@ test('every component', async ({ page }) => {
   const pieces = page.locator('[data-piece]')
   await pieces.first().waitFor()
   await page.evaluate(() => document.fonts.ready)
+  // Every piece starts on a whole pixel, so a new one above does not blur all the others.
+  await pieces.evaluateAll((all) => {
+    for (const piece of all as HTMLElement[]) {
+      const top = piece.getBoundingClientRect().top + window.scrollY
+      piece.style.marginTop = `${Math.ceil(top) - top}px`
+    }
+  })
   const names = await pieces.evaluateAll((all) => all.map((x) => x.getAttribute('data-piece')!))
   expect(names.length).toBeGreaterThan(40)
   for (const name of names) {

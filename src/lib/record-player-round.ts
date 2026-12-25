@@ -1,4 +1,4 @@
-import { getSupabase } from '@/lib/supabase-client'
+import { getSignedInSupabase } from '@/lib/supabase-client'
 import { recordPlayerUsageEvent, USAGE_EVENT_ROUND_RECORDED } from '@/lib/player-usage-events'
 import type { RevealReason, RoundReceipt } from '@/types/game'
 
@@ -60,7 +60,7 @@ export async function recordPlayerRoundIfNeeded(opts: {
   roomImposterWins: number
   roomRoundsCompleted: number
 }): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return
 
   const { data: sessionData } = await supabase.auth.getSession()
@@ -149,7 +149,7 @@ export async function fetchPlayerRoundsPage(opts: {
   limit: number
   offset: number
 }): Promise<{ rows: PlayerRoundRow[]; hasMore: boolean }> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return { rows: [], hasMore: false }
 
   const { data: sessionData } = await supabase.auth.getSession()

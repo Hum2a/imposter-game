@@ -100,7 +100,7 @@ async function openTable(env: never, code: string, people: Record<string, string
   const room: Room = makeRoom(env)
   room.name = `lobby-${code}`
   t.after(() => {
-    clearTimeout(room.listTimer)
+
     room.clearClueScheduling()
   })
   const conns = new Map<string, FakeConnection>()

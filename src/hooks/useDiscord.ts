@@ -2,7 +2,7 @@ import type { DiscordSDK } from '@discord/embedded-app-sdk'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isDiscordActivity } from '../lib/discord-context'
-import { getSupabase, isSupabaseConfigured } from '../lib/supabase-client'
+import { getSignedInSupabase, getSupabase, isSupabaseConfigured } from '../lib/supabase-client'
 import {
   buildDiscordPartyRoomId,
   readDiscordLobbySuffix,
@@ -19,6 +19,7 @@ import {
   discordCompactAvatarFromSupabaseUser,
   initWebSession,
   makeWebAuthSession,
+  mayHaveProfile,
   readWebDisplayName,
   requestWebEmailAddressChange,
   sendWebPasswordResetEmail,
@@ -154,12 +155,7 @@ export function useDiscord() {
   )
 
   const syncWebSupabaseAccountMeta = useCallback(async () => {
-    if (!isSupabaseConfigured()) {
-      setWebSupabaseEmail(null)
-      setWebHasEmailPasswordProvider(false)
-      return
-    }
-    const supabase = getSupabase()
+    const supabase = await getSignedInSupabase()
     if (!supabase) {
       setWebSupabaseEmail(null)
       setWebHasEmailPasswordProvider(false)
@@ -205,7 +201,7 @@ export function useDiscord() {
   const setWebDiscordProfileAvatar = useCallback(async () => {
     if (!webMode) return
     setWebProfileError(null)
-    const supabase = getSupabase()
+    const supabase = await getSignedInSupabase()
     if (!supabase) {
       setWebProfileError(t('profile.discordAvatarUnavailable'))
       return
@@ -393,20 +389,24 @@ export function useDiscord() {
   )
 
   useEffect(() => {
-    if (embeddedDiscord || !isSupabaseConfigured()) return
-    const supabase = getSupabase()
-    if (!supabase) return
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setPasswordRecoveryOpen(true)
-      }
-    })
+    // A reset link brings a sign-in with it, so without one there is nothing to wait for.
+    if (embeddedDiscord || !isSupabaseConfigured() || !mayHaveProfile()) return
+    let gone = false
+    let stop = () => {}
+    void getSupabase()
+      .then((supabase) => {
+        if (gone || !supabase) return
+        const { data } = supabase.auth.onAuthStateChange((event) => {
+          if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryOpen(true)
+        })
+        stop = () => data.subscription.unsubscribe()
+      })
+      .catch(() => {})
     return () => {
-      subscription.unsubscribe()
+      gone = true
+      stop()
     }
-  }, [embeddedDiscord, syncWebSupabaseAccountMeta])
+  }, [embeddedDiscord])
 
   const joinWebPartyRoom = useCallback(
     (raw: string) => {
@@ -490,14 +490,12 @@ export function useDiscord() {
         const { DiscordSDK } = await import('@discord/embedded-app-sdk')
         if (cancelled) return
         sdk = new DiscordSDK(clientId)
+        // The address already says which table this is, so the game server hears from us while Discord signs us in.
+        setDiscordBaseRoom(sdk.instanceId || (sdk.channelId ? `ch-${sdk.channelId}` : null) || 'main')
+        performance.mark('discord-kit')
         await sdk.ready()
+        performance.mark('discord-ready')
         if (!cancelled) setDiscordSdk(sdk)
-
-        const roomId =
-          sdk.instanceId ||
-          (sdk.channelId ? `ch-${sdk.channelId}` : null) ||
-          'main'
-        if (!cancelled) setDiscordBaseRoom(roomId)
 
         const { code } = await sdk.commands.authorize({
           client_id: clientId,
@@ -505,6 +503,7 @@ export function useDiscord() {
           scope: ['identify', 'guilds.members.read', 'rpc.activities.write'],
         })
 
+        performance.mark('discord-allowed')
         const tokenUrl = tokenExchangeUrl()
         const res = await fetch(tokenUrl, {
           method: 'POST',
@@ -522,6 +521,7 @@ export function useDiscord() {
 
         const { access_token } = (await res.json()) as { access_token: string }
         const authResult = await sdk.commands.authenticate({ access_token })
+        performance.mark('discord-signed-in')
         if (cancelled) return
         setAuth(authResult)
 

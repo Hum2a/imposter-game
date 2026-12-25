@@ -186,7 +186,7 @@ export const PIECES: Piece[] = [
   { name: 'FaceStrip', file: 'FaceStrip.tsx', use: '<FaceStrip players={writers} done={cluesSubmitted} />', show: <FaceStrip players={people} done={{ [me.id]: true }} /> },
   { name: 'InviteHandoff', file: 'fun/InviteHandoff.tsx', use: '<InviteHandoff />', show: <InviteHandoff /> },
   { name: 'SuspectTable', file: 'fun/SuspectTable.tsx', use: '<SuspectTable />', show: <SuspectTable /> },
-  { name: 'Settings', file: 'ThemeToggle.tsx, LanguageSwitcher.tsx, ComfortControls.tsx', use: '<ThemeToggle /> <LanguageSwitcher /> <ComfortControls />', show: row(<><ThemeToggle /><LanguageSwitcher /><ComfortControls /></>) },
+  { name: 'Settings', file: 'ThemeToggle.tsx, LanguageSwitcher.tsx, ComfortControls.tsx, ComfortLabel.tsx, OnDemand.tsx', use: '<ThemeToggle /> <LanguageSwitcher /> <ComfortControls />', show: row(<><ThemeToggle /><LanguageSwitcher /><ComfortControls /></>) },
   { name: 'StarBorder', file: 'StarBorder.tsx', use: '<StarBorder as="a" href="/play" className="min-h-12 px-6">Play</StarBorder>', show: row(<StarBorder as="button" className="min-h-12 px-6 text-base font-semibold">The one main action</StarBorder>) },
   { name: 'SpotlightCard', file: 'SpotlightCard.tsx', use: '<SpotlightCard className="rounded-xl border border-border bg-card p-4">…</SpotlightCard>', show: <SpotlightCard className="rounded-xl border border-border bg-card p-4">A light follows the pointer.</SpotlightCard> },
   { name: 'Magnet', file: 'Magnet.tsx', use: '<Magnet><Button>Start</Button></Magnet>', show: row(<Magnet><Button>Leans towards the pointer</Button></Magnet>) },
@@ -196,11 +196,14 @@ export const PIECES: Piece[] = [
 
 /** Seen in the game itself, not here, and why. */
 export const ELSEWHERE: Record<string, string> = {
+  'ComfortMenu.tsx': 'opens from the Comfort button at the top',
   'Announcer.tsx': 'only speaks to screen readers',
   'AppErrorBoundary.tsx': 'shows after a crash',
   'BadgeToast.tsx': 'floats over the result',
   'ClickSpark.tsx': 'sparks after a click',
   'InstallCard.tsx': 'shows when a browser offers to install',
+  'LobbyRules.tsx': 'under More rules in the lobby',
+  'LobbyWords.tsx': 'under Words in the lobby',
   'MyRecord.tsx': 'RecordCard, with your own rounds',
   'PasswordRecoveryOverlay.tsx': 'covers the whole page',
   'PhaseBanner.tsx': 'only between phases',

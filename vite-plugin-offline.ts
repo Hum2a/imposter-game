@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
 
 /** Pages that are worth something without internet, plus the game, which says it is offline. */
-const PAGES = ['App', 'DailyPage', 'TutorialPage', 'HowToPlayPage']
+const PAGES = ['LandingPage', 'App', 'DailyPage', 'TutorialPage', 'HowToPlayPage', 'ComfortMenu']
 const ICONS = ['/favicon.svg', '/icon-192.png', '/manifest.webmanifest']
 
 export type BuiltFile = { type: 'chunk' | 'asset'; fileName: string; name?: string; isEntry?: boolean; imports?: string[] }

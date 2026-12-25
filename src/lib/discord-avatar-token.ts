@@ -23,6 +23,6 @@ export function discordLinkedAvatarUrl(
   hash: string,
   size: number
 ): string {
-  const ext = hash.startsWith('a_') ? 'gif' : 'png'
+  const ext = hash.startsWith('a_') ? 'gif' : 'webp'
   return `https://cdn.discordapp.com/avatars/${snowflake}/${hash}.${ext}?size=${size}`
 }

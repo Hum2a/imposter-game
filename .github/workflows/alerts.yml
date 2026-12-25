@@ -36,6 +36,7 @@ jobs:
           hour=$((10#$(date -u +%H)))
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || { [ $hour -ge 17 ] && [ $hour -lt 21 ]; }; then
             ask funnel_alerts FUNNEL.md
+            ask speed_alerts SPEED.md
             ask flag_alerts FLAGS.md
             ask tidy_alerts DATA.md
           fi

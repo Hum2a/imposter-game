@@ -15,16 +15,12 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { packInSeason, WORD_PACK_OPTIONS } from '../data/word-pack-options'
 import Magnet from '@/components/Magnet'
 import { Crown, UserPlus } from 'lucide-react'
 import StarBorder from '@/components/StarBorder'
-import { wordPackHint, wordPackLabel } from '@/lib/word-pack-i18n'
+import { wordPackLabel } from '@/lib/word-pack-i18n'
 import { buildWebInviteUrl, displayInviteCodeFromPartyRoomId } from '../lib/party-room'
 import { ConfirmModal } from '@/components/ConfirmModal'
-import { pairIssue, parseAllPastedPairs, parseFirstPastedPair } from '../lib/paste-word-pairs'
-import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
 import { ReactionTray } from '@/components/ReactionTray'
 import { PublicTableSwitch } from '@/components/PublicTableSwitch'
@@ -40,19 +36,19 @@ import { emptySeats } from '@/lib/table-talk'
 import { RULE_SWITCHES } from '../lib/rules'
 import { ReadyCheck } from '../components/ReadyCheck'
 import { TutorialRound } from '../components/TutorialRound'
-import { PairCheck } from '../components/PairCheck'
+import { LobbyRules } from '../components/LobbyRules'
+import { LobbyWords } from '../components/LobbyWords'
 import { canShare, shareInvite } from '../lib/share-invite'
 import { cn } from '@/lib/utils'
 import type { GameSettings, ClientMessage, GameState, Player } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
 import { Standings } from '../components/Standings'
-import { DISCUSSION_SECONDS, MATCH_TARGETS, WORD_LEVELS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
-import { loadHostRules, saveHostRules } from '../lib/host-rules'
+import { PRESETS, PRESET_IDS, presetFor } from '../data/presets'
+import { loadHostRules, sendRules } from '../lib/host-rules'
+import { EMPTY_DRAFT } from '../lib/word-draft'
 
 // Only the website has these, so Discord players never download them.
-const SavedWordListsPanel = lazy(() => import('@/components/SavedWordListsPanel').then((m) => ({ default: m.SavedWordListsPanel })))
-const SharedPacksPanel = lazy(() => import('@/components/SharedPacksPanel').then((m) => ({ default: m.SharedPacksPanel })))
 const FriendsPanel = lazy(() => import('@/components/FriendsPanel').then((m) => ({ default: m.FriendsPanel })))
 
 /** Must match `MAX_BOTS` in server/src/bots.ts. */
@@ -115,16 +111,10 @@ export default function Lobby({
   const [customCreateCode, setCustomCreateCode] = useState('')
   const [copied, setCopied] = useState<'link' | 'code' | null>(null)
   const [discordInviteFailed, setDiscordInviteFailed] = useState(false)
-  const [crewWord, setCrewWord] = useState('')
-  const [imposterWord, setImposterWord] = useState('')
-  const [category, setCategory] = useState('')
-  const [pasteText, setPasteText] = useState('')
-  const [pasteHint, setPasteHint] = useState<string | null>(null)
-  const [savedListsVersion, setSavedListsVersion] = useState(0)
+  /** Kept here, so a practice round does not lose what the host was typing. */
+  const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [newLobbyModalOpen, setNewLobbyModalOpen] = useState(false)
   const [practising, setPractising] = useState(false)
-  // A shared pack link opens the section it lands in.
-  const [openWords] = useState(() => new URLSearchParams(window.location.search).has('pack'))
   /** Avoid clobbering host edits on unrelated broadcasts; sync when server preview changes. */
   const lastServerNextWordsKey = useRef<string | null>(null)
   const me = gameState.players[myUserId]
@@ -134,13 +124,7 @@ export default function Lobby({
   const botCount = Object.values(gameState.players).filter((p) => p.isBot).length
   const preset = presetFor(gameState.gameSettings)
 
-  const seasonPack = packInSeason()
-
-  const changeRules = (patch: Partial<GameSettings>) => {
-    onDismissPartyError?.()
-    saveHostRules({ ...gameState.gameSettings, ...patch })
-    send({ type: 'SET_GAME_SETTINGS', ...patch })
-  }
+  const changeRules = (patch: Partial<GameSettings>) => sendRules(gameState.gameSettings, patch, send, onDismissPartyError)
 
   // A host opening a fresh room gets the rules they last played with.
   const freshRoom =
@@ -167,17 +151,13 @@ export default function Lobby({
         const crew = nw.word
         const imp = nw.imposterWord
         queueMicrotask(() => {
-          setCrewWord(crew)
-          setImposterWord(imp)
-          setCategory(cat)
+          setDraft((d) => ({ ...d, crew, imposter: imp, category: cat }))
         })
       }
     } else if (!gameState.hasCustomNextRound) {
       lastServerNextWordsKey.current = null
       queueMicrotask(() => {
-        setCrewWord('')
-        setImposterWord('')
-        setCategory('')
+        setDraft((d) => ({ ...d, crew: '', imposter: '', category: '' }))
       })
     }
   }, [isHost, gameState.nextRoundWords, gameState.hasCustomNextRound, t])
@@ -738,406 +718,25 @@ export default function Lobby({
             </>
           )}
           {isHost ? (
-            <LobbySection
-              title={t('lobby.wordPackSection')}
-              hint={
-                gameState.hasCustomNextRound
-                  ? t('lobby.wordsOwn')
-                  : wordPackLabel(gameState.wordPackId, t)
-              }
-              defaultOpen={openWords}
-            >
-              <p className="text-sm text-muted-foreground">{t('lobby.wordPackHelp')}</p>
-              {seasonPack && seasonPack.id !== gameState.wordPackId ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2">
-                  <p className="text-sm text-foreground">
-                    {t('lobby.seasonTitle', { pack: wordPackLabel(seasonPack.id, t) })}
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-11"
-                    onClick={() => {
-                      onDismissPartyError?.()
-                      send({ type: 'SET_WORD_PACK', packId: seasonPack.id })
-                    }}
-                  >
-                    {t('lobby.seasonUse')}
-                  </Button>
-                </div>
-              ) : null}
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <Label htmlFor="word-pack">{t('lobby.packForRandom')}</Label>
-                  <select
-                    id="word-pack"
-                    className={cn(
-                      'h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-base text-foreground shadow-xs transition-[color,box-shadow] outline-none md:text-sm dark:bg-input/30',
-                      'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
-                    )}
-                    value={
-                      WORD_PACK_OPTIONS.some((o) => o.id === gameState.wordPackId)
-                        ? gameState.wordPackId
-                        : WORD_PACK_OPTIONS[0]!.id
-                    }
-                    onChange={(e) => {
-                      onDismissPartyError?.()
-                      send({ type: 'SET_WORD_PACK', packId: e.target.value })
-                    }}
-                    aria-label={t('lobby.packSelectAria')}
-                  >
-                    {WORD_PACK_OPTIONS.map((o) => {
-                      const label = wordPackLabel(o.id, t)
-                      const hint = wordPackHint(o.id, t)
-                      return (
-                        <option key={o.id} value={o.id}>
-                          {hint ? `${label} (${hint})` : label}
-                        </option>
-                      )
-                    })}
-                  </select>
-                </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="min-h-11 w-full shrink-0 sm:w-auto"
-                  onClick={() => {
-                    onDismissPartyError?.()
-                    send({ type: 'ROLL_PACK_PAIR' })
-                  }}
-                >
-                  {t('lobby.randomFromPack')}
-                </Button>
-              </div>
-              <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="word-level">{t('lobby.wordLevel')}</Label>
-                  <select
-                    id="word-level"
-                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground sm:w-auto"
-                    value={gameState.gameSettings.wordLevel}
-                    onChange={(e) =>
-                      changeRules({ wordLevel: e.target.value as GameSettings['wordLevel'] })
-                    }
-                  >
-                    {WORD_LEVELS.map((level) => (
-                      <option key={level} value={level}>
-                        {t(`lobby.wordLevel_${level}`)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {typeof gameState.pairsLeft === 'number' ? (
-                  <p className="pb-3 text-sm text-muted-foreground">
-                    {gameState.pairsLeft === 0
-                      ? t('lobby.pairsNone')
-                      : t('lobby.pairsLeft', { count: gameState.pairsLeft })}
-                  </p>
-                ) : null}
-              </div>
-              {WORD_PACK_OPTIONS.find((o) => o.id === gameState.wordPackId)?.family ? (
-                <p className="text-xs text-muted-foreground">{t('lobby.familyFilter')}</p>
-              ) : null}
-
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground pt-1">
-                {t('lobby.pasteSection')}
-              </p>
-              <div className="space-y-1.5">
-                <Label htmlFor="paste-pairs">{t('lobby.pasteLabel')}</Label>
-                <textarea
-                  id="paste-pairs"
-                  rows={3}
-                  placeholder={t('lobby.pastePlaceholder')}
-                  className={cn(
-                    'w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none md:text-sm dark:bg-input/30',
-                    'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                    'placeholder:text-muted-foreground disabled:opacity-50'
-                  )}
-                  value={pasteText}
-                  onChange={(e) => {
-                    setPasteText(e.target.value)
-                    if (pasteHint) setPasteHint(null)
-                  }}
-                  aria-label={t('lobby.pasteAria')}
-                />
-                <PairCheck text={pasteText} />
-                {pasteHint ? <p className="text-sm text-warn">{pasteHint}</p> : null}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-11"
-                  onClick={() => {
-                    const p = parseFirstPastedPair(pasteText)
-                    if (p) {
-                      setCrewWord(p.crew)
-                      setImposterWord(p.imposter)
-                      setPasteHint(null)
-                      onDismissPartyError?.()
-                    } else {
-                      setPasteHint(t('lobby.pasteHint'))
-                    }
-                  }}
-                >
-                  {t('lobby.loadFirstPair')}
-                </Button>{' '}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-11"
-                  onClick={() => {
-                    const pairs = parseAllPastedPairs(pasteText)
-                    const p = pairs[Math.floor(Math.random() * pairs.length)]
-                    if (p) {
-                      setCrewWord(p.crew)
-                      setImposterWord(p.imposter)
-                      onDismissPartyError?.()
-                    }
-                    setPasteHint(p ? null : t('lobby.pasteHint'))
-                  }}
-                >
-                  {t('lobby.loadRandomPair')}
-                </Button>
-              </div>
-
-              <Suspense>
-              {savedWordListsEnabled ? (
-                <SavedWordListsPanel
-                  key={savedListsVersion}
-                  pasteText={pasteText}
-                  onPasteTextChange={setPasteText}
-                  onLoadPairIntoFields={(crew, imposter) => {
-                    setCrewWord(crew)
-                    setImposterWord(imposter)
-                    onDismissPartyError?.()
-                  }}
-                  onClearPasteHint={() => setPasteHint(null)}
-                />
-              ) : null}
-              {isSupabaseConfigured() ? (
-                <SharedPacksPanel
-                  pasteText={pasteText}
-                  onPasteTextChange={setPasteText}
-                  onSaved={
-                    savedWordListsEnabled ? () => setSavedListsVersion((v) => v + 1) : undefined
-                  }
-                />
-              ) : null}
-              </Suspense>
-
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground pt-2">
-                {t('lobby.crewImposterSection')}
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="crew-word">{t('lobby.crewWord')}</Label>
-                  <Input
-                    id="crew-word"
-                    value={crewWord}
-                    onChange={(e) => setCrewWord(e.target.value)}
-                    maxLength={40}
-                    placeholder={t('lobby.crewPlaceholder')}
-                    autoComplete="off"
-                    aria-label={t('lobby.crewWordAria')}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="imposter-word">{t('lobby.imposterWord')}</Label>
-                  <Input
-                    id="imposter-word"
-                    value={imposterWord}
-                    onChange={(e) => setImposterWord(e.target.value)}
-                    maxLength={40}
-                    placeholder={t('lobby.imposterPlaceholder')}
-                    autoComplete="off"
-                    aria-label={t('lobby.imposterWordAria')}
-                  />
-                </div>
-                {gameState.gameSettings.categoryOnly ? (
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="word-category">{t('lobby.category')}</Label>
-                    <Input
-                      id="word-category"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      maxLength={40}
-                      placeholder={t('lobby.categoryPlaceholder')}
-                      autoComplete="off"
-                    />
-                  </div>
-                ) : null}
-              </div>
-              {crewWord.trim() && imposterWord.trim() && pairIssue(crewWord, imposterWord) ? (
-                <p role="status" className="text-sm text-warn">
-                  {crewWord.trim()} / {imposterWord.trim()}:{' '}
-                  {t(`pairCheck.${pairIssue(crewWord, imposterWord)}`)}
-                </p>
-              ) : null}
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="min-h-11 w-full sm:w-auto"
-                  onClick={() => {
-                    onDismissPartyError?.()
-                    send({ type: 'SET_NEXT_WORDS', word: crewWord, imposterWord, category })
-                  }}
-                >
-                  {t('lobby.useThese')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 w-full sm:w-auto"
-                  disabled={!gameState.hasCustomNextRound}
-                  onClick={() => {
-                    onDismissPartyError?.()
-                    send({ type: 'CLEAR_NEXT_WORDS' })
-                    setCrewWord('')
-                    setImposterWord('')
-                    setCategory('')
-                  }}
-                >
-                  {t('lobby.useRandom')}
-                </Button>
-              </div>
-            </LobbySection>
-          ) : null}
-          {isHost ? (
-            <LobbySection title={t('lobby.gameRulesSection')} hint={t('lobby.rulesHint')}>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="write-seconds">{t('lobby.writeSecondsLabel')}</Label>
-                  <Input
-                    id="write-seconds"
-                    type="number"
-                    min={10}
-                    max={120}
-                    key={`ws-${gameState.gameSettings.writeSeconds}`}
-                    defaultValue={String(gameState.gameSettings.writeSeconds)}
-                    className="tabular-nums"
-                    onBlur={(e) => {
-                      const v = parseInt(e.target.value, 10)
-                      if (Number.isNaN(v)) return
-                      changeRules({ writeSeconds: v })
-                    }}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="max-clue-rounds">{t('lobby.maxClueRoundsLabel')}</Label>
-                  <Input
-                    id="max-clue-rounds"
-                    type="number"
-                    min={1}
-                    max={20}
-                    key={`mr-${gameState.gameSettings.maxClueRounds}`}
-                    defaultValue={String(gameState.gameSettings.maxClueRounds)}
-                    className="tabular-nums"
-                    onBlur={(e) => {
-                      const v = parseInt(e.target.value, 10)
-                      if (Number.isNaN(v)) return
-                      changeRules({ maxClueRounds: v })
-                    }}
-                  />
-                </div>
-                <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
-                  <Label htmlFor="vote-seconds">{t('lobby.voteSecondsLabel')}</Label>
-                  <Input
-                    id="vote-seconds"
-                    type="number"
-                    min={15}
-                    max={180}
-                    key={`vs-${gameState.gameSettings.voteSeconds}`}
-                    defaultValue={String(gameState.gameSettings.voteSeconds)}
-                    className="tabular-nums"
-                    onBlur={(e) => {
-                      const v = parseInt(e.target.value, 10)
-                      if (Number.isNaN(v)) return
-                      changeRules({ voteSeconds: v })
-                    }}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="discussion-seconds">{t('discussion.settingLabel')}</Label>
-                  <select
-                    id="discussion-seconds"
-                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground sm:w-auto"
-                    value={gameState.gameSettings.discussionSeconds}
-                    onChange={(e) => changeRules({ discussionSeconds: Number(e.target.value) })}
-                  >
-                    {DISCUSSION_SECONDS.map((n) => (
-                      <option key={n} value={n}>
-                        {n === 0 ? t('discussion.off') : t('discussion.seconds', { seconds: n })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="match-target">{t('match.targetLabel')}</Label>
-                  <select
-                    id="match-target"
-                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground sm:w-auto"
-                    value={
-                      gameState.gameSettings.seriesRounds > 0
-                        ? `series-${gameState.gameSettings.seriesRounds}`
-                        : String(gameState.gameSettings.matchTarget)
-                    }
-                    onChange={(e) => {
-                      const [first, rounds] = e.target.value.split('-')
-                      changeRules(
-                        rounds
-                          ? { matchTarget: 0, seriesRounds: Number(rounds) }
-                          : { matchTarget: Number(first), seriesRounds: 0 }
-                      )
-                    }}
-                  >
-                    {MATCH_TARGETS.map((n) => (
-                      <option key={n} value={n}>
-                        {n === 0 ? t('match.noTarget') : t('match.points', { count: n })}
-                      </option>
-                    ))}
-                    {SERIES_ROUNDS.filter((n) => n > 0).map((n) => (
-                      <option key={`series-${n}`} value={`series-${n}`}>
-                        {t('match.seriesOption', { rounds: n })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              {RULE_SWITCHES.map((key) => (
-                <div
-                  key={key}
-                  className="flex items-start justify-between gap-4 rounded-xl border border-border/90 bg-muted/10 p-4 shadow-sm transition-colors hover:border-primary/25 hover:bg-muted/20"
-                >
-                  <div className="min-w-0 flex-1 space-y-1 pr-1">
-                    <Label
-                      htmlFor={`lobby-rule-${key}`}
-                      className="cursor-pointer text-sm font-semibold leading-snug text-foreground"
-                    >
-                      {t(`lobby.${key}Label`)}
-                    </Label>
-                    <p
-                      id={`lobby-rule-${key}-desc`}
-                      className="text-xs leading-relaxed text-muted-foreground"
-                    >
-                      {t(`lobby.${key}Help`)}
-                      {key === 'twoImposters' && players.length < TWO_IMPOSTER_MIN_PLAYERS
-                        ? ` ${t('lobby.twoImpostersTooSmall', { count: players.length })}`
-                        : ''}
-                    </p>
-                  </div>
-                  <Switch
-                    id={`lobby-rule-${key}`}
-                    checked={gameState.gameSettings[key]}
-                    onCheckedChange={(next) => changeRules({ [key]: next })}
-                    aria-describedby={`lobby-rule-${key}-desc`}
-                    className="mt-0.5"
-                  />
-                </div>
-              ))}
-            </LobbySection>
+            <>
+              <LobbyWords
+                draft={draft}
+                setDraft={setDraft}
+                wordPackId={gameState.wordPackId}
+                settings={gameState.gameSettings}
+                hasCustomNextRound={gameState.hasCustomNextRound}
+                pairsLeft={gameState.pairsLeft}
+                savedWordListsEnabled={savedWordListsEnabled}
+                send={send}
+                onDismissPartyError={onDismissPartyError}
+              />
+              <LobbyRules
+                settings={gameState.gameSettings}
+                tooFewForTwo={players.length < TWO_IMPOSTER_MIN_PLAYERS ? players.length : null}
+                send={send}
+                onDismissPartyError={onDismissPartyError}
+              />
+            </>
           ) : null}
           </CardContent>
         </Card>

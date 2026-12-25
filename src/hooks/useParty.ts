@@ -5,6 +5,7 @@ import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
 import { noteServerProtocol } from '@/lib/offline'
+import { shareSame } from '@/lib/share-same'
 import { savePairFeedback } from '../lib/pair-feedback'
 import type { Category, ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats, SeatCode } from '../types/game'
 
@@ -102,11 +103,18 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
   const [seatCode, setSeatCode] = useState<SeatCode | null>(null)
   const [seatClaim, setSeatClaim] = useState<SeatClaim | null>(null)
 
-  const connection: PartyConnectionState =
-    roomId && userId ? socketPhase : 'idle'
+  const connection: PartyConnectionState = roomId ? socketPhase : 'idle'
+
+  // The door opens while Discord is still saying who this is. Somebody who becomes another player gets a new one.
+  const [who, setWho] = useState({ id: userId, visit: 0 })
+  if (who.id !== userId) setWho({ id: userId, visit: who.id === undefined ? who.visit : who.visit + 1 })
+  const me = useRef(userId)
+  useEffect(() => {
+    me.current = userId
+  }, [userId])
 
   useEffect(() => {
-    if (!roomId || !userId) return
+    if (!roomId) return
 
     const configuredHost = normalizedPartyKitHost()
     if (!configuredHost) {
@@ -207,7 +215,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         if (g.phase !== 'reveal') setRoundReceipt(null)
         // Refused sockets still receive table broadcasts; stay refused until seated.
         setPartyErrorCode((prev) =>
-          WAITING.includes(prev ?? '') && g.viewerId !== userId ? prev : REMOVED.includes(prev ?? '') ? prev : null
+          WAITING.includes(prev ?? '') && g.viewerId !== me.current ? prev : REMOVED.includes(prev ?? '') ? prev : null
         )
 
         const rr = g.revealReason
@@ -227,7 +235,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         const voteEndsAt =
           g.voteEndsAt === null || typeof g.voteEndsAt === 'number' ? g.voteEndsAt : null
 
-        setGameState({
+        const next: GameState = {
           ...(g as GameState),
           stats: { ...defaultStats(), ...g.stats },
           hasCustomNextRound: g.hasCustomNextRound === true,
@@ -272,7 +280,8 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
             }
             return undefined
           })(),
-        })
+        }
+        setGameState((prev) => shareSame(prev, next))
       } catch {
         /* ignore */
       }
@@ -286,7 +295,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
       ws.close()
       socketRef.current = null
     }
-  }, [roomId, userId])
+  }, [roomId, who.visit])
 
   const send = useCallback((msg: ClientMessage) => {
     socketRef.current?.send(JSON.stringify(msg))

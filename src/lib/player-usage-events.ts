@@ -1,4 +1,4 @@
-import { getSupabase } from '@/lib/supabase-client'
+import { getSignedInSupabase } from '@/lib/supabase-client'
 
 export const USAGE_EVENT_ROUND_RECORDED = 'round_recorded' as const
 export const USAGE_EVENT_LOBBY_JOINED = 'lobby_joined' as const
@@ -11,7 +11,7 @@ export async function recordPlayerUsageEvent(
   eventType: string,
   metadata: Record<string, unknown> = {}
 ): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return
 
   const { data: sessionData } = await supabase.auth.getSession()

@@ -11,6 +11,8 @@
 
 The rules are in `vite-plugin-headers.ts`, which writes them to `dist/_headers`.
 
+Languages and the list of word packs are part of `/assets/`, so they are fetched once and again only when they change. The words themselves never leave the game server.
+
 ## After a deploy
 
 - **Nothing needs clearing.** Cloudflare Pages drops its own copies with each deploy. Do not add a Cache Rule for this site in Cloudflare: it would sit in front of Pages and could serve old pages.

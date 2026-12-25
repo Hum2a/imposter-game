@@ -37,13 +37,14 @@ const TABLES: Record<string, Table> = {
   funnel_daily: {},
   table_funnel_daily: {},
   error_daily: {},
+  speed_daily: {},
   feature_flags: {},
 }
 
 /** Who may call what. Everything else is refused. */
 const FUNCTIONS = {
-  anyone: `count_step count_table_step database_bytes error_alerts flag_alerts flags_off funnel_alerts get_shared_pack
-    get_shared_profile has_rude_word record_error record_pair_feedback report_shared_pack tidy_alerts`,
+  anyone: `count_speed count_step count_table_step database_bytes error_alerts flag_alerts flags_off funnel_alerts get_shared_pack
+    get_shared_profile has_rude_word record_error record_pair_feedback report_shared_pack speed_alerts tidy_alerts`,
   signedIn: `block_user delete_my_account export_my_data find_friend_candidate heartbeat_presence list_blocks list_friend_requests
     list_friends list_lobby_invites my_shared_profile record_verified_round remove_friend remove_shared_pack respond_friend_request
     send_friend_request send_lobby_invite set_profile_shared share_word_pack unblock_user`,

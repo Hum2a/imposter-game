@@ -1,0 +1,64 @@
+name: Download size
+
+# What a pull request adds to the scripts everybody downloads. It only informs: the limits that block are in
+# scripts/speed-check.mjs, and raising one is a change somebody has to defend in the pull request (docs/SPEED.md).
+on:
+  pull_request:
+    branches: [main, master]
+    paths: ['src/**', 'server/src/**', 'index.html', 'vite*.ts', 'package-lock.json', 'scripts/bundle-report.mjs']
+
+concurrency:
+  group: bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  compare:
+    # Dependabot and forks may not comment.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VITE_DISCORD_CLIENT_ID: '0'
+      VITE_PARTYKIT_HOST: 127.0.0.1:1999
+      VITE_DISCORD_TOKEN_URL: https://example.com/api/token
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: example
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: before
+      - uses: ./.github/actions/setup
+
+      - name: Measure both
+        run: |
+          node scripts/bundle-report.mjs save "$RUNNER_TEMP/now.json" &
+          now=$!
+          cd before
+          npm ci
+          # Always measured the same way, whatever the old copy did.
+          cp ../scripts/bundle-report.mjs scripts/bundle-report.mjs
+          node scripts/bundle-report.mjs save "$RUNNER_TEMP/before.json"
+          wait $now
+
+      - name: Say what grew
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: repos/${{ github.repository }}
+          PR: ${{ github.event.number }}
+        run: |
+          {
+            echo '<!-- download-size -->'
+            echo '### What players download'
+            echo
+            node scripts/bundle-report.mjs show "$RUNNER_TEMP/now.json" "$RUNNER_TEMP/before.json"
+          } > said.md
+          cat said.md >> "$GITHUB_STEP_SUMMARY"
+          id=$(gh api --paginate "$REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- download-size -->"))) | .id' | head -1)
+          if [ -n "$id" ]; then gh api -X PATCH "$REPO/issues/comments/$id" -F body=@said.md --silent
+          else gh api "$REPO/issues/$PR/comments" -F body=@said.md --silent; fi

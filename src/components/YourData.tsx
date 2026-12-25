@@ -12,7 +12,7 @@ export default function YourData({ online }: { online: boolean }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const account = () => (online ? getSupabase() : null)
+  const account = async () => (online ? getSupabase() : null)
 
   const run = async (what: () => Promise<void>) => {
     setBusy(true)
@@ -27,14 +27,14 @@ export default function YourData({ online }: { online: boolean }) {
   const download = () =>
     run(async () => {
       const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([await myData(account())], { type: 'application/json' }))
+      link.href = URL.createObjectURL(new Blob([await myData(await account())], { type: 'application/json' }))
       link.download = 'imposter-my-data.json'
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
     })
   const forget = () =>
     run(async () => {
-      await deleteMyData(account())
+      await deleteMyData(await account())
       window.location.assign('/')
     })
 
