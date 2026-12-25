@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import PartySocket from 'partysocket'
+import { isReaction, showReaction } from '@/lib/reactions'
 import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
@@ -149,6 +150,12 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
           console.warn('[party]', raw)
           // Stay out until the player chooses to come back.
           if (REMOVED.includes(code)) ws.close()
+          return
+        }
+        if (raw.type === 'REACTION') {
+          if (typeof raw.playerId === 'string' && isReaction(raw.reaction)) {
+            showReaction(raw.playerId, raw.reaction)
+          }
           return
         }
         if (raw.type === 'SEAT_CODE') {

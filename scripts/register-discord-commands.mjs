@@ -19,7 +19,11 @@ if (!applicationId || !token) {
 
 const command = {
   name: 'imposter',
-  description: 'Open the Imposter voice-channel activity',
+  description: 'Open Imposter and find out who is lying',
+  description_localizations: {
+    'es-ES': 'Abre Imposter y descubre quién miente',
+    'es-419': 'Abre Imposter y descubre quién miente',
+  },
   type: 1,
 }
 

@@ -437,3 +437,8 @@ export function nextClueTurnId(
   }
   return null
 }
+
+/** Quick reactions. A fixed set, so nothing rude can be sent. */
+export const REACTIONS = ['laugh', 'shock', 'think', 'eyes', 'clap', 'liar', 'nice', 'sure', 'bold', 'oops'] as const
+export const REACTIONS_PER_WINDOW = 5
+export const REACTION_WINDOW_MS = 6_000

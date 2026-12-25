@@ -45,6 +45,9 @@ import {
   MAX_VOTE_CALLS_PER_ROUND,
   MAX_VOTE_CHANGES,
   PHRASES,
+  REACTION_WINDOW_MS,
+  REACTIONS,
+  REACTIONS_PER_WINDOW,
   PHRASES_ABOUT,
   type Phrase,
   spinWheel,
@@ -361,6 +364,7 @@ const PLAY_MOVES = new Set([
   'CAST_VOTE',
   'CLEAR_VOTE',
   'SAY',
+  'REACT',
   'DEFEND',
   'SUBMIT_GUESS',
 ])
@@ -1162,6 +1166,24 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.broadcast()
   }
 
+  /** When each player last reacted. Never saved: a reaction is gone once it is seen. */
+  private readonly reactedAt = new Map<string, number[]>()
+
+  /** Passed straight on to the table. Only where the clues are already face up, or no round is on. */
+  private handleReaction(userId: string | undefined, reaction: unknown) {
+    const { phase, players } = this.state
+    const player = players[userId ?? '']
+    if (!player || player.muted || (player.isSpectator && phase !== 'lobby')) return
+    if (phase !== 'lobby' && phase !== 'clue_reveal' && phase !== 'discussion') return
+    if (!(REACTIONS as readonly unknown[]).includes(reaction)) return
+    const now = Date.now()
+    const recent = (this.reactedAt.get(player.id) ?? []).filter((at) => now - at < REACTION_WINDOW_MS)
+    if (recent.length >= REACTIONS_PER_WINDOW) return
+    this.reactedAt.set(player.id, [...recent, now])
+    const line = JSON.stringify({ type: 'REACTION', playerId: player.id, reaction })
+    for (const conn of this.getConnections()) if (this.connToUser.has(conn.id)) conn.send(line)
+  }
+
   private handlePhrase(userId: string | undefined, phrase: unknown, targetId: unknown) {
     const { phase, players, phrases } = this.state
     const speaker = players[userId ?? '']
@@ -1405,6 +1427,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       language?: unknown
       wager?: unknown
       phrase?: unknown
+      reaction?: unknown
       rating?: unknown
       skip?: boolean
       accessToken?: string
@@ -1517,6 +1540,9 @@ export class ImposterRoom extends Server<PartyEnv> {
       }
       case 'SAY':
         this.handlePhrase(this.userForConn(sender), msg.phrase, msg.targetId)
+        break
+      case 'REACT':
+        this.handleReaction(this.userForConn(sender), msg.reaction)
         break
       case 'DEFEND': {
         if (typeof msg.text !== 'string') break
@@ -2045,6 +2071,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.stopWatchingReady(userId)
     this.dropSeatCodes(userId)
     this.seatKeys.delete(userId)
+    this.reactedAt.delete(userId)
     this.joinRateByUser.delete(userId)
     if (this.state.hostId === userId) {
       const remaining = Object.keys(this.state.players).filter(

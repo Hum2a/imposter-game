@@ -126,8 +126,7 @@ async function handleInteractions(request: Request, env: Env): Promise<Response>
     return new Response('Not found', { status: 404 })
   }
   const publicKey = env.DISCORD_PUBLIC_KEY?.trim()
-  const applicationId = env.DISCORD_CLIENT_ID?.trim()
-  if (!publicKey || !applicationId) {
+  if (!publicKey) {
     return jsonWithCors({ error: 'interactions_not_configured' }, 503)
   }
   const rawBody = await request.text()
@@ -142,7 +141,7 @@ async function handleInteractions(request: Request, env: Env): Promise<Response>
   } catch {
     return jsonWithCors({ error: 'Invalid JSON' }, 400)
   }
-  const payload = interactionResponse(body, applicationId)
+  const payload = interactionResponse(body)
   if (!payload) return jsonWithCors({ error: 'Unsupported interaction' }, 400)
   return jsonWithCors(payload, 200)
 }
