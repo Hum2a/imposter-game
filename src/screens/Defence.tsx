@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Clock } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { TimerRing } from '@/components/TimerRing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
-import { secondsLeft, useNow } from '../hooks/useSecondsLeft'
 import { VOTE_SKIP_VALUE, type ClientMessage, type Player } from '../types/game'
 import type { AuthUserProps } from './types'
 
@@ -30,7 +29,6 @@ export default function Defence({
   onDismissPartyError,
 }: DefenceProps) {
   const { t } = useTranslation()
-  const now = useNow(gameState.pausedAt)
   const [draft, setDraft] = useState('')
   const defendant = gameState.players[gameState.defendantId ?? '']
   const spoken = gameState.defenceText ?? null
@@ -67,10 +65,7 @@ export default function Defence({
         <CardHeader className="text-center sm:text-left">
           <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
             <Badge variant="secondary">{t('defence.badge')}</Badge>
-            <Badge variant="outline" className="gap-1.5 font-mono tabular-nums" role="timer">
-              <Clock className="size-3.5" aria-hidden />
-              {t('discussion.timeLeft')} {secondsLeft(gameState.talkEndsAt, now)}s
-            </Badge>
+            <TimerRing label={t('discussion.timeLeft')} endsAt={gameState.talkEndsAt} pausedAt={gameState.pausedAt} mine={mine && !spoken} />
           </div>
           <CardTitle className="text-2xl" role="status">
             {mine ? t('defence.titleYou') : t('defence.titleOther', { name: defendant?.name ?? '' })}

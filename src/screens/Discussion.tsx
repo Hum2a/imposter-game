@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Clock, Mic } from 'lucide-react'
+import { Mic } from 'lucide-react'
 
+import { TimerRing } from '@/components/TimerRing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
-import { secondsLeft, useNow } from '../hooks/useSecondsLeft'
+import { useNow } from '../hooks/useSecondsLeft'
 import { PHRASES_ABOUT, PHRASES_PLAIN, type ClientMessage, type Player } from '../types/game'
 import type { AuthUserProps } from './types'
 
@@ -40,10 +41,7 @@ export default function Discussion({ gameState, me, send }: DiscussionProps) {
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{t('discussion.badge')}</Badge>
-            <Badge variant="outline" className="gap-1.5 font-mono tabular-nums" role="timer">
-              <Clock className="size-3.5" aria-hidden />
-              {t('discussion.timeLeft')} {secondsLeft(gameState.talkEndsAt, now)}s
-            </Badge>
+            <TimerRing label={t('discussion.timeLeft')} endsAt={gameState.talkEndsAt} pausedAt={gameState.pausedAt} total={gameState.gameSettings.discussionSeconds} />
           </div>
           <CardTitle className="text-2xl" role="status">
             {speaker?.id === me.id

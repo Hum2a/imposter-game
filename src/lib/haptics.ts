@@ -1,10 +1,13 @@
-/** Short tap for vote confirm; skipped when reduced-motion is preferred. */
-export function lightVoteHaptic(): void {
+/** Vibrates for this many milliseconds; skipped when reduced-motion is preferred. */
+export function buzz(ms: number): void {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
   try {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   } catch {
     /* ignore */
   }
-  navigator.vibrate(12)
+  navigator.vibrate(ms)
 }
+
+/** Short tap for vote confirm. */
+export const lightVoteHaptic = () => buzz(12)

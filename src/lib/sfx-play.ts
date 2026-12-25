@@ -1,11 +1,12 @@
 import { themeSoundRate } from '@/lib/theme'
 
-export type SfxId = 'vote' | 'round' | 'reveal'
+export type SfxId = 'vote' | 'round' | 'reveal' | 'tick'
 
 const URLS: Record<SfxId, string> = {
   vote: '/sounds/vote.wav',
   round: '/sounds/round.wav',
   reveal: '/sounds/reveal.wav',
+  tick: '/sounds/tick.wav',
 }
 
 const cache: Partial<Record<SfxId, HTMLAudioElement>> = {}

@@ -6,6 +6,7 @@ import {
   AppLoadingState,
 } from './components/layout/AppStates'
 import { PasswordRecoveryOverlay } from './components/PasswordRecoveryOverlay'
+import { PhaseBanner } from './components/PhaseBanner'
 import { PhaseScreenTransition } from './components/PhaseScreenTransition'
 import { WebProfileControls } from './components/WebProfileControls'
 import { useDiscord } from './hooks/useDiscord'
@@ -522,6 +523,8 @@ export default function App() {
   }
 
   return shell(
+    <>
+    <PhaseBanner phase={gameState.phase} />
     <PhaseScreenTransition phase={gameState.phase}>
       {(p) => (
         <>
@@ -537,7 +540,8 @@ export default function App() {
           ) : null}
         </>
       )}
-    </PhaseScreenTransition>,
+    </PhaseScreenTransition>
+    </>,
     gameState.phase
   )
 }

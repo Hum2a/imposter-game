@@ -60,7 +60,6 @@
     "watchingTitle": "Estás viendo esta ronda",
     "watchingClueDesc": "Los jugadores escriben pistas de una palabra. Jugarás en la siguiente ronda de pistas o cuando el anfitrión vuelva al lobby.",
     "clueTimeLeft": "Tiempo",
-    "clueTimerOther": "Tiempo restante para enviar pistas",
     "clueCycle": "Pista {{current}} / {{max}}",
     "yourWord": "Tu palabra",
     "yourWordImposter": "Tu palabra (impostor)",
@@ -81,7 +80,6 @@
     "endGameModalTitle": "¿Terminar la partida?",
     "endGameConfirm": "Se acaba la partida y la sala vuelve al lobby. Las estadísticas de esta sesión siguen en el marcador.",
     "tabHidden": "Pestaña en segundo plano — el temporizador sigue en el servidor. Vuelve antes de que se acabe el tiempo.",
-    "timerSyncing": "Sincronizando temporizador…",
     "callVoteNeedsClue": "Escribe tu propia pista antes de pedir votación.",
     "callVoteLimit": "Ya has pedido dos votaciones esta ronda. Deja que otro señale.",
     "twoImpostersCrew": "Hay dos impostores. Basta con pillar a uno.",
@@ -892,7 +890,8 @@
     "resume": "Seguir",
     "extend": "+30 segundos",
     "paused": "La mesa está en pausa",
-    "auto": "El reloj vuelve a correr solo en"
+    "auto": "El reloj vuelve a correr solo en",
+    "hurry": "Quedan {{count}} segundos"
   },
   "connection": {
     "here": "Con conexión",
@@ -986,5 +985,15 @@
     "q10": "¿Qué sospechoso tiene más cara de culpable?",
     "q11": "¿Quién nunca se acuerda de las reglas?",
     "q12": "¿Qué palabra odiarías que te tocara?"
+  },
+  "phaseBanner": {
+    "lobby": "Tomad asiento",
+    "clue_write": "Boli en mano",
+    "clue_reveal": "Cartas sobre la mesa",
+    "discussion": "A debatir",
+    "voting": "Señalad a alguien",
+    "defence": "Últimas palabras",
+    "final_guess": "Última oportunidad",
+    "reveal": "El veredicto"
   }
 }

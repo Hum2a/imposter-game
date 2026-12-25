@@ -34,7 +34,7 @@ type PhaseScreenTransitionProps = {
 }
 
 /**
- * Cross-fades between phase screens (lobby ↔ play). Respects reduced motion.
+ * Every change of phase looks the same: the old screen lifts away and the next is dealt from below. Respects reduced motion.
  */
 export function PhaseScreenTransition({ phase, children }: PhaseScreenTransitionProps) {
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -85,10 +85,10 @@ export function PhaseScreenTransition({ phase, children }: PhaseScreenTransition
   return (
     <div
       className={cn(
-        'flex min-h-0 flex-1 flex-col motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out',
+        'flex min-h-0 flex-1 flex-col motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out',
         // The old screen's buttons must not act while it fades out.
-        status === 'hiding' && 'pointer-events-none opacity-0',
-        status === 'showing' && 'opacity-0',
+        status === 'hiding' && 'pointer-events-none -translate-y-3 opacity-0',
+        status === 'showing' && 'translate-y-6 opacity-0 !transition-none',
         status === 'shown' && 'opacity-100'
       )}
       onTransitionEnd={onOpacityTransitionEnd}
