@@ -54,3 +54,7 @@ jobs:
             exit 1
           fi
           node scripts/deploy.mjs "$TARGET"
+
+      - name: Check what visitors get now
+        if: inputs.target == 'all' || inputs.target == 'pages'
+        run: npm run site:check -- --dist

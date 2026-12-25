@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { securityHeaders } from '../vite-plugin-headers.ts'
+import { CACHING, headersPlugin, securityHeaders } from '../vite-plugin-headers.ts'
 
 const policyOf = (...args: Parameters<typeof securityHeaders>) => securityHeaders(...args)['Content-Security-Policy']!
 
@@ -22,6 +22,17 @@ test('scripts must be ours, and only Discord may show the game inside another pa
 
 test('analytics is allowed only when it is switched on', () => {
   assert.match(policyOf({ party: '', plausible: 'https://plausible.io/js/script.manual.js' }), /script-src 'self' https:\/\/plausible\.io;.*connect-src 'self' https:\/\/plausible\.io;/)
+})
+
+test('built files are kept for good, the offline worker never, and a file that is gone says so', async () => {
+  const files: Record<string, string> = {}
+  const plugin = headersPlugin({ party: 'a.b' }) as unknown as { generateBundle: (this: unknown) => Promise<void> }
+  await plugin.generateBundle.call({ emitFile: (f: { fileName: string; source: string }) => (files[f.fileName] = f.source) })
+  assert.match(files._headers!, /\n\/assets\/\*\n {2}Cache-Control: public, max-age=31536000, immutable\n\/sw\.js\n {2}Cache-Control: no-cache\n$/)
+  assert.ok(files['assets/404.html'])
+  // A 404.html at the top would switch off every address but the front page.
+  assert.equal(files['404.html'], undefined)
+  assert.deepEqual(Object.keys(CACHING), ['/assets/*', '/sw.js'])
 })
 
 test('every header fits on one line of the headers file', () => {

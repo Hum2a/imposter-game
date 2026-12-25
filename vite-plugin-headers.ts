@@ -42,6 +42,13 @@ export function securityHeaders(to: Addresses, inlineScripts: readonly string[] 
   }
 }
 
+/** How long browsers keep each kind of file. Everything else is Cloudflare's default: keep it, but ask first. See docs/CACHING.md. */
+export const CACHING: Record<string, string> = {
+  // Their names change with their contents.
+  '/assets/*': 'public, max-age=31536000, immutable',
+  '/sw.js': 'no-cache',
+}
+
 /** The About page's little toy runs in its own sandboxed frame, which follows this page's rules. */
 async function toyScripts(): Promise<string[]> {
   // Browsers turn Windows line endings into plain ones before they check a script.
@@ -55,7 +62,9 @@ export function headersPlugin(to: Addresses): Plugin {
     name: 'security-headers',
     async generateBundle() {
       const lines = Object.entries(securityHeaders(to, await toyScripts())).map(([name, value]) => `  ${name}: ${value}`)
-      this.emitFile({ type: 'asset', fileName: '_headers', source: ['/*', ...lines, ''].join('\n') })
+      this.emitFile({ type: 'asset', fileName: '_headers', source: ['/*', ...lines, ...Object.entries(CACHING).flatMap(([path, value]) => [path, `  Cache-Control: ${value}`]), ''].join('\n') })
+      // Without this, a file that is gone comes back as the front page, and gets kept as if it were a script.
+      this.emitFile({ type: 'asset', fileName: 'assets/404.html', source: '<!doctype html><title>Gone</title><p>This file is gone. Reload the page.' })
     },
     async configurePreviewServer(server) {
       const headers = securityHeaders(to, await toyScripts())
