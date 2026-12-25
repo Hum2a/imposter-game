@@ -1,5 +1,5 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
-import { heapSnapshot, held, watchLeaks, type Held } from './leaks'
+import { alive, heapSnapshot, held, watchLeaks, type Held } from './leaks'
 import { useFreshMockRoom } from './mock-room'
 
 /** Whole rounds between the two measurements. The first ones fetch code and fill caches, which is not a leak. */
@@ -88,7 +88,8 @@ test('losing the line again and again leaves one line and one seat', async ({ pa
       await lines.at(-1)!.close()
       await expect.poll(() => joins, { timeout: 20_000 }).toBe(seats + 1)
     }
-    await page.waitForTimeout(1000)
+    // The browser keeps a closed line, and what listened to it, for about ten more seconds.
+    await expect.poll(() => alive(cdp, 'WebSocket.prototype'), { timeout: 30_000 }).toBe(1)
   }
   // The first few bring in the notice that says so.
   await lose(4)
