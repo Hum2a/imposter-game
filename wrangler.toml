@@ -9,7 +9,7 @@
 # “Settings → Variables” into `npm run build` (build logs: `Build environment variables: (none found)`).
 # Put public Vite keys in `[vars]` below so `vite build` can embed them. Replace placeholders
 # with your real Discord Application ID and PartyServer hostname (both are public).
-# See docs/POST_LAUNCH.md and: https://community.cloudflare.com/t/env-vars-from-dashboard-not-loading-in-cloudflare-pages-site-with-wrangler-toml/702808
+# See docs/DEPLOY.md and: https://community.cloudflare.com/t/env-vars-from-dashboard-not-loading-in-cloudflare-pages-site-with-wrangler-toml/702808
 
 name = "imposter-game"
 pages_build_output_dir = "dist"

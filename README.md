@@ -2,152 +2,85 @@
 
 # Imposter
 
-**Real-time word imposter game** for [**Discord Activities**](https://discord.com/developers/docs/activities/overview) and the **open web** — React + Vite, [PartyServer](https://docs.partykit.io/guides/migrate-to-partyserver/) (Cloudflare Durable Objects) multiplayer, Discord Embedded App SDK, Cloudflare Pages + Workers, optional Supabase profiles and stats.
+**Everyone gets the same secret word. Except one of you.**
+
+A party word game for the browser and for [Discord Activities](https://discord.com/developers/docs/activities/overview).
 
 [![Node.js](https://img.shields.io/badge/node-20.19%20%7C%2022.13%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-19-087EA4?logo=react&logoColor=white)](https://react.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Documentation hub](./docs/README.md)** · **[Contributing](./CONTRIBUTING.md)** · **[Security](./SECURITY.md)** · **[Launch plan](./docs/LAUNCH_PLAN.md)**
+**[Play](https://imposter-game.site)** · **[Guides](./docs/README.md)** · **[Contributing](./CONTRIBUTING.md)** · **[Security](./SECURITY.md)**
 
 </div>
 
----
+Give a one-word clue that proves you know the word, without giving it to the imposter. Then vote.
 
-## Why this stack?
+- **Tables** by code, link or QR, public tables, bots, spectators and rematches
+- **Modes and rules**: presets, extra roles, teams, discussion time, last words and a final guess ([how they work](./docs/GAME_MODES.md))
+- **Alone**: a daily puzzle and a practice round, which also work offline
+- **Afterwards**: awards, replays, badges, a private record and shareable results
+- **For everyone**: English, Spanish and Portuguese, keyboard and screen reader support, table themes, text size and motion settings
 
-| Layer | Choice | Role |
-|--------|--------|------|
-| **UI** | React 19, Vite 8, Tailwind v4, shadcn/ui | Fast client; works in Discord iframe and browser |
-| **Realtime** | PartyServer on a Cloudflare Worker | Authoritative game room, WebSocket sync |
-| **Discord OAuth** | Cloudflare Worker | Token exchange; never ship client secrets to the browser |
-| **Hosting** | Cloudflare Pages | Static app + URL mappings for Activities |
-| **Accounts (web)** | Supabase (optional) | Anonymous / email / Discord link, round history, saved word lists |
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org/) 20.19+, 22.13+ or 24+. No accounts or keys.
+
+```bash
+git clone https://github.com/Hum2a/imposter-game.git
+cd imposter-game
+npm install
+npm install --prefix server
+cp .env.example .env
+```
+
+Then, in two terminals:
+
+```bash
+npm run dev:party   # the game server, on port 1999
+npm run dev         # the website
+```
+
+Open the address the second one prints, usually `http://localhost:5173`. To play against yourself, open the table's link in a private window, or add bots in the lobby.
+
+Discord sign-in, accounts and friends need keys of your own. `.env.example` explains each one.
+
+## How it fits together
 
 ```mermaid
 flowchart LR
-  subgraph players [Players]
-    A[Discord Activity]
-    B[Web browser]
-  end
-  subgraph cf [Cloudflare]
-    Pages[Pages static app]
-    W[Worker /api/token]
-  end
-  PK[PartyServer worker]
-  A --> Pages
-  B --> Pages
-  Pages --> W
-  Pages --> PK
+  A[Discord Activity] --> Pages
+  B[Web browser] --> Pages
+  Pages[Website<br/>Cloudflare Pages] <--> Party[Game server<br/>one Durable Object per table]
+  Pages --> Auth[Sign-in worker]
+  Pages --> DB[(Supabase<br/>optional)]
+  Party --> DB
 ```
 
----
+The server decides everything. Each player is sent only their own word and role until the result.
 
-## Quick start
+| Folder | What is in it |
+|---|---|
+| `src/` | The website: React 19, Vite, Tailwind, shadcn/ui |
+| `server/` | The game server: [PartyServer](https://github.com/cloudflare/partykit) on Cloudflare Workers |
+| `workers/` | The Discord sign-in worker |
+| `supabase/migrations/` | Database tables and functions, in number order |
+| `tests/`, `e2e/` | Unit tests and browser tests |
+| `docs/` | [Guides](./docs/README.md) |
 
-**Requirements:** Node **20.19+**, **22.13+**, or **24+** (ESLint 10 and Vite 8), npm.
+## Commands
 
-```bash
-git clone <your-fork-or-repo-url>.git
-cd imposter-game
-npm install && cd server && npm install && cd ..
-cp .env.example .env
-# Edit .env — see table below and .env.example comments
-```
-
-| Terminal | Command |
-|----------|---------|
-| **1 — game server** | `npm run dev:party` |
-| **2 — client** | `npm run dev` |
-
-Open the URL Vite prints (usually `http://localhost:5173`). Outside Discord you get a **guest / web profile** flow; for Discord auth in dev, configure `DISCORD_CLIENT_ID` + `DISCORD_CLIENT_SECRET` in `.env` so `POST /api/token` works locally.
-
-**Playwright / CI:** `VITE_DISCORD_MOCK=1` pins a mock user and hides the web profile bar — use only for automated tests, not normal play.
-
----
-
-## Environment variables (essentials)
-
-Full reference lives in **[`.env.example`](./.env.example)**. These are the ones you touch first:
-
-| Variable | Scope | Purpose |
-|----------|--------|---------|
-| `VITE_DISCORD_CLIENT_ID` | Client build | Discord application ID |
-| `VITE_PARTYKIT_HOST` | Client build | Party worker host, e.g. `localhost:1999` or `imposter-party.<account>.workers.dev` (no `https://`) |
-| `VITE_DISCORD_TOKEN_URL` | Client build | Worker URL for token exchange in **browser/PWA**; inside Discord the app uses mapped **`/api/token`** |
-| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | Vite dev + Worker | Server-side OAuth (secret never `VITE_*`) |
-| `VITE_SUPABASE_URL` + anon/publishable key | Optional web | Cloud profile, history, saved lists — see migrations in `supabase/migrations/` |
-
-**Production deploy** uses **`.env.deploy`** (from [`.env.deploy.example`](./.env.deploy.example)) and `npm run deploy` — exact order and portal steps are in **[`docs/LAUNCH_PLAN.md`](./docs/LAUNCH_PLAN.md)**.
-
----
-
-## Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Vite dev server |
-| `npm run dev:party` | Party worker (`wrangler dev` on port 1999) |
-| `npm run build` | Production client build (`tsc` + Vite) |
-| `npm run lint` | ESLint |
-| `npm run test:e2e` | Playwright (start the party worker on `127.0.0.1:1999` locally first) |
-| `npm run deploy` | OAuth worker, party worker, then Pages (uses `.env.deploy`) |
-| `npm run deploy:worker` / `deploy:party` / `deploy:pages` | Granular deploy steps |
-| `npm run assets:brand` | Regenerate PNGs from SVGs (`sharp`) |
-
----
-
-## Documentation map
-
-| Doc | Use when |
-|-----|----------|
-| [**docs/README.md**](docs/README.md) | Index of all guides |
-| [**docs/LAUNCH_PLAN.md**](docs/LAUNCH_PLAN.md) | Shipping to production (phases, Discord portal, verify) |
-| [**docs/STAGING.md**](docs/STAGING.md) | Staging env + `DEPLOY_ENV_FILE` |
-| [**docs/DISCORD_ACTIVITY_URLS.md**](docs/DISCORD_ACTIVITY_URLS.md) | URL mappings, legal URLs, checklist |
-| [**docs/DISCORD_SETUP.md**](docs/DISCORD_SETUP.md) | Developer Portal clicks, secrets, and how to test the Activity |
-| [**docs/SECURITY.md**](docs/SECURITY.md) | `JOIN` hardening, JWT mode, rate limits |
-| [**docs/POST_LAUNCH.md**](docs/POST_LAUNCH.md) | Post-deploy smoke checks |
-
----
-
-## Project layout
-
-```
-imposter-game/
-├── src/                 # React app (screens, hooks, i18n, components)
-├── server/              # PartyServer room (Durable Object, word packs)
-├── workers/             # Cloudflare Worker source (token / JWT)
-├── e2e/                 # Playwright tests
-├── scripts/             # deploy.mjs, release helpers, assets
-├── supabase/migrations/ # Optional SQL for web profiles / stats / lists
-├── docs/                # Runbooks and checklists
-└── public/              # Static assets, legal pages
-```
-
----
-
-## Security & privacy
-
-- Never commit **`.env`**, **`.env.deploy`**, or Discord **client secrets**.
-- Prefer **`JOIN_VERIFY`** and/or **party JWT** for production rooms exposed on the public internet — see [**docs/SECURITY.md**](docs/SECURITY.md).
-- **Vulnerability reports:** [**SECURITY.md**](SECURITY.md) (private disclosure).
-
----
-
-## Contributing
-
-See [**CONTRIBUTING.md**](CONTRIBUTING.md) for local setup, checks, and PR expectations.
-
----
+| Command | What it does |
+|---|---|
+| `npm run dev`, `npm run dev:party` | Website and game server for development |
+| `npm run lint` | Code style |
+| `npm run test:unit` | Rules, server and database tests |
+| `npm run test:e2e` | Browser tests. Start `npm run dev:party` first |
+| `npm run build` | Type check and production build |
+| `npm run speed` | Size and speed limits, after a build |
+| `npm run deploy` | Everything goes live ([how](./docs/DEPLOY.md)) |
 
 ## License
 
-[MIT](LICENSE) — see file for full text. If you fork for your own Discord app, update branding and legal pages under `public/` to match your product.
+[MIT](LICENSE). If you run your own copy, change the name, the logo and the legal pages in `src/legal/`.
 
----
-
-## Acknowledgements
-
-Built with [PartyServer](https://github.com/cloudflare/partykit) on Cloudflare Workers, [Discord Embedded App SDK](https://github.com/discord/embedded-app-sdk), [Cloudflare Workers & Pages](https://developers.cloudflare.com/), and [Supabase](https://supabase.com/) (optional). Hosted PartyKit shut down on 23 Oct 2026.
+Built with [PartyServer](https://github.com/cloudflare/partykit), the [Discord Embedded App SDK](https://github.com/discord/embedded-app-sdk), [Cloudflare](https://developers.cloudflare.com/) and [Supabase](https://supabase.com/).

@@ -5,15 +5,15 @@ Thanks for helping improve Imposter. This project is a **Discord Activity** plus
 ## Before you start
 
 1. Read [`README.md`](./README.md) — prerequisites, env vars, and scripts.
-2. For deploy order and portal setup, use [`docs/LAUNCH_PLAN.md`](./docs/LAUNCH_PLAN.md).
+2. For putting it live, use [`docs/DEPLOY.md`](./docs/DEPLOY.md).
 3. Architecture and UI conventions for agents/humans: [`.cursor/rules/`](./.cursor/rules/).
 
 ## Local setup
 
 ```bash
 npm install
-cd server && npm install && cd ..
-cp .env.example .env   # fill values
+npm install --prefix server
+cp .env.example .env   # works as it is; keys are only for Discord and accounts
 ```
 
 Terminal A — party worker:
@@ -35,7 +35,9 @@ npm run dev
 
 ```bash
 npm run lint
+npm run test:unit
 npm run build
+npm run speed
 ```
 
 E2E (needs the party worker on `127.0.0.1:1999`, same as CI):
@@ -54,7 +56,8 @@ cd server && npx tsc --noEmit -p .
 ## Pull requests
 
 - Keep changes focused; match existing patterns (see shadcn/ui usage in `src/components/ui/`).
-- **i18n:** default strings in `src/i18n/locales/en.json`; register locales in `src/i18n/config.ts`.
+- **Text:** every new line goes in all three files in `src/i18n/locales/`. A unit test checks.
+- **Looks:** a change to a screen needs new pictures ([`docs/LOOKS.md`](./docs/LOOKS.md)).
 - **Word packs:** server ids in `server/src/word-packs.ts` must match `src/data/word-pack-options.ts`.
 - Do not commit `.env`, `.env.deploy`, or secrets.
 

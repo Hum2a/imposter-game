@@ -1,4 +1,4 @@
-# Friends / social — MVP live in the database
+# Friends
 
 > Status (MUD-279): built to the decided spec — request/accept (mutual
 > pending = accept), add by exact display name or from the lobby player
@@ -15,7 +15,7 @@
 > functions; the tables are closed. Tests: `tests/database-privacy.test.ts`.
 > UI: `src/components/FriendsPanel.tsx` in the lobby.
 
-This document scopes the **Friends** item from `USER_FEEDBACK_BACKLOG.md` so engineering can estimate work without guessing product details.
+**Built.** The goals and decisions below are what it was built to.
 
 ## Goals (MVP)
 
@@ -28,11 +28,11 @@ This document scopes the **Friends** item from `USER_FEEDBACK_BACKLOG.md` so eng
 - Full social feed, DMs in-app, or global user search (high abuse surface).
 - Guaranteeing “who is imposter” secrecy via crypto on the wire (separate backlog row: per-connection state).
 
-## Suggested technical direction
+## Technical direction
 
 - **Identity:** reuse existing Supabase auth user id as the stable `userId` everywhere.
 - **Data:** new tables, e.g. `friend_requests`, `friendships` (or single `friend_edges` with status), optional `blocks`. Row-level security so users only read their own edges.
-- **Presence / online:** optional second phase — either Postgres + polling, or a small Worker/PartyKit channel scoped to friend pairs (watch costs and privacy).
+- **Presence / online:** Postgres and polling. No live channel.
 
 ## Client touchpoints
 
@@ -53,4 +53,3 @@ Humza asked for the most recommended option for each open decision. The defaults
 - **Accounts:** friends need a signed-in (non-anonymous) account.
 - **Presence:** simple online/offline in the MVP; no realtime presence channel in v1.
 
-When these are decided, split into tickets: schema + RLS, API routes or Edge Functions, UI, and analytics/error handling.
