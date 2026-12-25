@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { WHEEL_IDS, type WheelId } from '../types/game'
 
 const SLICE = 360 / WHEEL_IDS.length
-const COLOURS = ['#7c3aed', '#0d9488', '#db2777', '#d97706', '#2563eb', '#65a30d', '#dc2626']
+const COLOURS = ['#0f6b45', '#b91c1c', '#9a6b00', '#1e3a5f', '#7c2d12', '#3f6212', '#831843']
 const ICONS: Record<WheelId, string> = {
   twists: '🌀',
   quick: '⏱️',

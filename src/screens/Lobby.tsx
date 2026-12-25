@@ -16,7 +16,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { packInSeason, WORD_PACK_OPTIONS } from '../data/word-pack-options'
-import GradientText from '@/components/GradientText'
 import Magnet from '@/components/Magnet'
 import StarBorder from '@/components/StarBorder'
 import { wordPackHint, wordPackLabel } from '@/lib/word-pack-i18n'
@@ -233,7 +232,7 @@ export default function Lobby({
             ) : null}
           </div>
           <CardTitle className="text-2xl">
-            <GradientText className="text-2xl font-semibold">{t('lobby.waitingTitle')}</GradientText>
+            {t('lobby.waitingTitle')}
           </CardTitle>
           <CardDescription>{t('lobby.waitingDesc')}</CardDescription>
         </CardHeader>

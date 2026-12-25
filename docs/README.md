@@ -5,6 +5,7 @@ Start here when you need depth beyond the root [README](../README.md).
 | Doc | Purpose |
 |-----|---------|
 | [LAUNCH_PLAN.md](./LAUNCH_PLAN.md) | **Primary runbook** — phases from repo sanity → production Discord Activity, env order, verification. |
+| [ART_DIRECTION.md](./ART_DIRECTION.md) | The look: colours, fonts, spacing and motion, and what each is for. |
 | [ROADMAP.md](./ROADMAP.md) | Audit of what works, what was unfinished, and the checklist for this pass. |
 | [POST_LAUNCH.md](./POST_LAUNCH.md) | Short post-deploy checklist and follow-ups. |
 | [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) | Deploys and database migrations from GitHub Actions, and the secrets they need. |

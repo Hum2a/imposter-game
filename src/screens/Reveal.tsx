@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Trophy } from 'lucide-react'
-import FuzzyText from '@/components/FuzzyText'
 import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
 import { Avatar } from '../components/Avatar'
@@ -194,10 +193,8 @@ export default function Reveal({
             <Trophy className="size-8 text-primary" aria-hidden />
             {t('reveal.title')}
           </CardTitle>
-          <CardDescription className="flex justify-center text-lg font-medium text-foreground">
-            <FuzzyText fontSize={28} color="#7c3aed" className="max-w-full">
-              {winnerLabel}
-            </FuzzyText>
+          <CardDescription className="flex justify-center py-2 text-lg">
+            <span className="stamp text-2xl motion-safe:animate-stamp sm:text-3xl">{winnerLabel}</span>
           </CardDescription>
           {gameState.revealReason === 'twist' ? (
             <p className="text-sm text-muted-foreground">
