@@ -67,6 +67,10 @@ try {
     check(page.name, 'main content appears', ms('largest-contentful-paint'), page.lcp, ' ms')
     check(page.name, 'page is blocked', ms('total-blocking-time'), page.tbt, ' ms')
     check(page.name, 'layout jumps', Math.round(best.audits['cumulative-layout-shift'].numericValue * 1000) / 1000, page.cls)
+    // Of every run, not only the best: a jump that depends on timing shows in some and not in others.
+    for (const [n, report] of reports.entries())
+      for (const { node, score, subItems } of report.audits['layout-shifts']?.details?.items ?? [])
+        console.log(`       moved in run ${n + 1}: ${score.toFixed(3)} ${node?.selector ?? 'something'} "${(node?.nodeLabel ?? '').slice(0, 60)}" ${JSON.stringify(node?.boundingRect ?? {})} ${(subItems?.items ?? []).map((i) => i.cause ?? i.extra?.value ?? '').join(', ')}`)
     // Lower is worse, so compare what is missing from 100.
     check(page.name, 'points short of 100', 100 - Math.round(best.categories.performance.score * 100), 100 - page.score)
   }
