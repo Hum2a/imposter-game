@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import type { Award, Outcome } from '@/lib/round-awards'
+import { awardNames, type Award, type Outcome } from '@/lib/round-awards'
 import { cn } from '@/lib/utils'
 import type { Player } from '@/types/game'
 
@@ -112,7 +112,8 @@ export function CaseClosed({ step, still, onSkip, verdict, outcome, imposters, w
                   className="flex max-w-full flex-col rounded-lg bg-muted px-4 py-2"
                 >
                   <span className="font-semibold text-foreground">{t(`reveal.award_${a.id}`)}</span>
-                  <span className="text-sm text-muted-foreground">{a.names.join(', ')}</span>
+                  <span className="text-sm text-muted-foreground">{awardNames(a)}</span>
+                  {a.clue ? <span className="font-mono text-sm text-foreground [overflow-wrap:anywhere]">“{a.clue}”</span> : null}
                 </motion.li>
               ))}
             </ul>

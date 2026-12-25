@@ -36,6 +36,13 @@ export function PrivacyPage() {
             related gameplay metadata you submit.
           </li>
           <li>
+            <strong className="text-foreground">Your record.</strong> Finished rounds are kept in
+            your browser so we can show your numbers and badges. With an online profile they are
+            kept with your account too. Your record is private unless you turn on sharing. While
+            sharing is on, anyone with the link can see your name, picture, numbers and badges. The
+            link stops working when you turn it off.
+          </li>
+          <li>
             <strong className="text-foreground">Analytics.</strong> If enabled, we may use
             privacy-oriented analytics (e.g. Plausible) with aggregated event names. We avoid
             sending personal identifiers in those events where possible.

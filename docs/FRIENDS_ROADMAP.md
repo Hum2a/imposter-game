@@ -1,4 +1,4 @@
-# Friends / social — MVP implemented (migration not yet applied)
+# Friends / social — MVP live in the database
 
 > Status (MUD-279): built to the decided spec — request/accept (mutual
 > pending = accept), add by exact display name or from the lobby player
@@ -9,9 +9,10 @@
 > 10min), signed-in non-anonymous accounts only, heartbeat presence
 > (online = seen within 5 minutes, no last-seen exposed).
 >
-> **To go live:** apply `supabase/migrations/010_friends.sql` to the
-> Supabase project (CLI `supabase db push` or SQL editor). It has not been
-> applied by the agent; until then the Friends panel shows as unavailable.
+> **Database:** applied to the project on 24 December 2026, with `015` and `016` closing the
+> direct ways in. On 25 December the whole flow (ask, accept, presence, invite, stranger, guest,
+> block) was run there with two made-up accounts and rolled back. Clients can only call the
+> functions; the tables are closed. Tests: `tests/database-privacy.test.ts`.
 > UI: `src/components/FriendsPanel.tsx` in the lobby.
 
 This document scopes the **Friends** item from `USER_FEEDBACK_BACKLOG.md` so engineering can estimate work without guessing product details.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronUp, Dices, LogIn, LogOut, User, Users } from 'lucide-react'
 
@@ -7,6 +7,7 @@ import type { Phase } from '@/types/game'
 import { Avatar } from '@/components/Avatar'
 import { AvatarPresetPicker } from '@/components/AvatarPresetPicker'
 import { WebAccountSettingsSection } from '@/components/WebAccountSettingsSection'
+import { MyRecord } from '@/components/MyRecord'
 import { WebGameHistoryCard } from '@/components/WebGameHistoryCard'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -20,7 +21,6 @@ import {
   WEB_PASSWORD_MIN_LENGTH,
 } from '@/lib/password-policy'
 import { SuspectCreator } from '@/components/SuspectCreator'
-import { fetchPlayerStats, type PlayerStatsSnapshot } from '@/lib/player-stats'
 import { isGuestName, makeGuestName } from '@/lib/guest-names'
 import type { WebIdentityMode } from '@/lib/web-session'
 import { cn } from '@/lib/utils'
@@ -110,15 +110,12 @@ export function WebProfileControls({
   const [phaseSeen, setPhaseSeen] = useState(gamePhase)
   const [errorSeen, setErrorSeen] = useState(profileError)
   const [infoSeen, setInfoSeen] = useState(profileInfoKey)
-  const [playerStats, setPlayerStats] = useState<PlayerStatsSnapshot | null>(null)
   const [emailMode, setEmailMode] = useState<'signIn' | 'signUp'>('signIn')
   const [emailDraft, setEmailDraft] = useState('')
   const [passwordDraft, setPasswordDraft] = useState('')
   const [emailFormError, setEmailFormError] = useState<string | null>(null)
 
   const isGuest = identityMode === 'guest'
-  const statsScope = !isGuest && supabaseConfigured ? identityMode : 'off'
-  const [statsScopeSeen, setStatsScopeSeen] = useState(statsScope)
 
   // Reset local drafts when the source props change. Doing this while rendering
   // avoids a second paint from an effect (react-hooks/set-state-in-effect).
@@ -135,21 +132,7 @@ export function WebProfileControls({
     setInfoSeen(profileInfoKey)
     if (profileError || profileInfoKey) setPanelOpen(true)
   }
-  if (statsScope !== statsScopeSeen) {
-    setStatsScopeSeen(statsScope)
-    setPlayerStats(null)
-  }
 
-  useEffect(() => {
-    if (statsScope === 'off') return
-    let cancelled = false
-    void fetchPlayerStats().then((s) => {
-      if (!cancelled) setPlayerStats(s)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [statsScope])
 
   const submitEmailAuth = () => {
     setEmailFormError(null)
@@ -563,42 +546,12 @@ export function WebProfileControls({
           />
         ) : null}
 
-        {supabaseConfigured && !isGuest ? (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">{t('profile.statsTitle')}</CardTitle>
-              <CardDescription>{t('profile.statsDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {playerStats === null ? (
-                <p className="text-sm text-muted-foreground">{t('profile.statsLoading')}</p>
-              ) : (
-                <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                  <div className="flex justify-between gap-2 sm:flex-col sm:justify-start">
-                    <dt className="text-muted-foreground">{t('profile.statsRounds')}</dt>
-                    <dd className="font-medium tabular-nums">{playerStats.rounds_played}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2 sm:flex-col sm:justify-start">
-                    <dt className="text-muted-foreground">{t('profile.statsWinCrew')}</dt>
-                    <dd className="font-medium tabular-nums">{playerStats.wins_as_crew}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2 sm:flex-col sm:justify-start">
-                    <dt className="text-muted-foreground">{t('profile.statsWinImp')}</dt>
-                    <dd className="font-medium tabular-nums">{playerStats.wins_as_imposter}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2 sm:flex-col sm:justify-start">
-                    <dt className="text-muted-foreground">{t('profile.statsLossCrew')}</dt>
-                    <dd className="font-medium tabular-nums">{playerStats.losses_as_crew}</dd>
-                  </div>
-                  <div className="flex justify-between gap-2 sm:flex-col sm:justify-start sm:col-span-2">
-                    <dt className="text-muted-foreground">{t('profile.statsLossImp')}</dt>
-                    <dd className="font-medium tabular-nums">{playerStats.losses_as_imposter}</dd>
-                  </div>
-                </dl>
-              )}
-            </CardContent>
-          </Card>
-        ) : null}
+        <MyRecord
+          key={identityMode}
+          online={supabaseConfigured && !isGuest}
+          canShare={supabaseConfigured && !isGuest && identityMode !== 'cloud_anonymous'}
+          avatar={profileAvatarWire ?? ''}
+        />
 
         {supabaseConfigured && !isGuest ? <WebGameHistoryCard /> : null}
             </div>
