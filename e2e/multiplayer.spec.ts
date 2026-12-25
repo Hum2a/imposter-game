@@ -41,11 +41,18 @@ const everyone = (seats: Seat[], check: (page: Page) => Promise<void>) =>
 /** What this browser shows: its role and its one word. */
 async function secretOf(page: Page) {
   const title = page.getByText(/^Your word( \(imposter\))?$/)
+  const card = page.getByRole('button', { name: 'Hold to peek' })
+  await expect(card).toBeVisible()
+  await expect(title).toHaveCount(0)
+  await card.press('Enter')
   await expect(title).toBeVisible()
-  return {
+  const secret = {
     imposter: (await title.textContent())!.includes('imposter'),
     word: (await page.locator('p.text-4xl').textContent())!.trim(),
   }
+  await card.press('Enter')
+  await expect(title).toHaveCount(0)
+  return secret
 }
 
 async function writeClue(page: Page) {
@@ -74,6 +81,13 @@ test('four browsers play lobby to reveal, rematch and end the game', async ({ br
   const secrets = await Promise.all(seats.map((s) => secretOf(s.page)))
   const imposterAt = secrets.findIndex((s) => s.imposter)
   expect(secrets.filter((s) => s.imposter)).toHaveLength(1)
+  const secretTitle = host.getByText(/^Your word( \(imposter\))?$/)
+  await host.getByRole('button', { name: 'Hold to peek' }).hover()
+  await host.mouse.down()
+  await expect(secretTitle).toBeVisible()
+  await host.mouse.move(2, 2)
+  await host.mouse.up()
+  await expect(secretTitle).toHaveCount(0)
   const crewWords = new Set(secrets.filter((s) => !s.imposter).map((s) => s.word))
   expect(crewWords.size).toBe(1)
   const crewWord = [...crewWords][0]!

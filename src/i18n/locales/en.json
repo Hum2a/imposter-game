@@ -1146,5 +1146,12 @@
     "pointsAt": "Side-eyeing {{name}}",
     "suspectAria": "Add suspicion to {{name}}",
     "unsuspectAria": "Remove one suspicion mark from {{name}}"
+  },
+  "peek": {
+    "title": "Your secret card",
+    "desc": "Check who’s looking, then take a peek.",
+    "back": "No peeking",
+    "hold": "Hold to peek",
+    "help": "It flips back when you let go. On a keyboard, press Enter to turn it over."
   }
 }

@@ -14,12 +14,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import SpotlightCard from '@/components/SpotlightCard'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { categoryLabel } from '@/lib/category-label'
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { WheelRule } from '../components/WheelRule'
+import { PeekCard } from '@/components/PeekCard'
+import { cn } from '@/lib/utils'
 import { clueWarning, draftSlot, readClueDraft, saveClueDraft } from '@/lib/clue-draft'
 import { useNow } from '@/hooks/useSecondsLeft'
 import { sanitizeClueDraft } from '@/lib/clue-input'
@@ -220,49 +221,52 @@ export default function Game({
 
       <Card className="overflow-hidden border-primary/25 bg-gradient-to-b from-card to-primary/5 shadow-md motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-300 motion-reduce:animate-none">
         <CardHeader>
-          <CardTitle className="text-2xl sm:text-3xl">
-            {blind
-              ? t('game.yourCategory')
-              : me.isImposter
-                ? t('game.yourWordImposter')
-                : t('game.yourWord')}
-          </CardTitle>
-          <CardDescription className="text-base">
-            {blind
-              ? t('game.categoryClueBlurb')
-              : me.isImposter
-                ? t('game.imposterClueBlurb')
-                : t('game.crewClueBlurb')}
+          <CardTitle className="text-2xl sm:text-3xl">{t('peek.title')}</CardTitle>
+          <CardDescription className="text-base">{t('peek.desc')}</CardDescription>
+        </CardHeader>
+        <CardContent className="pb-8">
+          {/* A new clue round can change the word and the role, so deal a new card. */}
+          <PeekCard key={gameState.clueCycle} faceClassName={me.isImposter ? 'border-stamp' : 'border-primary'}>
+            <h3 className={cn('text-lg font-semibold', me.isImposter ? 'text-stamp' : 'text-primary')}>
+              {blind
+                ? t('game.yourCategory')
+                : me.isImposter
+                  ? t('game.yourWordImposter')
+                  : t('game.yourWord')}
+            </h3>
+            <p className="font-display text-4xl leading-tight text-foreground [overflow-wrap:anywhere] sm:text-5xl">{word || '—'}</p>
+            <p className="text-sm text-muted-foreground">
+              {blind
+                ? t('game.categoryClueBlurb')
+                : me.isImposter
+                  ? t('game.imposterClueBlurb')
+                  : t('game.crewClueBlurb')}
+            </p>
             {gameState.imposterCount === 2 ? (
-              <span className="mt-1 block font-medium text-foreground">
+              <p className="text-sm font-medium text-foreground">
                 {blind
                   ? t('game.twoImpostersBlind')
                   : me.isImposter
                     ? t('game.twoImpostersImposter')
                     : t('game.twoImpostersCrew')}
-              </span>
-            ) : null}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pb-8">
-          <SpotlightCard className="rounded-xl border border-primary/30 bg-primary/10 px-6 py-10">
-            <p className="text-center font-display text-4xl leading-tight text-primary [overflow-wrap:anywhere] sm:text-5xl">{word || '—'}</p>
-          </SpotlightCard>
-          {me.role ? (
-            <div className="mt-4 rounded-xl border border-border bg-background/70 p-4 text-center">
-              <p className="font-semibold text-foreground">
-                {t('roles.youAre', { role: t(`roles.${me.role}`) })}
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">{t(`roles.${me.role}Rule`)}</p>
-              {me.role === 'detective' && gameState.innocentId ? (
-                <p className="mt-2 font-medium text-foreground">
-                  {t('roles.detectiveTip', {
-                    name: gameState.players[gameState.innocentId]?.name ?? '',
-                  })}
+            ) : null}
+            {me.role ? (
+              <div className="w-full rounded-lg border border-border bg-background/70 p-3">
+                <p className="font-semibold text-foreground">
+                  {t('roles.youAre', { role: t(`roles.${me.role}`) })}
                 </p>
-              ) : null}
-            </div>
-          ) : null}
+                <p className="mt-1 text-sm text-muted-foreground">{t(`roles.${me.role}Rule`)}</p>
+                {me.role === 'detective' && gameState.innocentId ? (
+                  <p className="mt-2 font-medium text-foreground">
+                    {t('roles.detectiveTip', {
+                      name: gameState.players[gameState.innocentId]?.name ?? '',
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </PeekCard>
         </CardContent>
       </Card>
 

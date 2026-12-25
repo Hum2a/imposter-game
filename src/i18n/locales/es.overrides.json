@@ -933,5 +933,12 @@
     "pointsAt": "Mira de reojo a {{name}}",
     "suspectAria": "Añadir sospecha a {{name}}",
     "unsuspectAria": "Quitar una marca de sospecha a {{name}}"
+  },
+  "peek": {
+    "title": "Tu carta secreta",
+    "desc": "Mira quién tienes cerca y échale un vistazo.",
+    "back": "No mires",
+    "hold": "Mantén pulsado para mirar",
+    "help": "Se da la vuelta al soltar. Con teclado, pulsa Intro para girarla."
   }
 }
