@@ -97,9 +97,21 @@ Every piece has: normal, hover, focus (a thick ring in `ring`), off, and where i
 
 `ease-deal` overshoots a little, like a card sliding across felt. One big movement at a time. Put `motion-safe:` on every animation; with reduced motion the final state shows at once.
 
+For `motion/react`, take the lengths and springs from `src/lib/motion.ts`: `SPRING.flip` for a card turning, `SPRING.pop` for something small arriving. Do not write numbers in a screen. `tests/motion.test.ts` checks that, and that these lengths equal the ones above.
+
+Every movement is in the gallery (`npm run gallery`, at the bottom) with what is left of it at Calm. Shakes, sways and anything that crosses the screen run only at Full.
+
 ### Between phases
 
-Every change of phase is the same: the old screen lifts away, a strip of felt (`PhaseBanner`) names what is next, and the new screen is dealt from below.
+Every change of phase is the same: the old screen lifts away, a strip of felt (`PhaseBanner`) names what is next, and the new screen is dealt from below. Faces do not leave. Each one travels from its place on the old screen to its place on the new one, so everybody can follow who is who.
+
+- Give a face `glide` on `Avatar` for that. **Only one per player on a screen**: with two, the browser cancels the whole change and the screens just swap. `e2e/game-flow.spec.ts` checks it.
+- The new screen takes presses and typing from the start.
+- At Calm the screens fade and faces stay put. A browser without view transitions fades too.
+
+### Things on top
+
+Drawers slide in from the side, dialogs grow in the middle, messages rise from the foot of the screen. All leave faster than they came, and never catch a press while leaving. Messages go through `Toast`: they stack, the newest lowest, and none covers another.
 
 ### Countdowns
 

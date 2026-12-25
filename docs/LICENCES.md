@@ -17,7 +17,6 @@ The game's own code is [MIT](../LICENSE). Some pieces are other people's, and ke
 | What | Licence |
 |---|---|
 | Alfa Slab One, Public Sans, Courier Prime, OpenDyslexic | SIL Open Font License 1.1. Free to use and ship, not to sell on their own |
-| `@hum2a/playground` | MIT, Humza's own ([PLAYGROUND.md](./PLAYGROUND.md)) |
 | Everything else that reaches players | MIT, ISC, Apache 2.0, 0BSD or Unlicense |
 
 `tests/licences.test.ts` fails when a package with another kind of licence comes in, or a copied component is missing here.

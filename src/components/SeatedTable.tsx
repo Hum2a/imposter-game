@@ -1,6 +1,9 @@
+import { AnimatePresence, motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { ReactionBubble } from '@/components/ReactionBubble'
+import { useStill } from '@/lib/comfort'
+import { SECONDS } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { RING_WIDTH, pointerPath, ringHeight, seatPosition, seatsInRing, type SeatSize } from '@/lib/table-seats'
 
@@ -27,6 +30,7 @@ type SeatedTableProps = {
 
 /** Wide enough: seats around a felt table. Narrow, or a big crowd: a plain list of cards. */
 export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 'full' }: SeatedTableProps) {
+  const still = useStill()
   const count = seats.length
   const ring = seatsInRing(count)
   const height = ringHeight(count, size)
@@ -75,11 +79,15 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
           data-ring={ring || undefined}
           className={cn('group/table grid gap-3 @lg:grid-cols-2', ring ? '@3xl:block' : '@3xl:grid-cols-3')}
         >
+          {/* Whoever leaves shrinks away while the others close the gap. */}
+          <AnimatePresence initial={false}>
           {seats.map((seat) => {
             const { x, y } = spot.get(seat.id)!
             return (
-              <li
+              <motion.li
                 key={seat.id}
+                exit={seat.empty || still ? undefined : { opacity: 0, scale: 0.7 }}
+                transition={{ duration: SECONDS.quick }}
                 aria-hidden={seat.empty && !seat.content ? true : undefined}
                 style={
                   {
@@ -96,11 +104,13 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
                   seat.className
                 )}
               >
+                {seat.heat ? <span key={seat.heat} aria-hidden className="seat-pulse" /> : null}
                 {seat.content}
                 {seat.empty ? null : <ReactionBubble playerId={seat.id} />}
-              </li>
+              </motion.li>
             )
           })}
+          </AnimatePresence>
         </ul>
       </div>
     </div>

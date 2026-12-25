@@ -582,6 +582,26 @@ html[data-ui-theme='contrast-dark'] {
     background-color 200ms,
     box-shadow 200ms;
 }
+/* One ring of heat around the card for each new mark. */
+.seat-pulse {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--stamp);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-motion='full'] .seat-pulse {
+  animation: seat-pulse var(--motion-beat) ease-out;
+}
+@keyframes seat-pulse {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.08, 1.2);
+  }
+}
 
 /* Reading settings. */
 html[data-font='plain'] {
@@ -629,7 +649,137 @@ html[data-spacing='wide'] :is(h1, h2, h3) {
   transform-origin: 50% 100%;
 }
 html[data-motion='full'] .idle-sway {
-  animation: idle-sway 7s ease-in-out infinite;
+  animation: idle-sway 7s ease-in-out var(--late, 0s) infinite;
+}
+
+/* Faces that are waiting blink now and then. `--late` keeps them out of step. */
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html[data-motion='full'] .lively .blink {
+  animation: blink 5.3s linear var(--late, 0s) infinite;
+}
+@keyframes blink {
+  0%,
+  96%,
+  100% {
+    transform: none;
+  }
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* Ready: up out of the chair and down again. */
+.hop {
+  transform-origin: 50% 100%;
+}
+html[data-motion='full'] .hop {
+  animation: hop var(--motion-beat) ease-out;
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-0.6rem) scale(1.08);
+  }
+  75% {
+    transform: scale(1.06, 0.92);
+  }
+}
+
+/* Under suspicion. One short shiver for each mark, never a loop. */
+html[data-motion='full'] .shiver {
+  animation: shiver var(--motion-card) linear;
+}
+@keyframes shiver {
+  20%,
+  60% {
+    transform: translateX(calc(var(--marks, 1) * -0.6px)) rotate(calc(var(--marks, 1) * -1deg));
+  }
+  40%,
+  80% {
+    transform: translateX(calc(var(--marks, 1) * 0.6px)) rotate(calc(var(--marks, 1) * 1deg));
+  }
+}
+
+/* Between phases (PhaseScreenTransition). Only the game changes over; the bar at the top stays where it is. */
+[data-phase-screen] {
+  view-transition-name: phase;
+}
+::view-transition {
+  /* A tap goes to the new screen underneath. */
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-group(phase) {
+  animation-duration: var(--motion-card);
+}
+::view-transition-old(phase) {
+  animation: phase-away var(--motion-quick) ease-in both;
+}
+::view-transition-new(phase) {
+  animation: phase-dealt var(--motion-card) ease-out both;
+}
+/* The banner runs over the change, not under the new cards. */
+::view-transition-group(banner) {
+  z-index: 2;
+}
+::view-transition-new(banner) {
+  animation: none;
+}
+::view-transition-group(.face) {
+  z-index: 1;
+  animation-duration: var(--motion-beat);
+  animation-timing-function: var(--ease-deal);
+}
+@keyframes phase-away {
+  to {
+    transform: translateY(-0.75rem);
+    opacity: 0;
+  }
+}
+@keyframes phase-dealt {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+/* Calm: the screens only fade, and faces do not fly. */
+html[data-motion='reduced']::view-transition-old(phase) {
+  animation: phase-fade var(--motion-quick) reverse both;
+}
+html[data-motion='reduced']::view-transition-new(phase) {
+  animation: phase-fade var(--motion-card) both;
+}
+html[data-motion='reduced']::view-transition-group(.face) {
+  animation: none;
+}
+@keyframes phase-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Messages at the foot of the screen, stacked. */
+#toasts {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: var(--z-bar);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  pointer-events: none;
+}
+#toasts:not(:has(> :not(:empty))) {
+  display: none;
 }
 @keyframes idle-sway {
   0%,
@@ -670,6 +820,7 @@ html:not([data-motion='minimal']) .timer-urgent {
   text-align: center;
   pointer-events: none;
   animation: phase-banner 1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  view-transition-name: banner;
 }
 html:not([data-motion='full']) .phase-banner {
   display: none;
@@ -688,6 +839,17 @@ html:not([data-motion='full']) .phase-banner {
   to {
     transform: translateX(100%) skewX(-6deg);
     visibility: hidden;
+  }
+}
+
+/* A clue being typed. The whole word is there from the start, so nothing jumps and readers get it at once. */
+html[data-motion='full'] .typed {
+  display: inline-block;
+  animation: typed var(--motion-beat) steps(12) both;
+}
+@keyframes typed {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
 

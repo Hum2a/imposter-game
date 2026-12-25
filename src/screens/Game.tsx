@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { FaceStrip } from '@/components/FaceStrip'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cue } from '@/sfx/engine'
@@ -135,9 +136,12 @@ export default function Game({
     }
   })()
 
+  const writers = Object.values(gameState.players).filter((p) => !p.isSpectator)
+
   if (isSpectator) {
     return (
       <GameScreen className="text-center">
+        <FaceStrip players={writers} done={gameState.cluesSubmitted ?? {}} />
         <div className="flex flex-col items-center gap-2">
           <Badge variant="secondary">{t('game.clueWrite')}</Badge>
           <Badge variant="outline">{t('game.spectator')}</Badge>
@@ -171,6 +175,7 @@ export default function Game({
   return (
     <Fragment>
     <GameScreen className="text-center">
+      <FaceStrip players={writers} done={gameState.cluesSubmitted ?? {}} />
       <div className="flex flex-col items-center gap-2">
         <Badge variant="secondary">{t('game.clueWrite')}</Badge>
         <Badge variant="outline" className="tabular-nums">

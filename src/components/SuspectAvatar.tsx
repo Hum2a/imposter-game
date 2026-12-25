@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { Suspect } from '@/lib/suspect-avatar'
 import { cn } from '@/lib/utils'
@@ -22,11 +22,12 @@ const COATS = [
   ['#8a5a34', '#ead6bd'],
 ] as const
 
+/** Open eyes blink where a face is `lively` (src/index.css). */
 const eyes = (left: ReactNode, right: ReactNode) => (
-  <>
+  <g className="blink">
     {left}
     {right}
-  </>
+  </g>
 )
 const dots = eyes(<circle cx="25" cy="33" r="2.6" fill={INK} />, <circle cx="39" cy="33" r="2.6" fill={INK} />)
 
@@ -37,11 +38,9 @@ const FACES: ReactNode[] = [
   <>{eyes(<path d="M21 33h8" {...line} />, <circle cx="39" cy="33" r="2.6" fill={INK} />)}<path d="M27 42q7 4 11-2" {...line} /></>,
   <>
     {eyes(
-      <circle cx="25" cy="33" r="4.5" fill="#fff" {...solid} />,
-      <circle cx="39" cy="33" r="4.5" fill="#fff" {...solid} />
+      <><circle cx="25" cy="33" r="4.5" fill="#fff" {...solid} /><circle cx="27" cy="33" r="1.8" fill={INK} /></>,
+      <><circle cx="39" cy="33" r="4.5" fill="#fff" {...solid} /><circle cx="41" cy="33" r="1.8" fill={INK} /></>
     )}
-    <circle cx="27" cy="33" r="1.8" fill={INK} />
-    <circle cx="41" cy="33" r="1.8" fill={INK} />
     <ellipse cx="32" cy="44" rx="3" ry="3.5" fill={INK} />
   </>,
   <><path d="M21 34q4-5 8 0M35 34q4-5 8 0" {...line} /><path d="M24 40h16q-2 8-8 8t-8-8z" fill="#fff" {...solid} /></>,
@@ -89,10 +88,10 @@ const EXTRAS: ReactNode[] = [
   <path fillRule="evenodd" d="M15.5 36q4 4 9 2 7-3 15 0 5 2 9-2 0 20-16.5 20T15.5 36zM26 42q6 5 12 0-6-2.5-12 0z" fill="#6b3f22" {...solid} />,
 ]
 
-export function SuspectAvatar({ suspect, size = 40, className }: { suspect: Suspect; size?: number; className?: string }) {
+export function SuspectAvatar({ suspect, size = 40, className, style }: { suspect: Suspect; size?: number; className?: string; style?: CSSProperties }) {
   const [coat, backdrop] = COATS[suspect.coat]!
   return (
-    <svg aria-hidden viewBox="0 0 64 64" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} className={cn('shrink-0 rounded-full', className)}>
+    <svg aria-hidden viewBox="0 0 64 64" style={{ ...style, width: `${size / 16}rem`, height: `${size / 16}rem` }} className={cn('shrink-0 rounded-full', className)}>
       <rect width="64" height="64" fill={backdrop} />
       <path d="M6 66q2-15 18-16h16q16 1 18 16z" fill={coat} {...solid} />
       <path d="M24 50l8 9 8-9" fill="#fff" {...solid} />

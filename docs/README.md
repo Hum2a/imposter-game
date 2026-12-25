@@ -37,7 +37,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [OFFLINE.md](./OFFLINE.md) | Installing the game, opening it offline, and how updates arrive. |
 | [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in, and what checks them. |
 | [LICENCES.md](./LICENCES.md) | Other people's work in the game, and what we may do with it. |
-| [PLAYGROUND.md](./PLAYGROUND.md) | The one piece from Humza's archive, and which version works. |
+| [PLAYGROUND.md](./PLAYGROUND.md) | Humza's archive of small pieces, and how one gets into the game. |
 | [DATA.md](./DATA.md) | What is kept about players, for how long, and how it is deleted. |
 | [SECURITY.md](./SECURITY.md) | Joining, secrets, rate limits and what players may see. |
 | [SECURITY_HEADERS.md](./SECURITY_HEADERS.md) | What browsers may load, and how to add something. |

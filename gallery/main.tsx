@@ -7,6 +7,7 @@ import { languageReady } from '@/i18n/config'
 import { initComfort } from '@/lib/comfort'
 import { initTheme } from '@/lib/theme'
 import '../src/index.css'
+import { Movements } from './motions'
 import { PIECES } from './pieces'
 
 initTheme()
@@ -26,6 +27,7 @@ const page = (
           {p.name}
         </a>
       ))}
+      <a href="#Movement" className="text-primary underline underline-offset-4">Movement</a>
     </nav>
     {PIECES.map((p) => (
       <section key={p.name} id={p.name} className="flex flex-col gap-3">
@@ -37,6 +39,7 @@ const page = (
         </div>
       </section>
     ))}
+    <Movements />
   </main>
 )
 

@@ -7,7 +7,6 @@ import { problemsIn } from '../scripts/packages-check.mjs'
 import { isSettingsFile, ourSecrets, scanFolder, secretsIn } from '../scripts/secret-scan.mjs'
 import { due } from '../scripts/secrets-due.mjs'
 import { notices, packageFolder } from '../vite-plugin-notices.ts'
-import { toy } from '../vite-plugin-toy.ts'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 type Lock = Record<string, { resolved?: string; integrity?: string; dev?: boolean; license?: string; inBundle?: boolean; link?: boolean }>
@@ -89,11 +88,4 @@ test('copied components say where they are from and are listed with their licenc
   }
   const text = notices([packageFolder(path.resolve('node_modules/react/index.js'))!, path.resolve('node_modules/@fontsource/courier-prime')])
   for (const part of ['Commons Clause', 'Magic UI', 'react 19', 'Meta Platforms', 'courier-prime', 'SIL OPEN FONT LICENSE']) assert.ok(text.includes(part), part)
-})
-
-test("the About page's toy is locked in and brings only itself", async () => {
-  const { frame, still } = await toy()
-  assert.equal(frame.sandbox, 'allow-scripts')
-  assert.notEqual(still, frame.srcDoc)
-  assert.ok(frame.srcDoc.length + still.length < 25_000)
 })

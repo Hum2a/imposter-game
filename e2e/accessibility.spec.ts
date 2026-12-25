@@ -19,10 +19,6 @@ async function expectNoSeriousViolations(page: Page, screen: string) {
   await settled(page)
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
-    // Deferred: @hum2a/playground specimen iframes are upstream sandboxed
-    // content (its meta text is 2.99:1 in the reveal specimen). The host
-    // page cannot restyle specimen internals; fix belongs in that package.
-    .exclude('iframe')
     .analyze()
   const serious = results.violations.filter(
     (v) => v.impact === 'serious' || v.impact === 'critical'

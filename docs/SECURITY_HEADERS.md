@@ -14,7 +14,7 @@ Every page is sent with rules that tell the browser what it may load. The build 
 
 - **The allowed addresses come from the build's settings.** A wrong `VITE_PARTYKIT_HOST` is both a wrong address and a blocked one. Change the setting and build again.
 - **Using something from a new site** (a picture host, a font, a script)? Add it to `vite-plugin-headers.ts`, or the browser will block it. `e2e/security.spec.ts` opens the main pages and fails if anything is blocked.
-- **Inline styles are allowed**, because positions and animations are set on the elements. Inline scripts are not. The one exception is the toy on the About page, allowed by its fingerprint, which the build works out.
+- **Inline styles are allowed**, because positions and animations are set on the elements. Inline scripts are not. The one exception sets the theme before the page is drawn, allowed by its fingerprint, which the build works out.
 - **In Discord**, the game comes through Discord's own address, which adds rules of its own. There, everything already goes through the page's own address.
 
 ## Check it live

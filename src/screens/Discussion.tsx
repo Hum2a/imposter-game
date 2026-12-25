@@ -63,7 +63,7 @@ export default function Discussion({ gameState, me, send }: DiscussionProps) {
                 }`}
               >
                 <span className="w-4 text-sm tabular-nums text-muted-foreground">{i + 1}</span>
-                <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+                <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} glide />
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground">{p.name}</span>
                 <span className="truncate font-semibold text-primary">
                   {gameState.revealedClues[p.id] ||

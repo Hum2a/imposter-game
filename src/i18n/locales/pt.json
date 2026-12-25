@@ -162,7 +162,8 @@
     "skipHint": "Na dúvida? Volte para mais dicas.",
     "tallyCount_one": "{{count}} voto",
     "tallyCount_other": "{{count}} votos",
-    "tallyFrom": "De {{names}}"
+    "tallyFrom": "De {{names}}",
+    "tied": "Empate!"
   },
   "reveal": {
     "spectatorNote": "Esta você assistiu. Na próxima você joga.",
@@ -1490,5 +1491,16 @@
     "a5": "Alguns minutos. Escolha as regras rápidas para uma mais curta.",
     "q6": "Crianças podem jogar?",
     "a6": "O pacote família bloqueia palavrões. As mesas são privadas, a não ser que o anfitrião as coloque na lista pública."
+  },
+  "faces": {
+    "label": "Na mesa",
+    "done": "{{name}}: dica pronta",
+    "writing": "{{name}}: ainda escreve"
+  },
+  "handoff": {
+    "invite": "Você foi convidado para uma mesa.",
+    "sit": "Sente-se",
+    "seated": "Você está dentro. Não confie em ninguém.",
+    "again": "De novo"
   }
 }

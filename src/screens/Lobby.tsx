@@ -1,4 +1,5 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
@@ -17,7 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { packInSeason, WORD_PACK_OPTIONS } from '../data/word-pack-options'
 import Magnet from '@/components/Magnet'
-import { UserPlus } from 'lucide-react'
+import { Crown, UserPlus } from 'lucide-react'
 import StarBorder from '@/components/StarBorder'
 import { wordPackHint, wordPackLabel } from '@/lib/word-pack-i18n'
 import { buildWebInviteUrl, displayInviteCodeFromPartyRoomId } from '../lib/party-room'
@@ -27,7 +28,9 @@ import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
 import { ReactionTray } from '@/components/ReactionTray'
 import { PublicTableSwitch } from '@/components/PublicTableSwitch'
+import { useStill } from '@/lib/comfort'
 import { useIsOff } from '@/lib/flags'
+import { SPRING } from '@/lib/motion'
 import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
 import { ConnectionBadge } from '../components/Connection'
@@ -107,6 +110,7 @@ export default function Lobby({
   const friendsOff = useIsOff('friends')
   const tablesOff = useIsOff('public_tables')
   const players = Object.values(gameState.players)
+  const still = useStill()
   const [joinInput, setJoinInput] = useState('')
   const [customCreateCode, setCustomCreateCode] = useState('')
   const [copied, setCopied] = useState<'link' | 'code' | null>(null)
@@ -252,8 +256,11 @@ export default function Lobby({
 
   const playerSeat = (p: Player, i = 0) => (
     <>
-      <span className="idle-sway shrink-0" style={{ animationDelay: `${i * -1.7}s` }}>
-        <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+      <span className={cn('idle-sway lively shrink-0', p.awayUntil && 'opacity-40')} style={{ '--late': `${i * -1.7}s` } as CSSProperties}>
+        {/* Getting ready is a hop out of the chair. */}
+        <span key={String(p.ready)} className={cn('block', p.ready && 'hop')}>
+          <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} glide />
+        </span>
       </span>
       <span className="min-w-0 max-w-full truncate font-medium text-foreground">{p.name}</span>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-1 @3xl:group-data-[ring]/table:ml-0 @3xl:group-data-[ring]/table:justify-center">
@@ -264,7 +271,13 @@ export default function Lobby({
           </Badge>
         ) : null}
         {p.id === gameState.hostId ? (
-          <Badge className="shrink-0 bg-primary/15 text-primary">{t('lobby.host')}</Badge>
+          <Badge className="shrink-0 gap-1 bg-primary/15 text-primary">
+            {/* The one crown at the table: it flies to the next host. */}
+            <motion.span layoutId="host-crown" transition={still ? { duration: 0 } : SPRING.pop} className="inline-flex">
+              <Crown className="size-3.5" aria-hidden />
+            </motion.span>
+            {t('lobby.host')}
+          </Badge>
         ) : null}
         {p.muted ? <Badge variant="outline">{t('table.muted')}</Badge> : null}
         {!p.isBot && p.id !== gameState.hostId ? (

@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type TransitionEvent,
 } from 'react'
+import { flushSync } from 'react-dom'
 
 import type { Phase } from '@/types/game'
 import { cn } from '@/lib/utils'
@@ -20,7 +21,9 @@ type PhaseScreenTransitionProps = {
 }
 
 /**
- * Every change of phase looks the same: the old screen lifts away and the next is dealt from below. Respects reduced motion.
+ * Every change of phase looks the same: the old screen lifts away, the next is dealt from below, and each player's
+ * face travels from its old place to its new one (`glide` on Avatar, ::view-transition in src/index.css).
+ * A browser that cannot do that fades instead. A new phase halfway through starts from where things are.
  */
 export function PhaseScreenTransition({ phase, children }: PhaseScreenTransitionProps) {
   const prefersReducedMotion = useStill()
@@ -43,6 +46,12 @@ export function PhaseScreenTransition({ phase, children }: PhaseScreenTransition
       })
       return
     }
+    if (typeof document.startViewTransition === 'function') {
+      const glide = document.startViewTransition(() => flushSync(() => setDisplayed(targetPhase.current)))
+      // Skipped when another phase or a hidden tab cuts in. The screen has changed either way.
+      glide.ready.catch(() => {})
+      return
+    }
     queueMicrotask(() => setStatus('hiding'))
   }, [phase, displayed, prefersReducedMotion])
 
@@ -51,6 +60,14 @@ export function PhaseScreenTransition({ phase, children }: PhaseScreenTransition
     const id = requestAnimationFrame(() => setStatus('shown'))
     return () => cancelAnimationFrame(id)
   }, [status, displayed])
+
+  // A new screen starts at its top, wherever the old one was scrolled to. Before the paint, so nothing jumps.
+  const lastTop = useRef(phase)
+  useLayoutEffect(() => {
+    if (lastTop.current === displayed) return
+    lastTop.current = displayed
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [displayed])
 
   // The pressed button left with the old screen: carry on from the new one, not from the top of the page.
   useEffect(() => {

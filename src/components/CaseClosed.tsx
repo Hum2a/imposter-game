@@ -13,6 +13,7 @@ import { awardNames, type Award, type Outcome } from '@/lib/round-awards'
 import { cn } from '@/lib/utils'
 import type { Player } from '@/types/game'
 import { usePlain } from '@/lib/comfort'
+import { SECONDS, SPRING, STAGGER } from '@/lib/motion'
 
 type CaseClosedProps = {
   /** 1 unmasks, 2 shows the words, 3 gives the verdict. */
@@ -59,7 +60,7 @@ export function CaseClosed({ step, still, onSkip, verdict, outcome, imposters, w
                       key={unmasked ? 'face' : 'back'}
                       initial={still || !unmasked ? false : { rotateY: -90 }}
                       animate={{ rotateY: 0 }}
-                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                      transition={SPRING.flip}
                       className={cn('poster w-40', !unmasked && 'poster-back')}
                     >
                       <span className={cn('flex w-full flex-col items-center gap-2', !unmasked && 'invisible')}>
@@ -84,7 +85,7 @@ export function CaseClosed({ step, still, onSkip, verdict, outcome, imposters, w
                 key={worded ? label : `${label}-hidden`}
                 initial={still ? false : { opacity: 0, x: imposter ? 40 : -40 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
+                transition={{ duration: SECONDS.card, ease: 'easeOut' }}
                 className={cn('rounded-lg border-l-4 bg-muted px-4 py-3', imposter ? 'border-stamp' : 'border-primary')}
               >
                 <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -110,7 +111,7 @@ export function CaseClosed({ step, still, onSkip, verdict, outcome, imposters, w
                   key={closed ? a.id : `${a.id}-hidden`}
                   initial={pop}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.35 + i * 0.15, duration: 0.2 }}
+                  transition={{ ...SPRING.pop, delay: SECONDS.beat + i * STAGGER }}
                   className="flex max-w-full flex-col rounded-lg bg-muted px-4 py-2"
                 >
                   <span className="font-semibold text-foreground">{t(`reveal.award_${a.id}`)}</span>

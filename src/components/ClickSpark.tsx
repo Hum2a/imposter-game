@@ -428,7 +428,8 @@ const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(
       };
 
       const onClick = (event: MouseEvent) => {
-        if ('pointerType' in event && event.pointerType === 'mouse') return;
+        // Under a finger nobody sees them. Keys still get a spark.
+        if ('pointerType' in event && event.pointerType !== '') return;
         if (event.detail === 0) {
           const target = event.target instanceof Element ? event.target : root;
           const rect = target.getBoundingClientRect();

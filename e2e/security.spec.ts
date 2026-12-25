@@ -11,9 +11,6 @@ test('nothing the pages do breaks the security policy, and it is really switched
     await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 })
     await page.waitForLoadState('networkidle')
   }
-  await page.goto('/about')
-  const toy = page.frameLocator('iframe')
-  await expect(toy.locator('button').first()).toBeVisible()
   expect(blocked).toEqual([])
 
   await page.evaluate(() => {

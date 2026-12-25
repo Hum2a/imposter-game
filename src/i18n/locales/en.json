@@ -162,7 +162,8 @@
     "skipHint": "Not sure? Go back for more clues.",
     "tallyCount_one": "{{count}} vote",
     "tallyCount_other": "{{count}} votes",
-    "tallyFrom": "From {{names}}"
+    "tallyFrom": "From {{names}}",
+    "tied": "It is a tie!"
   },
   "reveal": {
     "spectatorNote": "You watched this one. You’re in from the next round.",
@@ -1490,5 +1491,16 @@
     "a5": "A few minutes. Pick the Quick rules for a shorter one.",
     "q6": "Can kids play?",
     "a6": "The Family pack blocks rude words. Tables are private unless the host puts them on the public list."
+  },
+  "faces": {
+    "label": "At the table",
+    "done": "{{name}}: clue in",
+    "writing": "{{name}}: still writing"
+  },
+  "handoff": {
+    "invite": "You have been invited to a table.",
+    "sit": "Take a seat",
+    "seated": "You are in. Trust nobody.",
+    "again": "Again"
   }
 }
