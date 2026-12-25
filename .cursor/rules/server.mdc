@@ -1,0 +1,18 @@
+---
+description: The game server: rooms, messages, clocks, sleeping
+globs: "server/**,workers/**,wrangler*.toml"
+alwaysApply: false
+---
+
+# The game server
+
+- One table is one Durable Object, `ImposterRoom` in `server/src/room.ts`, built on PartyServer. `onMessage(connection, message)`: the connection comes first.
+- **It sleeps.** Whenever no clock runs, Cloudflare forgets everything in memory. What must survive goes in `snapshotBody()`. A wait of minutes goes in `server/src/wakeups.ts`: a plain timer keeps the table awake, and that costs money ([CAPACITY.md](../../docs/CAPACITY.md)).
+- **A new message** goes in `server/src/messages.ts`, with who may send it and its fields, and in `tests/authorization.test.ts`.
+- Typed text goes through `plainText()`, pictures through `knownPicture()`.
+- Somebody who loses their line keeps the seat for 45 seconds.
+- A Worker never shares a waiting promise between two requests.
+- **Old pages connect too.** A new field or message is optional. When an old page would show something wrong, raise the number in both `protocol.ts` files ([RELEASES.md](../../docs/RELEASES.md)).
+- A new Durable Object class goes live in a deploy of its own: there is no way back past it.
+- A new mode says in [GAME_MODES.md](../../docs/GAME_MODES.md) how it works with the others, and `tests/random-play.test.ts` plays it.
+- Anything that can go wrong for many people at once gets a switch: [FLAGS.md](../../docs/FLAGS.md).

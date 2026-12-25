@@ -1,0 +1,14 @@
+---
+description: Words players read, languages and word packs
+globs: "src/i18n/**,src/legal/**,server/src/packs/**,server/src/word-packs.ts,src/data/**"
+alwaysApply: false
+---
+
+# Words
+
+- The game talks like a host at a table, not like a manual: [VOICE.md](../../docs/VOICE.md). Short words, one thought per line, no long dashes.
+- Every line is in English, Spanish and Portuguese: `src/i18n/locales/`. No text in the code. Privacy and terms are English only.
+- An `aria-label` starts with the words on the button.
+- Never promise what the game does not do. Never make up players, reviews or numbers.
+- If something changes in what we keep about people, `src/legal/PrivacyPage.tsx` and [DATA.md](../../docs/DATA.md) change with it.
+- Pack ids are the same in `server/src/word-packs.ts` and `src/data/word-pack-options.ts`. A pair must be close enough to bluff with: [WORD_PACKS.md](../../docs/WORD_PACKS.md).

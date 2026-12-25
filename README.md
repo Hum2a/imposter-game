@@ -9,7 +9,7 @@ A party word game for the browser and for [Discord Activities](https://discord.c
 [![Node.js](https://img.shields.io/badge/node-20.19%20%7C%2022.13%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Play](https://imposter-game.site)** · **[Guides](./docs/README.md)** · **[Contributing](./CONTRIBUTING.md)** · **[Security](./SECURITY.md)**
+**[Play](https://imposter-game.site)** · **[Guides](./docs/README.md)** · **[Contributing](./CONTRIBUTING.md)** · **[For agents](./AGENTS.md)** · **[Security](./SECURITY.md)**
 
 </div>
 

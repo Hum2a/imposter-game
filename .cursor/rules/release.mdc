@@ -1,0 +1,21 @@
+---
+description: Versions, deploys and going back
+globs: "package.json,server/package.json,CHANGELOG.md,wrangler*.toml,scripts/{deploy,release}.mjs,.github/workflows/**"
+alwaysApply: false
+---
+
+# Versions and deploys
+
+- **Nobody deploys without Humza's word** for this deploy or this batch. A preview or staging counts too.
+- A push to `master` puts the website live, unless the subject starts with `[CF-Pages-Skip]`.
+- The version is only in `package.json`, and `server/package.json` has the same. `npm run release` changes both and writes the changelog. Nowhere else spells it out ([RELEASES.md](../../docs/RELEASES.md)).
+
+## In this order
+
+1. Staging first, once it exists ([STAGING.md](../../docs/STAGING.md)). Until then: the full tests, and a round on your own computer.
+2. Database, sign-in worker, game server, website ([DEPLOY.md](../../docs/DEPLOY.md)). The server goes before the website, because a new page may say things an old server does not know.
+3. The page and the server speak the same protocol number, or the old one is still let in.
+4. `npm run site:check`, and a real round with two people. In Discord too.
+5. Put in the ticket: what went live, when, the versions Wrangler printed, and what you saw.
+
+Something is wrong? Put back only the part that is broken, then revert it on `master`: [DEPLOY.md](../../docs/DEPLOY.md#going-back).

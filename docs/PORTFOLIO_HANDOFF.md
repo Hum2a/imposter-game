@@ -89,7 +89,7 @@ Use these verbatim or shorten for case studies / interviews.
 
 7. **Polished UX layer** — Themed palettes + system/light/dark; localized strings; accessible confirm flows (Radix **Alert Dialog** instead of `window.confirm`); **phase cross-fades** between lobby and play; collapsible **account panel** with CSS `grid-template-rows` height animation and `inert` when collapsed; SFX with reduced-motion awareness; haptics hooks where supported.
 
-8. **Deploy pipeline as code** — `npm run deploy` reads `.env.deploy`, pushes Worker secrets, deploys the game server with its settings, builds Vite with baked `VITE_*`, uploads Pages — documented in `docs/LAUNCH_PLAN.md` with phase ordering (e.g. Worker URL must exist before client bake).
+8. **Deploy pipeline as code** — `npm run deploy` reads `.env.deploy`, pushes Worker secrets, deploys the game server with its settings, builds Vite with baked `VITE_*`, uploads Pages — documented in `docs/archive/LAUNCH_PLAN.md` with phase ordering (e.g. Worker URL must exist before client bake).
 
 ---
 
@@ -104,9 +104,9 @@ Use these verbatim or shorten for case studies / interviews.
 | `server/src/room.ts` | Game room: state, message handlers, timers, validation |
 | `workers/` | Cloudflare Worker: Discord OAuth token route, optional JWT minting |
 | `supabase/migrations/` | Ordered SQL: profiles, rounds, lists, stats, usage |
-| `docs/LAUNCH_PLAN.md` | Production checklist, example deploy hostnames |
+| `docs/archive/LAUNCH_PLAN.md` | Production checklist, example deploy hostnames |
 | `docs/SECURITY.md` | Join abuse model and env toggles |
-| `docs/USER_FEEDBACK_BACKLOG.md` | Shipped features vs roadmap |
+| `docs/archive/USER_FEEDBACK_BACKLOG.md` | Shipped features vs roadmap |
 | `docs/FRIENDS_ROADMAP.md` | Future social graph scope |
 
 ---
@@ -124,7 +124,7 @@ Use these verbatim or shorten for case studies / interviews.
 | **Discord Application** | `https://discord.com/developers/applications/YOUR_APP_ID` | Developer Portal |
 | **Source** | Your public Git remote | e.g. GitHub/GitLab URL |
 
-**Recorded in-repo examples** (may drift after redeploys — confirm in `docs/LAUNCH_PLAN.md` “Recorded deploy outputs”):
+**Recorded in-repo examples** (may drift after redeploys — confirm in `docs/archive/LAUNCH_PLAN.md` “Recorded deploy outputs”):
 
 - Worker hostname cited: `imposter-discord-oauth.humzab1711.workers.dev` → token at `/api/token`
 - Pages: pattern `*.imposter-game-*.pages.dev` (exact name from dashboard)

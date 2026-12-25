@@ -1,21 +1,79 @@
-# Agent notes
+# For every agent
 
-Imposter is a party game. The UI should feel loud, playful, and a bit suspicious. It should not look like a SaaS dashboard.
+Imposter is a party game: everybody gets a secret word, one of them a different one. It runs as a website and as a Discord Activity. The screens are loud, playful and a bit suspicious, never an office dashboard. **People play this. Leave it better or leave it alone.**
 
-## UI libraries (required)
+This page is the start. Then read the rules for the area you touch:
 
-When you add or restyle a screen, use the interesting components that are already in the repo before inventing a plain card:
+| You touch | Read first |
+|---|---|
+| `src/**` | [frontend](.cursor/rules/frontend.mdc) |
+| A screen, a colour, anything that moves | [design](.cursor/rules/design.mdc) |
+| Words players read, word packs | [content](.cursor/rules/content.mdc) |
+| `server/**`, `workers/**` | [server](.cursor/rules/server.mdc) |
+| Sign-in, keys, the database, what players may see | [security](.cursor/rules/security.mdc) |
+| Anything that loads, repeats or stays open | [performance](.cursor/rules/performance.mdc) |
+| Any behaviour at all | [testing](.cursor/rules/testing.mdc) |
+| Versions, deploys, going back | [release](.cursor/rules/release.mdc) |
+| A guide or a decision | [docs](.cursor/rules/docs.mdc) |
 
-- **The playground** (playground.humza.website) — Humza’s archive of small HTML pieces, a place for ideas. We do not install the package or show its frames: a frame cannot follow the theme, the language, the comfort settings or a screen reader. Remake the idea as one of our own components, as `InviteHandoff` does, and name the piece it came from. See [docs/PLAYGROUND.md](docs/PLAYGROUND.md). React Bits, Magic UI, and Motion are the React components for the real screens.
-- **React Bits** (files in `src/components/`: `StarBorder`, `ClickSpark`, `SpotlightCard`, `Magnet`, `DecryptedText`, `FuzzyText`). [docs/EFFECTS.md](docs/EFFECTS.md) says what each one is for and which were tried and removed. Add more with `npx shadcn@latest add @react-bits/<Name>-TS-TW`, and list it in [docs/LICENCES.md](docs/LICENCES.md). Never move these into a library or package: their licence forbids it.
-- **Magic UI** (`src/components/ui/border-beam.tsx`) and **Motion** (`motion/react`).
-- **shadcn/ui** stays the right tool for inputs, labels, switches, dialogs, and alerts. Do not replace a working form control with a decorative canvas.
+Each rule is written in one place only. Longer explanations are in [docs/](docs/README.md).
 
-Go broad. A new screen should show several of these, not one token badge on an otherwise flat layout.
+## Where things are
 
-## Tone and playability
+| Folder | What |
+|---|---|
+| `src/` | The page: React, Tailwind, shadcn/ui. `App.tsx` is the game, `screens/` one file per part of a round, `screens/site/` the website |
+| `server/src/` | The game server. `room.ts` is one table, a Cloudflare Durable Object |
+| `workers/` | Discord sign-in |
+| `supabase/migrations/` | The database, optional: the game works without it |
+| `gallery/` | Every component on one page |
+| `tests/`, `e2e/` | Unit tests, and whole games in real browsers |
 
-- Copy is a host at a table, not a help center.
-- Keep the Discord Activity iframe responsive. No full-screen canvas behind the table: `GameAtmosphere` is plain CSS on purpose.
-- Respect `prefers-reduced-motion`. The React Bits components do this themselves; do not bypass it.
-- Decorative canvases are `aria-hidden` or have an accessible name. Real actions stay real buttons and links with visible focus.
+## Commands
+
+```bash
+npm install && npm install --prefix server
+npm run dev:party      # the game server, in its own terminal
+npm run dev            # the page
+npm run gallery        # every component
+npm run lint && npm run test:unit && npm run build
+npm run test:e2e       # needs the game server
+```
+
+## What must stay true
+
+1. **The server decides.** The page asks; it never works out a role, a vote or a winner by itself.
+2. **Nobody learns a secret early.** A new field players receive before the result goes through `tests/role-leaks.test.ts`.
+3. **It works without an account, without the database and without Discord.**
+4. **It is free to run.** Nothing paid without Humza's yes.
+5. **Old pages meet new servers.** Add fields, never rename them.
+
+## A ticket, from start to end
+
+Tickets are on [projects.humza.website](https://projects.humza.website), written `PRJ-123`.
+
+1. **Claim it:** set it to in progress under your own name and write a comment. If somebody has it, ask them.
+2. **Branch** from the newest `master`: `<your name>/prj-123-short-words`. One ticket or one group that belongs together.
+3. **Build it, with its tests**, and update the guide that describes it.
+4. **Open a pull request** with the ticket in its title. Fill in the template. Put its link in the ticket.
+5. **Show that it works:** what you ran and what came out. CI draws the pictures.
+6. **Merge** when `build` is green, squashed, then delete the branch ([docs/CI.md](docs/CI.md)). Start the subject with `[CF-Pages-Skip]` while deploys are on hold: a push to `master` puts the website live.
+7. **Close it** with what shipped, the link, and what you did not check.
+
+Humza has to decide something? Ask Humza directly. Do not leave the question in the ticket.
+
+## Before you say "done"
+
+- Lint, unit tests and build pass. You saw them pass.
+- You used the change yourself, in a browser, on a small screen too.
+- You read your own diff once more. Nothing in it is there by accident.
+- What you did not check, you said. A guess is called a guess.
+
+## Never
+
+- Print, log or commit a key, a token or a password.
+- Deploy without Humza's word for this batch.
+- Force-push or rewrite `master`.
+- Weaken a test, a limit or a rule to get green.
+- Write `Humza said yes` without a real answer.
+- Stop or change what another agent is running.

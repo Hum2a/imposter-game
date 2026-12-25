@@ -1,0 +1,32 @@
+---
+description: Which change needs which test
+globs: "tests/**,e2e/**,src/**,server/**,supabase/**"
+alwaysApply: false
+---
+
+# Testing
+
+A change in behaviour comes with a test that fails without it. For a fault: write the test first and see it fail.
+
+| You changed | Unit | Browser | Also |
+|---|---|---|---|
+| A rule of the game | The mode's test, with `tests/helpers/room-harness.ts` | Only if a screen changed | `random-play` plays it, `role-leaks` knows its fields |
+| A message | `authorization` | | `fuzz`, `message-size` |
+| A screen | | `surfaces`, `accessibility` | Pictures |
+| A component | `gallery` | | Pictures |
+| Words | `locales`, `voice` | | Look at Spanish: it runs longer |
+| The database | `database-access`, `my-data` | | Run the migration twice |
+| The connection | `heartbeat`, `sleep` | `outage`, `memory` | |
+| Loading or drawing | | `speed` | `npm run speed` |
+| Something many people do at once | | | `node scripts/load-test.mjs` |
+| Outside addresses, headers | | `security` | `npm run site:check` after a deploy |
+
+`role-leaks` and `database-access` are never skipped, never loosened.
+
+## How
+
+- Unit tests run in Node and import with `.ts`. End every round you start, or the run hangs.
+- A room test uses `makeRoom()`, `joinAll()` and `startWithWords()`. `sleepAndWake()` proves the table survives its sleep.
+- A browser test looks inside `#game`. Wait for text or a state, never for time. `e2e/mock-room.ts` gives each test a table of its own, and `e2e/still-page.ts` shows any part of a round without a server.
+- Pictures come from CI's computer, never from yours.
+- A test that fails now and then is a fault. Fix it, or tag it `@flaky PRJ-123` with an open ticket ([CI.md](../../docs/CI.md)).

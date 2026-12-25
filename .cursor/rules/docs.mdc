@@ -1,0 +1,15 @@
+---
+description: Guides, the decision log and the changelog
+globs: "docs/**,*.md,.cursor/rules/**"
+alwaysApply: false
+---
+
+# Guides and decisions
+
+- **The guide changes in the same pull request as the thing it describes.** A guide that lies is worse than none.
+- One subject, one page, listed in [docs/README.md](../../docs/README.md). Link to a rule, do not copy it.
+- Write for somebody who was not there. Short sentences, plain words. Say what was measured, when and where, and what nobody checked.
+- `AGENTS.md` stays under 120 lines and each file here under 80. `tests/docs.test.ts` counts, and checks that every file, link and command named here exists.
+- **A choice that would surprise somebody later**, or is hard to undo, goes in [docs/decisions](../../docs/decisions/README.md).
+- The changelog is written from commit subjects by `npm run release`, so write subjects a player could understand.
+- **Sweep:** with every `minor` release, read the guides of the parts that changed and delete what is finished. Old plans go to `docs/archive/`.
