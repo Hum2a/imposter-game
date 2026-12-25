@@ -29,13 +29,13 @@ A round with 6 players: 18 messages in, 120 out (284 KB), about 20 saves. With 1
 | Rows written | 100,000 | about 20 a round, more if one save counts as several rows | up to 5,000 rounds |
 | Requests | 100,000 | about 7 a round (20 messages count as one) | about 14,000 rounds |
 
-The allowance is shared by everything on the Cloudflare account and starts again at 00:00 UTC. When it runs out, tables stop working until then. An open table counts even while nobody does anything, so a forgotten tab uses as much as a game.
+The allowance is shared by everything on the Cloudflare account and starts again at 00:00 UTC. Other apps on it hardly touch the first two rows, but they do use up to 35,000 of the 100,000 requests a day that all workers share ([USAGE.md](./USAGE.md)). When it runs out, tables stop working until then. An open table counts even while nobody does anything, so a forgotten tab uses as much as a game.
 
 On the paid plan ($5 a month) about 890 table-hours a month are included, and each further one costs about half a cent. Prices: [Cloudflare's page](https://developers.cloudflare.com/durable-objects/platform/pricing/), read on 25 December 2026.
 
 ## What to do about it
 
-1. Watch it: Cloudflare → Workers & Pages → Durable Objects → Duration.
+1. Watch it: the Usage workflow warns at 50, 80 and 95 percent ([USAGE.md](./USAGE.md)).
 2. Next improvement: let quiet tables sleep. The room already saves itself and can come back from a restart, so it could use Cloudflare's hibernation, which stops the clock while nobody plays.
 3. Going over 29 table-hours a day regularly means either that improvement or the paid plan, which is the owner's decision.
 

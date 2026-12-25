@@ -38,6 +38,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [DEPLOY.md](./DEPLOY.md) | Putting it live, checking it, and common problems. |
 | [INFRA.md](./INFRA.md) | Every service, setting and secret, by name. |
 | [FLAGS.md](./FLAGS.md) | Switching a part of the game off without a deploy. |
+| [USAGE.md](./USAGE.md) | How much of the free plans is used, and what to do near a limit. |
 | [BACKUPS.md](./BACKUPS.md) | Nightly database backups, and putting one back. |
 | [UPTIME.md](./UPTIME.md) | The probe, the goals, and what to do when the game is down. |
 | [LOGS.md](./LOGS.md) | Following one table through the server's log. |

@@ -1,0 +1,32 @@
+# Every hour: how much of the free plans is used. Opens an issue at 50, 80 and 95 percent, and closes it when it is over.
+# The numbers are in each run's summary. How to switch it on, and what to do near a limit: docs/USAGE.md
+name: Usage
+
+on:
+  schedule:
+    - cron: '53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: usage
+
+jobs:
+  usage:
+    if: github.event_name == 'workflow_dispatch' || vars.USAGE == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/usage.mjs --issues
+        env:
+          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DOCS: ${{ github.server_url }}/${{ github.repository }}/blob/master/docs
