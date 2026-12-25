@@ -129,7 +129,7 @@ test('four browsers play lobby to reveal, rematch and end the game', async ({ br
   await guess.fill('nope')
   await caught.getByRole('button', { name: 'Lock in guess' }).click()
   await everyone(seats, async (page) => {
-    await expect(page.getByText('Reveal — crew wins')).toBeVisible()
+    await expect(page.getByText('The verdict: crew wins')).toBeVisible()
     await expect(page.getByText(`${imposterName} guessed “nope”`).first()).toBeVisible()
     await expect(page.getByText(crewWord, { exact: true }).first()).toBeVisible()
     await expect(page.getByText(imposterWord, { exact: true }).first()).toBeVisible()
@@ -186,7 +186,7 @@ test('points, a stake and a match winner on the podium', async ({ browser }) => 
       await seat.page.getByRole('button', { name: /^Confirm vote/ }).click()
     }
     await everyone(seats, async (page) => {
-      await expect(page.getByText('Reveal — crew wins')).toBeVisible()
+      await expect(page.getByText('The verdict: crew wins')).toBeVisible()
     })
     return staked
   }
@@ -256,7 +256,7 @@ test('a discussion, last words that turn the vote, then the wheel', async ({ bro
   await voter.page.getByRole('radio', { name: imposter.name }).click()
   await expect(voter.page.getByRole('radio', { name: imposter.name })).toBeChecked()
   await everyone(seats, async (page) => {
-    await expect(page.getByText('Reveal — crew wins')).toBeVisible()
+    await expect(page.getByText('The verdict: crew wins')).toBeVisible()
     await expect(page.getByText(`${accused.name} said “ask about their clue”`)).toBeVisible()
   })
 

@@ -24,6 +24,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 
 | Guide | What it covers |
 |---|---|
+| [VOICE.md](./VOICE.md) | How the game talks, with examples. |
 | [LOOKS.md](./LOOKS.md) | Picture tests, and accepting a new look. `npm run gallery` shows every component. |
 | [SPEED.md](./SPEED.md) | Size and speed limits every pull request must meet. |
 | [CACHING.md](./CACHING.md) | What browsers keep, for how long, and how a deploy reaches everybody. |

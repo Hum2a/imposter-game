@@ -236,25 +236,11 @@ export default function App() {
   if (error) {
     return (
       <AppErrorState
-        message={error}
+        message={t('app.setupFault')}
         hint={
           <>
-            <p className="mb-3">
-              <Trans
-                i18nKey="app.discordErrorHintP1"
-                components={{
-                  code0: <InlineCode />,
-                  code1: <InlineCode />,
-                  code2: <InlineCode />,
-                }}
-              />
-            </p>
-            <p>
-              <Trans
-                i18nKey="app.discordErrorHintP2"
-                components={{ code0: <InlineCode /> }}
-              />
-            </p>
+            <p>{t('app.setupFaultBody', { code: 'DISCORD_START' })}</p>
+            {import.meta.env.DEV ? <p className="mt-3">{error} Check VITE_DISCORD_CLIENT_ID and /api/token, see docs/DISCORD_SETUP.md.</p> : null}
           </>
         }
       />
@@ -268,21 +254,9 @@ export default function App() {
   if (!partyHost) {
     return (
       <AppConfigWarning
-        title={t('app.gameServerNotConfigured')}
-        body={t('app.gameServerNotConfiguredBody')}
-        codeHint={
-          <Trans
-            i18nKey={
-              import.meta.env.PROD ? 'app.partyHostHintProduction' : 'app.partyHostHint'
-            }
-            components={{
-              code0: <InlineCode />,
-              code1: <InlineCode />,
-              code2: <InlineCode />,
-              code3: <InlineCode />,
-            }}
-          />
-        }
+        title={t('app.setupFault')}
+        body={t('app.setupFaultBody', { code: 'NO_PARTY_HOST' })}
+        codeHint={import.meta.env.DEV ? 'Run npm run dev:party and set VITE_PARTYKIT_HOST=localhost:1999 in .env.' : undefined}
       />
     )
   }
@@ -387,27 +361,10 @@ export default function App() {
         />
       )
     }
-    if (partyErrorCode === 'JOIN_NEED_TOKEN') {
+    // Our own settings disagree. The player can only wait; docs/RUNBOOK_ERRORS.md says what each code means.
+    if (partyErrorCode === 'JOIN_NEED_TOKEN' || partyErrorCode?.startsWith('JOIN_PARTY_JWT')) {
       return (
-        <AppConfigWarning
-          title={t('app.discordTokenRequired')}
-          body={t('app.discordTokenRequiredBody')}
-        />
-      )
-    }
-    if (partyErrorCode === 'JOIN_PARTY_JWT_REQUIRED') {
-      return (
-        <AppConfigWarning title={t('app.partyJwtRequired')} body={t('app.partyJwtRequiredBody')} />
-      )
-    }
-    if (partyErrorCode === 'JOIN_PARTY_JWT_INVALID') {
-      return (
-        <AppConfigWarning title={t('app.partyJwtInvalid')} body={t('app.partyJwtInvalidBody')} />
-      )
-    }
-    if (partyErrorCode === 'JOIN_PARTY_JWT_MISCONFIG') {
-      return (
-        <AppConfigWarning title={t('app.partyJwtMisconfig')} body={t('app.partyJwtMisconfigBody')} />
+        <AppConfigWarning title={t('app.setupFault')} body={t('app.setupFaultBody', { code: partyErrorCode })} />
       )
     }
     if (seatTaken) {
