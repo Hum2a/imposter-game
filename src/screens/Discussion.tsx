@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Mic } from 'lucide-react'
 
+import { ReactionBubble } from '@/components/ReactionBubble'
+import { ReactionTray } from '@/components/ReactionTray'
 import { TimerRing } from '@/components/TimerRing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -56,7 +58,7 @@ export default function Discussion({ gameState, me, send }: DiscussionProps) {
               <li
                 key={p.id}
                 aria-current={i === turn ? 'step' : undefined}
-                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${
+                className={`relative flex items-center gap-3 rounded-lg border px-3 py-2 ${
                   i === turn ? 'border-primary bg-primary/10' : 'border-border/80'
                 }`}
               >
@@ -68,9 +70,13 @@ export default function Discussion({ gameState, me, send }: DiscussionProps) {
                     t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
                 </span>
                 {i === turn ? <Mic className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                <ReactionBubble playerId={p.id} />
               </li>
             ))}
           </ol>
+          <div className="pt-4">
+            <ReactionTray players={gameState.players} canReact={canTalk} send={send} />
+          </div>
         </CardContent>
       </Card>
 

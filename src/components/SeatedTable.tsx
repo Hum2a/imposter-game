@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 
+import { ReactionBubble } from '@/components/ReactionBubble'
 import { cn } from '@/lib/utils'
 import { RING_WIDTH, pointerPath, ringHeight, seatPosition, seatsInRing, type SeatSize } from '@/lib/table-seats'
 
@@ -96,6 +97,7 @@ export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 
                 )}
               >
                 {seat.content}
+                {seat.empty ? null : <ReactionBubble playerId={seat.id} />}
               </li>
             )
           })}

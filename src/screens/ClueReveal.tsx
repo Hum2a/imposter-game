@@ -6,6 +6,7 @@ import { FastForward, Flame, Minus, ThumbsDown } from 'lucide-react'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { ConnectionBadge } from '../components/Connection'
+import { ReactionTray } from '@/components/ReactionTray'
 import { SeatedTable } from '@/components/SeatedTable'
 import { useStaggeredCount } from '@/hooks/useStaggeredCount'
 import { cn } from '@/lib/utils'
@@ -209,6 +210,7 @@ export default function ClueReveal({
               }
             })}
           />
+          <ReactionTray players={gameState.players} canReact={!isSpectator} send={send} />
         </CardContent>
       </Card>
 

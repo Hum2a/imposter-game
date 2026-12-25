@@ -1332,5 +1332,21 @@
     "players_one": "{{count}} at the table",
     "players_other": "{{count}} at the table",
     "round": "Round {{round}} · {{players}}"
+  },
+  "reactions": {
+    "title": "Quick reactions",
+    "laugh": "Laughing",
+    "shock": "Shocked",
+    "think": "Hmm",
+    "eyes": "Watching you",
+    "clap": "Applause",
+    "liar": "Liar",
+    "nice": "Nice clue",
+    "sure": "Suuure",
+    "bold": "Bold",
+    "oops": "Oops",
+    "mute": "Hide reactions",
+    "unmute": "Show reactions",
+    "said": "{{name}}: {{reaction}}"
   }
 }

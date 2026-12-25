@@ -27,6 +27,7 @@ import { FriendsPanel } from '@/components/FriendsPanel'
 import { pairIssue, parseAllPastedPairs, parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
+import { ReactionTray } from '@/components/ReactionTray'
 import { PublicTableSwitch } from '@/components/PublicTableSwitch'
 import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
@@ -572,6 +573,7 @@ export default function Lobby({
                 <p role="status" className="text-center text-sm text-destructive empty:hidden">
                   {discordInviteFailed ? t('invite.discordFailed') : ''}
                 </p>
+                {seated.length > 1 ? <ReactionTray players={gameState.players} canReact send={send} /> : null}
                 <TableTalk />
                 {watching.length ? (
                   <ul aria-label={t('seats.watching')} className="flex flex-wrap gap-3">

@@ -11,6 +11,8 @@ export type Phase =
   | 'final_guess'
   | 'reveal'
 
+import type { Reaction } from '@/lib/reactions'
+
 /** Must match `WHEEL_IDS`, `PAIR_RATINGS`, `PHRASES_ABOUT` and `PHRASES` in server/src/game-rules.ts. */
 export const WHEEL_IDS = [
   'twists',
@@ -320,6 +322,7 @@ export type ClientMessage =
   /** Host only: 30 more seconds, once per phase. */
   | { type: 'EXTEND_CLOCK' }
   /** Host only: may invite links show the host's name and the player count? */
+  | { type: 'REACT'; reaction: Reaction }
   | { type: 'SET_INVITE_PREVIEW'; on: boolean }
   /** Host, lobby: put the table on the public list. Taking it off works in any phase. */
   | { type: 'SET_PUBLIC_TABLE'; on: boolean; language?: 'en' | 'es' }

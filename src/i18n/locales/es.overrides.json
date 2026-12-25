@@ -1120,5 +1120,21 @@
     "players_one": "{{count}} en la mesa",
     "players_other": "{{count}} en la mesa",
     "round": "Ronda {{round}} · {{players}}"
+  },
+  "reactions": {
+    "title": "Reacciones rápidas",
+    "laugh": "Risas",
+    "shock": "Susto",
+    "think": "Mmm",
+    "eyes": "Te vigilo",
+    "clap": "Aplausos",
+    "liar": "Mentira",
+    "nice": "Buena pista",
+    "sure": "Yaaa, claro",
+    "bold": "Qué valor",
+    "oops": "Ups",
+    "mute": "Ocultar reacciones",
+    "unmute": "Mostrar reacciones",
+    "said": "{{name}}: {{reaction}}"
   }
 }
