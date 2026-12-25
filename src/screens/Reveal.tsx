@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { InstallCard } from '@/components/InstallCard'
 import { ReplayShare } from '@/components/ReplayShare'
 import { ReplayViewer } from '@/components/ReplayViewer'
 import { ResultShare } from '@/components/ResultShare'
@@ -301,6 +302,7 @@ export default function Reveal({
         winners={gameState.matchWinners}
       />
       <SeerTable gameState={gameState} myId={me.id} />
+      {abandoned ? null : <InstallCard />}
 
       {roles.length > 0 ? (
         <Card>

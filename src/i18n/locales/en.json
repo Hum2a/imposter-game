@@ -1416,5 +1416,25 @@
     "motionHelp_reduced": "Cards still turn. No confetti, sparks or glows.",
     "motionHelp_minimal": "Nothing moves.",
     "calmed": "We’ve calmed things down to keep the game quick on this device. Pick Full if you’d rather have the sparks."
+  },
+  "offline": {
+    "title": "You’re offline",
+    "body": "The table needs internet. We’ll sit you down the moment it’s back.",
+    "practise": "Practise on your own meanwhile",
+    "banner": "You’re offline. We’ll bring you back to the table when your internet returns."
+  },
+  "install": {
+    "title": "Keep the table close",
+    "why": "Put Imposter on your home screen. It opens like an app, with no store and hardly any space.",
+    "byHand": "Put Imposter on your home screen: tap Share, then “Add to Home Screen”.",
+    "add": "Add it",
+    "no": "No thanks",
+    "gotIt": "Got it"
+  },
+  "update": {
+    "title": "Fresh cards are here",
+    "body": "There’s a newer version of the game. Switching takes a second, and your seat is kept.",
+    "now": "Switch now",
+    "later": "Later"
   }
 }

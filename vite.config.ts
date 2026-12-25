@@ -5,6 +5,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { discordTokenDevPlugin } from './vite-plugin-discord-token'
+import { offlinePlugin } from './vite-plugin-offline'
 
 /** Trim, strip wrapping quotes, strip scheme/slashes — same intent as `normalizedPartyKitHost()`. */
 function normalizePartyKitHostInput(raw: string | undefined): string {
@@ -74,9 +75,10 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  const release = releaseId()
   return {
     define: {
-      __RELEASE__: JSON.stringify(releaseId()),
+      __RELEASE__: JSON.stringify(release),
       'import.meta.env.VITE_PARTYKIT_HOST': JSON.stringify(embeddedPartyKitHost),
     },
     resolve: {
@@ -103,6 +105,7 @@ export default defineConfig(({ mode }) => {
       discordTokenDevPlugin(env),
       react(),
       babel({ presets: [reactCompilerPreset()] }),
+      offlinePlugin(release),
     ],
   }
 })

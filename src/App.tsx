@@ -24,6 +24,7 @@ import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
 import { SWAPPED_NAME } from '../server/src/word-profanity'
+import { setMidRound, useOnline } from './lib/offline'
 import { reportError } from './lib/report-error'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
 import { ConnectionNotices } from './components/Connection'
@@ -143,6 +144,13 @@ export default function App() {
   useEffect(() => {
     if (joinLobbyError) trackEvent('JoinLobbyError', { reason: 'invalid_code' })
   }, [joinLobbyError])
+
+  const online = useOnline()
+  const inRound = Boolean(gameState && gameState.phase !== 'lobby')
+  useEffect(() => {
+    setMidRound(inRound)
+    return () => setMidRound(false)
+  }, [inRound])
 
   const [linkedSeat] = useState(takeSeatCodeFromUrl)
   const seatToClaim = useRef(linkedSeat)
@@ -294,6 +302,21 @@ export default function App() {
   }
 
   if (!gameState) {
+    if (!online) {
+      return (
+        <AppLoadingState
+          label={t('offline.title')}
+          description={
+            <>
+              {t('offline.body')}{' '}
+              <a href="/tutorial" className="font-semibold text-foreground underline underline-offset-4">
+                {t('offline.practise')}
+              </a>
+            </>
+          }
+        />
+      )
+    }
     if (connection === 'closed') {
       return (
         <AppLoadingState
@@ -390,13 +413,13 @@ export default function App() {
           />
         </div>
       ) : null}
-      {connection === 'closed' ? (
+      {connection === 'closed' || !online ? (
         <div
           className="border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-100"
           role="status"
           aria-live="polite"
         >
-          {t('app.reconnectBanner')}
+          {t(online ? 'app.reconnectBanner' : 'offline.banner')}
         </div>
       ) : null}
         <PhaseSounds phase={phase} seats={Object.keys(gameState.players).length} />

@@ -5,6 +5,8 @@ import './index.css'
 import { Root } from './Root.tsx'
 import { initAnalytics, trackEvent } from './lib/analytics'
 import { initComfort } from './lib/comfort'
+import { initInstall } from './lib/install'
+import { startOffline } from './lib/offline'
 import { reportError } from './lib/report-error'
 import { initTheme } from './lib/theme'
 
@@ -33,6 +35,8 @@ if (typeof window !== 'undefined') {
 
 initTheme()
 initComfort()
+initInstall()
+startOffline()
 
 void languageReady.then(() =>
   createRoot(document.getElementById('root')!).render(

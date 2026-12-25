@@ -15,7 +15,7 @@ test('daily puzzle: three picks, a spoiler-free result, a streak, and no second 
     await expect(page.getByText(`Table ${table} of 3`)).toBeVisible()
     await expect(seats).toHaveCount(5)
     await seats.first().click()
-    await expect(page.getByRole('status')).toContainText('Everyone else had')
+    await expect(page.getByRole('status').filter({ hasText: 'Everyone else had' })).toBeVisible()
     if (table === 1) {
       // Refreshing does not give the pick back.
       await page.reload()

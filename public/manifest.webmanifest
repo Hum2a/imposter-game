@@ -1,7 +1,13 @@
 {
+  "id": "/",
   "name": "Imposter",
   "short_name": "Imposter",
   "description": "Imposter — who do you trust? A Discord Activity word game.",
+  "lang": "en",
+  "categories": [
+    "games",
+    "social"
+  ],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -24,6 +30,53 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/vote-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Voting on who the imposter is"
+    },
+    {
+      "src": "/screenshots/clues-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Everyone’s clues, side by side"
+    },
+    {
+      "src": "/screenshots/vote-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Voting on a computer"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Daily Imposter",
+      "url": "/daily",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Practice round",
+      "url": "/tutorial",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

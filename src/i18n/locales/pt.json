@@ -1416,5 +1416,25 @@
     "motionHelp_reduced": "As cartas ainda viram. Sem confetes, faíscas ou brilhos.",
     "motionHelp_minimal": "Nada se mexe.",
     "calmed": "Acalmamos as coisas para o jogo rodar bem neste aparelho. Escolha Total se preferir as faíscas."
+  },
+  "offline": {
+    "title": "Você está sem internet",
+    "body": "A mesa precisa de internet. Vamos te sentar assim que ela voltar.",
+    "practise": "Pratique por conta própria enquanto isso",
+    "banner": "Você está sem internet. Vamos te trazer de volta à mesa quando a conexão voltar."
+  },
+  "install": {
+    "title": "Deixe a mesa por perto",
+    "why": "Coloque o Imposter na tela inicial. Ele abre como um app, sem loja e quase sem ocupar espaço.",
+    "byHand": "Coloque o Imposter na tela inicial: toque em Compartilhar e depois em “Adicionar à Tela de Início”.",
+    "add": "Adicionar",
+    "no": "Não, obrigado",
+    "gotIt": "Entendi"
+  },
+  "update": {
+    "title": "Chegaram cartas novas",
+    "body": "Há uma versão mais nova do jogo. Trocar leva um segundo, e seu lugar continua guardado.",
+    "now": "Trocar agora",
+    "later": "Depois"
   }
 }
