@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { PAGES, REDIRECTS, SITE, withHead } from '../vite-plugin-pages.ts'
+import { filesFor, PAGES, REDIRECTS, SITE, withHead } from '../vite-plugin-pages.ts'
 
 const html = readFileSync('index.html', 'utf8')
 
@@ -35,4 +35,21 @@ test('the data for search engines is valid, and says what the page says', () => 
   const lines = JSON.parse(readFileSync('src/i18n/locales/en.json', 'utf8')).faq
   assert.deepEqual(faq.mainEntity.map((q: { name: string }) => q.name), [1, 2, 3, 4, 5, 6].map((n) => lines[`q${n}`]))
   assert.match(readFileSync('src/screens/site/LandingPage.tsx', 'utf8'), /FAQ = \[1, 2, 3, 4, 5, 6\]/)
+})
+
+test('the front page and the game name the file they need next, and nothing twice', () => {
+  const chunk = (fileName: string, more = {}) => ({ type: 'chunk', fileName, ...more })
+  const bundle = Object.fromEntries(
+    [
+      chunk('index.js', { isEntry: true, imports: ['react.js'] }),
+      chunk('react.js'),
+      chunk('landing.js', { facadeModuleId: 'C:\\game\\src\\screens\\site\\LandingPage.tsx', imports: ['react.js', 'star.js'] }),
+      chunk('app.js', { facadeModuleId: '/game/src/App.tsx', imports: ['index.js', 'star.js'] }),
+      chunk('star.js', { imports: ['landing.js'] }),
+    ].map((c) => [c.fileName, c]),
+  )
+  assert.deepEqual(filesFor('/', bundle), ['landing.js', 'star.js'])
+  assert.deepEqual(filesFor('/play', bundle), ['app.js', 'star.js', 'landing.js'])
+  assert.deepEqual(filesFor('/about', bundle), [])
+  assert.throws(() => filesFor('/', {}), /No file/)
 })

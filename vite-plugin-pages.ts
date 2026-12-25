@@ -72,14 +72,39 @@ export function withHead(html: string, at: string, page: Page): string {
 export const REDIRECTS = Object.entries({ '/play/*': '/play', '/replay/*': '/replay', '/player/*': '/player' })
 
 /** One file per address, plus the list for search engines. Cloudflare Pages serves about.html at /about. */
+/** The file each of these pages needs next. Named in the HTML, so it does not wait for the first script to ask for it. */
+const NEEDS: Record<string, string> = { '/': '/screens/site/LandingPage.tsx', '/play': '/src/App.tsx' }
+
+type Chunk = { type: string; fileName: string; isEntry?: boolean; facadeModuleId?: string | null; imports?: string[] }
+
+/** That file and everything it imports, without what the first script brings anyway. */
+export function filesFor(at: string, bundle: Record<string, Chunk>): string[] {
+  const need = NEEDS[at]
+  if (!need) return []
+  const chunks = Object.values(bundle)
+  const start = chunks.find((c) => c.facadeModuleId?.replace(/\\/g, '/').endsWith(need))
+  if (!start) throw new Error(`No file for ${need}`)
+  const all = (from: Chunk | undefined, seen = new Set<string>()) => {
+    if (!from || seen.has(from.fileName)) return seen
+    seen.add(from.fileName)
+    for (const next of from.imports ?? []) all(bundle[next], seen)
+    return seen
+  }
+  const already = all(chunks.find((c) => c.isEntry))
+  return [...all(start)].filter((file) => !already.has(file))
+}
+
 export function pagesPlugin(): Plugin {
   return {
     name: 'pages',
     apply: 'build',
-    writeBundle({ dir }) {
+    writeBundle({ dir }, bundle) {
       const file = (name: string) => path.join(dir!, name)
       const html = readFileSync(file('index.html'), 'utf8')
-      for (const [at, page] of Object.entries(PAGES)) writeFileSync(file(at === '/' ? 'index.html' : `${at.slice(1)}.html`), withHead(html, at, page))
+      for (const [at, page] of Object.entries(PAGES)) {
+        const early = filesFor(at, bundle as Record<string, Chunk>).map((f) => `<link rel="modulepreload" crossorigin href="/${f}">\n`)
+        writeFileSync(file(at === '/' ? 'index.html' : `${at.slice(1)}.html`), withHead(html, at, page).replace('</head>', () => `${early.join('')}</head>`))
+      }
       writeFileSync(file('_redirects'), REDIRECTS.map(([from, to]) => `${from} ${to} 200\n`).join(''))
       const urls = Object.entries(PAGES).filter(([, page]) => !page.hidden).map(([at]) => `  <url><loc>${SITE}${at}</loc></url>\n`)
       writeFileSync(file('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('')}</urlset>\n`)

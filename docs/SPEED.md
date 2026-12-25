@@ -31,6 +31,7 @@ It also asks Lighthouse for accessibility and search marks on the front page, Ho
 - Every page is its own download (`src/Root.tsx`). The front page does not carry the game.
 - The mascot on the front page is drawn in the page itself, so there is no picture to wait for.
 - Fonts come from `@fontsource/<font>/400.css`, or `wght.css` for one with every weight, which says which letters each file is for. The `latin-*.css` files do not, and make everybody download every alphabet.
+- The front page and the game name their next files in the HTML (`filesFor` in `vite-plugin-pages.ts`), so splitting the code does not cost a round trip.
 - Other languages, Supabase and the Discord kit load when needed.
 - The rounds (`src/screens/round.ts`), the result, and the Comfort and Sound menus are downloads of their own. The next screen is fetched while the browser is idle, so it is there before it is needed, and never while somebody is typing or for people who asked to save data.
 - Lint refuses imports that would ship a library whole or twice (`eslint.config.js`). What each effect costs is in [EFFECTS.md](./EFFECTS.md).

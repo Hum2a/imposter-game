@@ -31,7 +31,7 @@ export function AppLoadingState({
   return (
     <div className="grid min-h-svh grid-rows-[1fr_auto_1fr] justify-items-center bg-background px-6 text-center text-muted-foreground">
       <div className="empty-table row-start-2" aria-hidden />
-      <div className="flex flex-col gap-3 py-6">
+      <div className="row-start-3 flex flex-col gap-3 py-6">
         <p className="text-sm font-medium text-foreground">{label}</p>
         {description ? (
           <p className="max-w-sm text-pretty text-sm text-muted-foreground">{description}</p>
