@@ -28,8 +28,9 @@ export function resolveSiteRoute(
   if (path === '/privacy') return 'privacy'
   if (path !== '/') return 'not-found'
 
-  if (opts.discordActivity || opts.mock) return 'play'
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  // `?landing` lets the picture tests see the front page in a mock build.
+  if (opts.discordActivity || (opts.mock && !params.has('landing'))) return 'play'
   if (params.get('room')?.trim()) return 'play'
   return 'landing'
 }
