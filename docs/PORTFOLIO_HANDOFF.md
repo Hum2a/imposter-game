@@ -126,7 +126,7 @@ Use these verbatim or shorten for case studies / interviews.
 
 **Recorded in-repo examples** (may drift after redeploys — confirm in `docs/archive/LAUNCH_PLAN.md` “Recorded deploy outputs”):
 
-- Worker hostname cited: `imposter-discord-oauth.humzab1711.workers.dev` → token at `/api/token`
+- Worker hostname cited: `imposter-discord-oauth.humzab.workers.dev` → token at `/api/token`
 - Pages: pattern `*.imposter-game-*.pages.dev` (exact name from dashboard)
 
 ---

@@ -16,11 +16,11 @@ pages_build_output_dir = "dist"
 
 [vars]
 VITE_DISCORD_CLIENT_ID = "1490390061026377738"
-# Party worker hostname only. Replace YOUR_SUBDOMAIN after `npm run deploy` prints
-# `imposter-party.<subdomain>.workers.dev`. Hosted `*.partykit.dev` shut down on 23 Oct 2026.
-VITE_PARTYKIT_HOST = "imposter-party.YOUR_SUBDOMAIN.workers.dev"
+# Party worker hostname only, as `npm run deploy` prints it.
+# Hosted `*.partykit.dev` shut down on 23 Oct 2026.
+VITE_PARTYKIT_HOST = "imposter-party.humzab.workers.dev"
 # Uncomment if the site origin is not the same as your token Worker (browser / PWA):
-VITE_DISCORD_TOKEN_URL = "https://imposter-discord-oauth.humzab1711.workers.dev/api/token"
+VITE_DISCORD_TOKEN_URL = "https://imposter-discord-oauth.humzab.workers.dev/api/token"
 # Optional Supabase (website cloud profile) — same names as `.env.example`:
 VITE_SUPABASE_URL = "https://rsffvfjikbnwuvdfhpry.supabase.co"
 VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY = "sb_publishable_TPvuFehWN6IZVSHbCFRPsQ_gspWcUgS"
