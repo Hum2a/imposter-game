@@ -1,0 +1,19 @@
+# Every Monday: is the address paid for, safe, and its certificate renewed? A failed run emails the owner. docs/DOMAIN.md
+name: Domain
+
+on:
+  schedule:
+    - cron: '20 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run site:check -- --domain
