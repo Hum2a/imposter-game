@@ -4,6 +4,8 @@
  * result to the page, so its pictures follow the game without needing a server.
  */
 import { join, makeRoom, send, startWithWords, submitAllClues, type FakeConnection } from '../tests/helpers/room-harness.ts'
+// The table log prints as it goes, and only the tables may reach the test.
+console.log = () => {}
 
 export {}
 const NOW = Number(process.argv[2])
