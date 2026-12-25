@@ -81,3 +81,48 @@ test('every table has row level security on', async () => {
   )
   assert.deepEqual(rows, [])
 })
+
+test('the friends tables cannot be read or written directly', async () => {
+  for (const role of ['anon', 'authenticated'] as const) {
+    for (const table of ['friend_requests', 'friendships', 'blocks', 'lobby_invites', 'presence']) {
+      await assert.rejects(as(role, ADA, `select * from ${table}`), /permission denied/, table)
+      await assert.rejects(as(role, ADA, `delete from ${table}`), /permission denied/, table)
+    }
+  }
+})
+
+test('friends see a name, a face, online and an open table, and strangers see nothing', async () => {
+  const CAT = '00000000-0000-4000-8000-00000000000c'
+  const DOT = '00000000-0000-4000-8000-00000000000d'
+  const EVE = '00000000-0000-4000-8000-00000000000e'
+  await db.exec(`insert into web_profiles (id, display_name) values ('${CAT}', 'Cat'), ('${DOT}', 'Dot'), ('${EVE}', 'Eve')`)
+  const call = (uid: string, sql: string) => as('authenticated', uid, sql)
+
+  await call(CAT, `select send_friend_request('${DOT}')`)
+  await assert.rejects(call(CAT, `select send_lobby_invite('${DOT}', 'ABC234')`), /FRIENDS_NOT_FRIENDS/)
+  // Asking somebody who already asked you is a yes.
+  assert.deepEqual(await call(DOT, `select send_friend_request('${CAT}') as r`), [{ r: 'accepted' }])
+
+  await call(DOT, `select heartbeat_presence('s:20314', 'ABC234', true)`)
+  assert.deepEqual(await call(CAT, 'select * from list_friends()'), [
+    { user_id: DOT, display_name: 'Dot', avatar: 's:20314', online: true, current_lobby_code: 'ABC234' },
+  ])
+  await call(DOT, `select heartbeat_presence('s:20314', 'ABC234', false)`)
+  assert.equal((await call(CAT, 'select * from list_friends()'))[0]!.current_lobby_code, null)
+
+  await call(DOT, `select send_lobby_invite('${CAT}', 'ABC234')`)
+  assert.equal((await call(CAT, 'select * from list_lobby_invites()')).length, 1)
+  for (const list of ['list_friends', 'list_friend_requests', 'list_lobby_invites', 'list_blocks']) {
+    assert.deepEqual(await call(EVE, `select * from ${list}()`), [], list)
+  }
+
+  // A declined request looks like one nobody has answered, except it leaves the list.
+  await call(EVE, `select send_friend_request('${CAT}')`)
+  await call(CAT, `select respond_friend_request('${EVE}', false)`)
+  assert.deepEqual(await call(EVE, 'select * from list_friend_requests()'), [])
+
+  await call(CAT, `select block_user('${DOT}')`)
+  assert.deepEqual(await call(CAT, 'select * from list_lobby_invites()'), [], 'a block clears invites')
+  assert.deepEqual(await call(DOT, `select * from find_friend_candidate('Cat')`), [])
+  assert.deepEqual(await call(DOT, 'select * from list_blocks()'), [], 'the blocked person is not told')
+})
