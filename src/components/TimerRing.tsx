@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { secondsLeft, useNow } from '@/hooks/useSecondsLeft'
-import { buzz } from '@/lib/haptics'
 import { ringLeft, timerCue, URGENT_SECONDS } from '@/lib/timer-cue'
 import { cn } from '@/lib/utils'
-import { useSfx } from '@/sfx/use-sfx'
+import { cue } from '@/sfx/engine'
 
 const R = 20
 const ROUND = 2 * Math.PI * R
@@ -23,22 +22,17 @@ type TimerRingProps = {
 /** The one countdown. Calm until ten seconds, then the colour, pulse, sound and buzz arrive together. */
 export function TimerRing({ label, endsAt, pausedAt, total, mine = false }: TimerRingProps) {
   const { t } = useTranslation()
-  const { play, sfxEnabled } = useSfx()
   const left = secondsLeft(endsAt, useNow(pausedAt))
   const [clock, setClock] = useState({ endsAt, length: left })
   if (clock.endsAt !== endsAt) setClock({ endsAt, length: left })
 
   const paused = pausedAt != null
   const urgent = endsAt != null && left <= URGENT_SECONDS
-  const cue = mine && !paused && endsAt != null ? timerCue(left) : null
+  const nudge = mine && !paused && endsAt != null ? timerCue(left) : null
 
   useEffect(() => {
-    if (!cue) return
-    play('tick')
-    if (sfxEnabled) buzz(cue === 'warn' ? 40 : 12)
-    // Once per second, not again when sound is switched on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cue, left])
+    if (nudge) cue(nudge)
+  }, [nudge, left])
 
   return (
     <div className="inline-flex items-center gap-2 text-foreground">

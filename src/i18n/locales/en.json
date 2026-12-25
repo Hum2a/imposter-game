@@ -63,14 +63,14 @@
     "spaceStation": "Space station"
   },
   "sfx": {
-    "soundOn": "Sound effects on",
-    "soundOff": "Sound effects off",
     "soundLabel": "Sound",
-    "on": "on",
-    "off": "off",
-    "titleReducedMotion": "Sounds are muted while “reduce motion” is on in your system settings",
-    "titleTurnOff": "Turn sound effects off",
-    "titleTurnOn": "Turn sound effects on (off by default)"
+    "settings": "Sound and buzz settings",
+    "music": "Music",
+    "effects": "Effects",
+    "buzz": "Buzz",
+    "buzz_off": "Off",
+    "buzz_subtle": "Subtle",
+    "buzz_strong": "Strong"
   },
   "game": {
     "discussion": "Discussion",

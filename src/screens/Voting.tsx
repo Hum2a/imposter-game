@@ -23,8 +23,7 @@ import { Separator } from '@/components/ui/separator'
 import type { ClientMessage, Player } from '../types/game'
 import { VOTE_SKIP_VALUE } from '../types/game'
 import type { AuthUserProps } from './types'
-import { useSfx } from '../sfx/use-sfx'
-import { lightVoteHaptic } from '../lib/haptics'
+import { cue } from '../sfx/engine'
 import { trackEvent } from '../lib/analytics'
 
 type VotingProps = AuthUserProps & {
@@ -49,7 +48,6 @@ function VoteStamp({ className }: { className: string }) {
 
 export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const { t } = useTranslation()
-  const { play } = useSfx()
   const myVote: Selection | null = !me.hasVoted
     ? null
     : me.votedFor === VOTE_SKIP_VALUE
@@ -94,8 +92,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const confirm = () => {
     if (!selected || upToDate || isSpectator) return
     trackEvent('VoteSubmit')
-    play('vote')
-    lightVoteHaptic()
+    cue('vote')
     if (selected === 'skip') {
       send({ type: 'CAST_VOTE', skip: true })
     } else {

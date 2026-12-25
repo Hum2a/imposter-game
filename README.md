@@ -95,7 +95,6 @@ Full reference lives in **[`.env.example`](./.env.example)**. These are the ones
 | `npm run deploy` | OAuth worker, party worker, then Pages (uses `.env.deploy`) |
 | `npm run deploy:worker` / `deploy:party` / `deploy:pages` | Granular deploy steps |
 | `npm run assets:brand` | Regenerate PNGs from SVGs (`sharp`) |
-| `npm run gen:sfx` | Regenerate UI sound WAVs |
 
 ---
 
@@ -124,7 +123,7 @@ imposter-game/
 ├── scripts/             # deploy.mjs, release helpers, assets
 ├── supabase/migrations/ # Optional SQL for web profiles / stats / lists
 ├── docs/                # Runbooks and checklists
-└── public/              # Static assets, sounds, legal pages
+└── public/              # Static assets, legal pages
 ```
 
 ---

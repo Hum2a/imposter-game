@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { GameScreen } from '../components/layout/GameScreen'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { cue } from '@/sfx/engine'
 import { TimerRing } from '@/components/TimerRing'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -108,6 +109,7 @@ export default function Game({
   const submitClue = () => {
     if (locked || draft.trim().length < 1) return
     onDismissPartyError?.()
+    cue('clue')
     send({ type: 'SUBMIT_CLUE', text: draft })
     setEditing(false)
   }
