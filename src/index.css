@@ -568,6 +568,24 @@ html.dark #social .button-icon {
   background: repeating-linear-gradient(45deg, oklch(0.42 0.1 158) 0 6px, oklch(0.36 0.1 158) 6px 12px);
 }
 
+.confetti {
+  position: absolute;
+  top: -1rem;
+  width: 0.5rem;
+  height: 0.8rem;
+  border-radius: 1px;
+  animation: confetti-fall 2s cubic-bezier(0.3, 0.2, 0.7, 1) both;
+}
+@keyframes confetti-fall {
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--drift), 46rem) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
 /* A wanted poster on the ballot. Paper in every theme, so its colours are fixed. */
 .poster {
   --stamp: oklch(0.5 0.2 27);
@@ -587,6 +605,10 @@ html.dark #social .button-icon {
   transition:
     transform 150ms,
     box-shadow 150ms;
+}
+.poster-back {
+  border-color: oklch(0.3 0.07 158);
+  background: repeating-linear-gradient(45deg, oklch(0.42 0.1 158) 0 14px, oklch(0.38 0.1 158) 14px 28px);
 }
 .poster:disabled {
   opacity: 0.55;
