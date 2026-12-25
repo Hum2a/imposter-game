@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { isWeak, thisDevice } from './device.ts'
+import { isOff, subscribeToFlags } from './flags.ts'
 
 /** `full`: everything. `reduced`: no sparks, confetti or glow, but cards still turn. `minimal`: nothing moves. */
 export const MOTIONS = ['full', 'reduced', 'minimal'] as const
@@ -58,7 +59,10 @@ const tell = () => {
 }
 
 export const comfort = (): Comfort => (current ??= read())
-export const motionLevel = (): Motion => motionFor(comfort().motion, calmQuery()?.matches ?? false, weak)
+export const motionLevel = (): Motion => {
+  const level = motionFor(comfort().motion, calmQuery()?.matches ?? false, weak)
+  return level === 'full' && isOff('effects') ? 'reduced' : level
+}
 /** Nothing should move. */
 export const isStill = () => motionLevel() === 'minimal'
 /** Leave out decoration: sparks, confetti, glows, magnets. */
@@ -97,6 +101,7 @@ export function initComfort(): void {
   weak = isWeak(thisDevice())
   apply()
   calmQuery()?.addEventListener('change', tell)
+  subscribeToFlags(tell)
 }
 
 const subscribe = (listener: () => void) => {

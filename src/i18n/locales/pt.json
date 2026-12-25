@@ -1438,5 +1438,23 @@
     "later": "Depois",
     "oldTitle": "Esta página é de um baralho antigo",
     "oldBody": "A mesa já usa uma versão mais nova. Recarregue a página para se sentar. Se isto continuar aparecendo, espere um minuto."
+  },
+  "status": {
+    "title": "Está funcionando?",
+    "asking": "Batendo na porta…",
+    "up": "A mesa está aberta. Venha jogar.",
+    "down": "Ninguém responde. Tente de novo em alguns minutos.",
+    "page": "Esta página (versão · protocolo)",
+    "server": "Servidor do jogo (versão · protocolo)",
+    "off": "Desligado por enquanto",
+    "nothing": "Nada",
+    "flags": {
+      "effects": "Efeitos brilhantes",
+      "public_tables": "Mesas públicas",
+      "friends": "Amigos",
+      "analytics": "Totais de visitas",
+      "replays": "Replays compartilhados",
+      "special_modes": "Papéis especiais e reviravoltas"
+    }
   }
 }

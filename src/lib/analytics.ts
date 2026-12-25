@@ -3,6 +3,8 @@
  * Events use generic names; props are coerced to strings (no PII).
  */
 
+import { isOff } from './flags.ts'
+
 /** The page, without the room code: `/play/CODE`, `?room=` and the hash never leave the browser. */
 export function analyticsUrl(href: string): string {
   const url = new URL(href)
@@ -32,7 +34,7 @@ function toPlausibleProps(props: AnalyticsProps): Record<string, string | number
 
 /** Fire a custom event when Plausible is loaded, or log in dev when disabled. */
 export function trackEvent(name: string, props?: AnalyticsProps): void {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || isOff('analytics')) return
   if (window.plausible) {
     window.plausible(name, {
       u: analyticsUrl(window.location.href),
@@ -55,7 +57,7 @@ export function initAnalytics(): void {
   initStarted = true
 
   const domain = import.meta.env.VITE_PLAUSIBLE_DOMAIN?.trim()
-  if (!domain) {
+  if (!domain || isOff('analytics')) {
     trackEvent('AppOpen')
     return
   }

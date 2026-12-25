@@ -28,6 +28,7 @@ const ENV = { SUPABASE_URL: 'https://db.test', SUPABASE_PUBLISHABLE_KEY: 'public
 test('the server sends totals with nothing about anybody, and none without a database or with bots', async (t) => {
   const sent: { url: string; body: Record<string, string> }[] = []
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    if (url.endsWith('/flags_off')) return Response.json([])
     sent.push({ url, body: JSON.parse(init.body as string) })
     throw new Error('offline')
   })

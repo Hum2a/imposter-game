@@ -48,6 +48,10 @@ const DailyPage = lazy(() =>
   import('./screens/site/DailyPage').then((m) => ({ default: m.DailyPage }))
 )
 
+const StatusPage = lazy(() =>
+  import('./screens/site/StatusPage').then((m) => ({ default: m.StatusPage }))
+)
+
 const TutorialPage = lazy(() =>
   import('./screens/site/TutorialPage').then((m) => ({ default: m.TutorialPage }))
 )
@@ -96,6 +100,9 @@ export function Root() {
       break
     case 'daily':
       page = <DailyPage />
+      break
+    case 'status':
+      page = <StatusPage />
       break
     case 'terms':
       page = <TermsPage />

@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { isOff, refreshFlags, type FlagsEnv } from './flags'
 import {
   emptyTableList,
   isBlocked,
@@ -77,7 +78,7 @@ export class TableDirectory extends DurableObject {
   }
 }
 
-export type TablesEnv = {
+export type TablesEnv = FlagsEnv & {
   Tables?: DurableObjectNamespace<TableDirectory>
   /** "false" closes the public list at once, without touching any table. */
   PUBLIC_TABLES?: string
@@ -85,7 +86,7 @@ export type TablesEnv = {
 
 /** The list, or null when public tables are switched off here. */
 export const tableDirectory = (env: TablesEnv) =>
-  env.Tables && env.PUBLIC_TABLES !== 'false' ? env.Tables.get(env.Tables.idFromName('all')) : null
+  env.Tables && env.PUBLIC_TABLES !== 'false' && !isOff(env, 'public_tables') ? env.Tables.get(env.Tables.idFromName('all')) : null
 
 const HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -100,6 +101,7 @@ export async function handleTables(request: Request, env: TablesEnv): Promise<Re
   const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: HEADERS })
   if (pathname !== '/tables' && pathname !== '/tables/report') return null
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEADERS })
+  await refreshFlags(env)
   const tables = tableDirectory(env)
   if (!tables) return reply({ on: false, tables: [] })
   if (pathname === '/tables') {

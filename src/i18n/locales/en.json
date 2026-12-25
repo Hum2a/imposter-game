@@ -1438,5 +1438,23 @@
     "later": "Later",
     "oldTitle": "This page is from an old deck",
     "oldBody": "The table has moved on to a newer version. Load the page again to sit down. If you still see this, give it a minute."
+  },
+  "status": {
+    "title": "Is it working?",
+    "asking": "Knocking on the door…",
+    "up": "The table is open. Come and play.",
+    "down": "Nobody is answering. Try again in a few minutes.",
+    "page": "This page (version · protocol)",
+    "server": "Game server (version · protocol)",
+    "off": "Switched off for now",
+    "nothing": "Nothing",
+    "flags": {
+      "effects": "Sparkly effects",
+      "public_tables": "Public tables",
+      "friends": "Friends",
+      "analytics": "Visitor totals",
+      "replays": "Shared replays",
+      "special_modes": "Special roles and twists"
+    }
   }
 }

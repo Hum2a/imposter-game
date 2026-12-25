@@ -29,6 +29,7 @@ import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
 import { ReactionTray } from '@/components/ReactionTray'
 import { PublicTableSwitch } from '@/components/PublicTableSwitch'
+import { useIsOff } from '@/lib/flags'
 import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
 import { ConnectionBadge } from '../components/Connection'
@@ -101,6 +102,8 @@ export default function Lobby({
   myAvatar = '',
 }: LobbyProps) {
   const { t } = useTranslation()
+  const friendsOff = useIsOff('friends')
+  const tablesOff = useIsOff('public_tables')
   const players = Object.values(gameState.players)
   const [joinInput, setJoinInput] = useState('')
   const [customCreateCode, setCustomCreateCode] = useState('')
@@ -393,13 +396,13 @@ export default function Lobby({
                       {t('join.previewSetting')}
                     </label>
                   ) : null}
-                  <PublicTableSwitch
+                  {tablesOff ? null : <PublicTableSwitch
                     publicTable={gameState.publicTable ?? null}
                     isHost={isHost}
                     code={webShareCode}
                     send={send}
                     blocked={partyErrorCode === 'PUBLIC_BLOCKED'}
-                  />
+                  />}
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground font-mono break-all">
@@ -1122,7 +1125,7 @@ export default function Lobby({
           </CardContent>
         </Card>
 
-        {friendsEnabled ? (
+        {friendsEnabled && !friendsOff ? (
           <FriendsPanel
             identityMode={identityMode}
             myUserId={myUserId}

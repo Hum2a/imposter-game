@@ -1,5 +1,5 @@
 # Asks the database whether anything looks wrong, and fails if so: GitHub then emails you.
-# What to do about it: docs/RUNBOOK_ERRORS.md and docs/FUNNEL.md
+# What to do about it: docs/RUNBOOK_ERRORS.md, docs/FUNNEL.md and docs/FLAGS.md
 name: Alerts
 
 on:
@@ -36,5 +36,6 @@ jobs:
           hour=$((10#$(date -u +%H)))
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || { [ $hour -ge 17 ] && [ $hour -lt 21 ]; }; then
             ask funnel_alerts FUNNEL.md
+            ask flag_alerts FLAGS.md
           fi
           exit $failed
