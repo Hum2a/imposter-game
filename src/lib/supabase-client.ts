@@ -30,6 +30,8 @@ export function getSupabase(): SupabaseClient | null {
   const url = normalizedSupabaseUrl()
   const key = getSupabasePublishableKey()!
   client = createClient(url, key, {
+    // Without this, a database that hangs keeps a screen waiting for ever.
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(15_000) }) },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

@@ -2,9 +2,9 @@
   "app": {
     "connecting": "Conectando…",
     "connectingGameServer": "Conectando al servidor…",
-    "reconnectingGameServer": "Reconectando al servidor…",
-    "reconnectingGameServerDesc": "Se cortó la conexión. Reintentando — puedes dejar esta pestaña abierta.",
-    "reconnectBanner": "Reconectando al servidor del juego…",
+    "reconnectingGameServer": "La mesa no contesta",
+    "reconnectingGameServerDesc": "Probablemente sea cosa nuestra, no tuya. Seguimos llamando, así que puedes dejar esto abierto.",
+    "reconnectBanner": "Hemos perdido la mesa un momento. Te llevamos de vuelta.",
     "unknownPhase": "Fase desconocida",
     "joiningRound": "Entrando a esta ronda…",
     "joiningRoundDesc": "Si la partida ya empezó, verás como espectador hasta el próximo lobby o ronda.",

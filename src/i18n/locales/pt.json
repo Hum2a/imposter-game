@@ -2,9 +2,9 @@
   "app": {
     "connecting": "Conectando…",
     "connectingGameServer": "Conectando ao servidor do jogo…",
-    "reconnectingGameServer": "Reconectando ao servidor do jogo…",
-    "reconnectingGameServerDesc": "A conexão caiu. Estamos tentando de novo, pode deixar esta aba aberta.",
-    "reconnectBanner": "Reconectando ao servidor do jogo…",
+    "reconnectingGameServer": "A mesa não responde",
+    "reconnectingGameServerDesc": "Provavelmente o problema é nosso, não seu. Continuamos batendo à porta, então pode deixar isto aberto.",
+    "reconnectBanner": "Perdemos a mesa por um momento. Estamos levando você de volta.",
     "unknownPhase": "Fase desconhecida",
     "joiningRound": "Entrando nesta rodada…",
     "joiningRoundDesc": "Se o jogo já começou, você assiste até o próximo lobby ou a próxima rodada.",

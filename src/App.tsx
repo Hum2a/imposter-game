@@ -357,7 +357,16 @@ export default function App() {
       return (
         <AppLoadingState
           label={t('app.reconnectingGameServer')}
-          description={t('app.reconnectingGameServerDesc')}
+          description={
+            <>
+              {t('app.reconnectingGameServerDesc')}{' '}
+              {isDiscordActivity ? null : (
+                <a href="/tutorial" className="font-semibold text-foreground underline underline-offset-4">
+                  {t('offline.practise')}
+                </a>
+              )}
+            </>
+          }
         />
       )
     }
@@ -451,7 +460,7 @@ export default function App() {
       ) : null}
       {connection === 'closed' || !online ? (
         <div
-          className="border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-100"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-500 bg-amber-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-sm font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100"
           role="status"
           aria-live="polite"
         >

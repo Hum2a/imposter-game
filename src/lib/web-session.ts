@@ -17,6 +17,7 @@ import {
 } from './web-avatar'
 import { makeGuestName } from './guest-names'
 import { getSupabase } from './supabase-client'
+import { withPatience } from './patience'
 
 const LOCAL_USER_ID = 'imposter-web-user-id'
 const LOCAL_DISPLAY_NAME = 'imposter-web-display-name'
@@ -308,13 +309,17 @@ async function buildGuestSession(roomId: string): Promise<WebSessionInit> {
  */
 export async function initWebSession(): Promise<WebSessionInit> {
   const roomId = resolveWebPartyRoomId()
+  if (!getSupabase()) return buildGuestSession(roomId)
+  // The game does not need the database, so a silent one costs the profile for this visit, not the table.
+  return withPatience(savedProfileSession(roomId), PROFILE_MS, () => buildGuestSession(roomId))
+}
 
+const PROFILE_MS = 8000
+
+async function savedProfileSession(roomId: string): Promise<WebSessionInit> {
   const displayName = readWebDisplayName()
   const supabase = getSupabase()
-
-  if (!supabase) {
-    return buildGuestSession(roomId)
-  }
+  if (!supabase) return buildGuestSession(roomId)
 
   const {
     data: { session: existingSession },
@@ -369,7 +374,7 @@ export async function initWebSession(): Promise<WebSessionInit> {
     resolveWebAvatarOverrideForSupabaseUser(session.user)
   )
   const linkedDiscord = discordIdentitySub(session.user)
-  await upsertWebProfileRow(session.user.id, displayName, {
+  void upsertWebProfileRow(session.user.id, displayName, {
     linkedDiscordUserId: linkedDiscord,
   })
   return { auth, partyRoomId: roomId, webIdentityMode: mode }
