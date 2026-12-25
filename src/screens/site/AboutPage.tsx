@@ -12,7 +12,7 @@ export function AboutPage() {
 
   return (
     <GameAtmosphere>
-      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-10">
+      <main className="relative z-raised mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-10">
         <p className="text-sm">
           <a className="text-primary underline-offset-4 hover:underline" href="/">{t('site.brand')}</a>
         </p>

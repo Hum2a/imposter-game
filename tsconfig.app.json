@@ -28,6 +28,6 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"],
-  "exclude": ["src/lib/server.ts"]
+  "include": ["src", "gallery"],
+  "exclude": ["src/lib/server.ts", "gallery/vite.config.ts"]
 }

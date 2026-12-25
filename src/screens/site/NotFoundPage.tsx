@@ -12,7 +12,7 @@ export function NotFoundPage() {
 
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center gap-4 overflow-hidden px-6 text-center">
-      <div className="relative z-10 flex flex-col items-center gap-4">
+      <div className="relative z-raised flex flex-col items-center gap-4">
         <FuzzyText fontSize={72} color="currentColor" className="text-stamp">404</FuzzyText>
         <h1 className="text-3xl font-semibold">{t('site.notFoundTitle')}</h1>
         <p className="max-w-md text-sm text-muted-foreground">{t('site.notFoundBody')}</p>

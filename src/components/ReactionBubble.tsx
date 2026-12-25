@@ -11,7 +11,7 @@ export function ReactionBubble({ playerId }: { playerId: string }) {
   const now = useReactions().find((s) => s.playerId === playerId)
   const emoji = now && now.reaction in EMOJI ? EMOJI[now.reaction as keyof typeof EMOJI] : null
   return (
-    <span aria-hidden className="pointer-events-none absolute -top-4 left-2 z-20">
+    <span aria-hidden className="pointer-events-none absolute -top-4 left-2 z-lifted">
       <AnimatePresence>
         {now ? (
           <motion.span

@@ -28,7 +28,13 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: preview ? undefined : {
+  webServer: preview ? undefined : [...(process.env.LOOKS ? [{
+    command: 'npm run gallery -- --host 127.0.0.1',
+    url: 'http://127.0.0.1:4174/gallery/',
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: { LOOKS: '1', VITE_DISCORD_CLIENT_ID: '0' },
+  }] : []), {
     // Always build here so the env below (VITE_DISCORD_MOCK=1) is baked
     // into the bundle. CI's earlier build step has no mock flag, and
     // previewing that bundle puts the host in a random web-guest room
@@ -48,5 +54,5 @@ export default defineConfig({
         'https://example.com/api/token'
       ),
     },
-  },
+  }],
 })

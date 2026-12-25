@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { RecordCard } from '@/components/RecordCard'
+import { RecordCard, RecordSkeleton } from '@/components/RecordCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -46,9 +46,10 @@ export function MyRecord({ online, canShare, avatar }: MyRecordProps) {
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {rounds === null ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t('record.loading')}
-          </p>
+          <>
+            <p role="status" className="sr-only">{t('record.loading')}</p>
+            <RecordSkeleton />
+          </>
         ) : (
           <RecordCard rounds={rounds} />
         )}

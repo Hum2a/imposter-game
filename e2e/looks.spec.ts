@@ -1,65 +1,67 @@
-import { execFileSync } from 'node:child_process'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { holdStill, openStill, SCREENS, stillTables, SURFACES } from './still-page'
 
 /**
- * One picture of every main screen, light and dark, on a phone, a computer and in Discord's panel.
+ * One picture of every main screen, light and dark, on a phone, a computer, a television and in Discord's panel,
+ * and one of every component in the gallery.
  * Fonts differ between systems, so the saved pictures are Linux ones, compared in CI. See docs/LOOKS.md.
  */
 test.skip(!process.env.LOOKS, 'has its own CI job')
 
-const NOW = Date.parse('2026-01-05T12:00:00Z')
-const SIZES = {
-  phone: { width: 390, height: 844 },
-  computer: { width: 1280, height: 800 },
-  discord: { width: 820, height: 480 },
-}
-const SCREENS = ['landing', 'lobby', 'clue', 'clues', 'vote', 'result'] as const
-
 let tables: Record<string, unknown> = {}
 test.beforeAll(() => {
-  tables = JSON.parse(
-    execFileSync(process.execPath, ['--experimental-strip-types', 'e2e/looks-tables.ts', String(NOW)], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-  ) as typeof tables
+  tables = stillTables()
 })
 
-/** Same time, same dice, nothing moving, and a table that never changes. */
-async function holdStill(page: Page, theme: string, screen: string) {
-  await page.clock.setFixedTime(NOW)
-  await page.addInitScript((ui) => {
-    localStorage.setItem('i18nextLng', 'en')
-    localStorage.setItem('imposter-ui-theme', ui)
-    localStorage.setItem('imposter_comfort', JSON.stringify({ motion: 'minimal' }))
-    // No badge pop-up over the result.
-    localStorage.setItem('imposter_badges_seen', JSON.stringify(['first_round']))
-    let seed = 7
-    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  }, theme)
-  await page.routeWebSocket(/\/parties\/main\//, (ws) => {
-    ws.onMessage(() => {})
-    ws.send(JSON.stringify(tables[screen]))
-  })
-}
+const still = { animations: 'disabled', maxDiffPixels: 150 } as const
 
-for (const [size, viewport] of Object.entries(SIZES)) {
+for (const [size, viewport] of Object.entries(SURFACES)) {
   for (const theme of ['light', 'dark']) {
     test(`${size}, ${theme}`, async ({ page }) => {
       await page.setViewportSize(viewport)
       for (const screen of SCREENS) {
-        await holdStill(page, theme, screen)
-        await page.goto(screen === 'landing' ? '/?landing' : '/play')
-        await expect(page.locator(screen === 'landing' ? '#site-main' : '#game')).toBeVisible()
-        await page.evaluate(() => document.fonts.ready)
+        await holdStill(page, theme)
+        await openStill(page, screen, tables)
         await expect.soft(page).toHaveScreenshot(`${screen}-${size}-${theme}.png`, {
+          ...still,
           fullPage: true,
-          animations: 'disabled',
           // The lobby's little toys come from another package and pick their own words.
           mask: [page.locator('iframe')],
-          maxDiffPixels: 150,
         })
       }
     })
   }
 }
+
+test('high contrast', async ({ page }) => {
+  await page.setViewportSize(SURFACES.computer)
+  for (const theme of ['contrast-light', 'contrast-dark']) {
+    await holdStill(page, theme)
+    await openStill(page, 'clues', tables)
+    await expect.soft(page).toHaveScreenshot(`clues-${theme}.png`, { ...still, fullPage: true })
+  }
+})
+
+test('every component', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 })
+  await holdStill(page, 'light')
+  await page.goto('http://127.0.0.1:4174/gallery/')
+  const pieces = page.locator('[data-piece]')
+  await pieces.first().waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const names = await pieces.evaluateAll((all) => all.map((x) => x.getAttribute('data-piece')!))
+  expect(names.length).toBeGreaterThan(40)
+  for (const name of names) {
+    // This one never stands still.
+    if (name === 'FuzzyText') continue
+    await expect.soft(page.locator(`[data-piece="${name}"]`)).toHaveScreenshot(`piece-${name}.png`, still)
+  }
+  const button = page.locator('[data-piece="Button"] button').first()
+  await button.hover()
+  await expect.soft(button).toHaveScreenshot('state-hover.png', still)
+  await page.mouse.move(0, 0)
+  await page.keyboard.press('Tab')
+  await button.focus()
+  const box = (await button.boundingBox())!
+  await expect.soft(page).toHaveScreenshot('state-focus.png', { ...still, clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 16 } })
+})

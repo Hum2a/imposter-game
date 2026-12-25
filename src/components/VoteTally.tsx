@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { VenetianMask } from 'lucide-react'
 
 import { Avatar } from '@/components/Avatar'
+import { ImposterIcon } from '@/components/icons'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { VOTE_SKIP_VALUE, type GameState } from '@/types/game'
@@ -39,7 +39,7 @@ export function VoteTally({ votes, players }: Pick<GameState, 'votes' | 'players
                   <span className="truncate">{skip ? t('voting.skipVote') : (player?.name ?? target)}</span>
                   {player?.isImposter && !skip ? (
                     <Badge variant="outline" className="shrink-0 gap-1">
-                      <VenetianMask aria-hidden />
+                      <ImposterIcon />
                       {t('reveal.imposterStamp')}
                     </Badge>
                   ) : null}

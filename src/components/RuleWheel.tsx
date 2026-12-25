@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Coins, Dices, Mic, Tags, Target, Timer, type LucideIcon } from 'lucide-react'
 
+import { ImposterIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { WHEEL_IDS, type WheelId } from '../types/game'
@@ -8,14 +10,14 @@ import { isStill } from '@/lib/comfort'
 
 const SLICE = 360 / WHEEL_IDS.length
 const COLOURS = ['#0f6b45', '#b91c1c', '#9a6b00', '#1e3a5f', '#7c2d12', '#3f6212', '#831843']
-const ICONS: Record<WheelId, string> = {
-  twists: '🌀',
-  quick: '⏱️',
-  oneShot: '🎯',
-  category: '🗂️',
-  lastWords: '🎤',
-  stakes: '🪙',
-  double: '👥',
+const ICONS: Record<WheelId, LucideIcon | typeof ImposterIcon> = {
+  twists: Dices,
+  quick: Timer,
+  oneShot: Target,
+  category: Tags,
+  lastWords: Mic,
+  stakes: Coins,
+  double: ImposterIcon,
 }
 const SPIN_MS = 2600
 
@@ -53,7 +55,7 @@ export function RuleWheel({ result, onRespin }: RuleWheelProps) {
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:gap-8">
         <div className="relative size-44 shrink-0" aria-hidden>
-          <span className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 text-xl leading-none text-foreground">
+          <span className="absolute -top-2 left-1/2 z-raised -translate-x-1/2 text-xl leading-none text-foreground">
             ▼
           </span>
           <div
@@ -66,15 +68,18 @@ export function RuleWheel({ result, onRespin }: RuleWheelProps) {
               transition: still ? 'none' : `transform ${SPIN_MS}ms cubic-bezier(0.15, 0.8, 0.2, 1)`,
             }}
           >
-            {WHEEL_IDS.map((id, i) => (
+            {WHEEL_IDS.map((id, i) => {
+              const Icon = ICONS[id]
+              return (
               <span
                 key={id}
-                className="absolute inset-0 flex justify-center pt-3 text-2xl"
+                className="absolute inset-0 flex justify-center pt-3 text-felt-ink"
                 style={{ transform: `rotate(${(i + 0.5) * SLICE}deg)` }}
               >
-                {ICONS[id]}
+                <Icon className="size-6" aria-hidden />
               </span>
-            ))}
+              )
+            })}
           </div>
         </div>
         <div className="flex flex-col items-center gap-3 text-center sm:items-start sm:text-left">

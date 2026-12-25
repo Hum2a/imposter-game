@@ -207,7 +207,7 @@ export function SharedPacksPanel({ pasteText, onPasteTextChange, onSaved }: Shar
 
       <p
         role="status"
-        className={message?.ok ? 'text-sm text-emerald-700 dark:text-emerald-400' : 'text-sm text-destructive'}
+        className={message?.ok ? 'text-sm text-good' : 'text-sm text-destructive'}
       >
         {message ? t(`sharedPacks.${message.key}`) : ''}
       </p>

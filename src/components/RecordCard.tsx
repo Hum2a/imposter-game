@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Skeleton } from '@/components/ui/skeleton'
 import { badgeProgress, rate, summarise, type BadgeId, type RoundFact } from '@/lib/player-record'
 import { cn } from '@/lib/utils'
 
@@ -54,6 +55,28 @@ export function BadgeChip({ id, earned }: { id: BadgeId; earned: boolean }) {
     >
       <Icon className="size-5" />
     </span>
+  )
+}
+
+/** The same boxes as `RecordCard`, empty. */
+export function RecordSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Skeleton key={n} className="h-[5.6rem] rounded-lg" />
+        ))}
+      </div>
+      <Skeleton className="h-6 w-32" />
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-4 gap-y-3">
+        {Object.keys(ICONS).map((id) => (
+          <div key={id} className="flex items-center gap-3">
+            <Skeleton className="size-12 shrink-0 rounded-full" />
+            <Skeleton className="h-9 flex-1" />
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

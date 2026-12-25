@@ -1,27 +1,8 @@
-/** Every theme, in menu order. `rate` tunes the game sounds: below 1 is lower, above 1 is brighter. */
-export const THEMES = [
-  { id: 'system', group: 'classic', label: 'system', dark: null },
-  { id: 'light', group: 'classic', label: 'light', dark: false },
-  { id: 'dark', group: 'classic', label: 'dark', dark: true },
-  { id: 'noir', group: 'tables', label: 'noir', dark: true, rate: 0.75 },
-  { id: 'neon-casino', group: 'tables', label: 'neonCasino', dark: true, rate: 1.25 },
-  { id: 'cosy-pub', group: 'tables', label: 'cosyPub', dark: false, rate: 0.88 },
-  { id: 'space-station', group: 'tables', label: 'spaceStation', dark: true, rate: 1.5 },
-  { id: 'among-us', group: 'darkStyles', label: 'amongUs', dark: true },
-  { id: 'midnight', group: 'darkStyles', label: 'midnight', dark: true },
-  { id: 'brand', group: 'darkStyles', label: 'brand', dark: true },
-  { id: 'dawn', group: 'lightStyles', label: 'dawn', dark: false },
-  { id: 'sand', group: 'lightStyles', label: 'sand', dark: false },
-  { id: 'lavender', group: 'lightStyles', label: 'lavender', dark: false },
-  { id: 'ocean', group: 'lightStyles', label: 'ocean', dark: false },
-] as const satisfies readonly { id: string; group: string; label: string; dark: boolean | null; rate?: number }[]
+import { CONTRAST, DARK, LEGACY_STORAGE_KEY, STORAGE_KEY, THEMES, type UiThemeId } from './themes.ts'
 
-export type UiThemeId = (typeof THEMES)[number]['id']
+export { THEMES, type UiThemeId }
 
 const themeOf = (id: UiThemeId) => THEMES.find((theme) => theme.id === id)!
-
-const STORAGE_KEY = 'imposter-ui-theme'
-const LEGACY_STORAGE_KEY = 'imposter-theme-preference'
 
 export function isUiThemeId(v: string | null): v is UiThemeId {
   return THEMES.some((theme) => theme.id === v)
@@ -39,8 +20,11 @@ function readUiTheme(): UiThemeId {
   return 'system'
 }
 
-function isEffectiveDark(id: UiThemeId): boolean {
-  return themeOf(id).dark ?? window.matchMedia('(prefers-color-scheme: dark)').matches
+/** "System" follows the device, and Discord's own window: light or dark, and more contrast if it asks for that. */
+function shown(id: UiThemeId): UiThemeId {
+  if (id !== 'system') return id
+  const shade = window.matchMedia(DARK).matches ? 'dark' : 'light'
+  return window.matchMedia(CONTRAST).matches ? `contrast-${shade}` : shade
 }
 
 /** How fast to play the game sounds, so each table has its own voice. */
@@ -50,14 +34,15 @@ export function themeSoundRate(id: UiThemeId = readUiTheme()): number {
 }
 
 /** Apply `data-ui-theme`, `dark` class, and default-token reset for classic modes. */
-export function applyUiTheme(id: UiThemeId = readUiTheme()): void {
+export function applyUiTheme(chosen: UiThemeId = readUiTheme()): void {
   const html = document.documentElement
+  const id = shown(chosen)
   if (themeOf(id).group === 'classic') {
     html.removeAttribute('data-ui-theme')
   } else {
     html.setAttribute('data-ui-theme', id)
   }
-  html.classList.toggle('dark', isEffectiveDark(id))
+  html.classList.toggle('dark', themeOf(id).dark === true)
 }
 
 export function getUiTheme(): UiThemeId {
@@ -76,7 +61,5 @@ export function setUiTheme(id: UiThemeId): void {
 /** Call once at startup: apply saved theme and listen for system changes in "system" classic mode. */
 export function initTheme(): void {
   applyUiTheme()
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (readUiTheme() === 'system') applyUiTheme('system')
-  })
+  for (const query of [DARK, CONTRAST]) window.matchMedia(query).addEventListener('change', () => applyUiTheme())
 }

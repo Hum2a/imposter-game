@@ -33,7 +33,10 @@
     "skipToGame": "Skip to the game"
   },
   "states": {
-    "quickFix": "Quick fix"
+    "quickFix": "Quick fix",
+    "stuck": "That got stuck",
+    "stuckDesc": "We couldn’t fetch it. It may be your connection, or ours.",
+    "retry": "Try again"
   },
   "common": {
     "cancel": "Cancel",
@@ -60,7 +63,10 @@
     "noir": "Noir",
     "neonCasino": "Neon casino",
     "cosyPub": "Cosy pub",
-    "spaceStation": "Space station"
+    "spaceStation": "Space station",
+    "groupContrast": "High contrast",
+    "contrastLight": "High contrast, light",
+    "contrastDark": "High contrast, dark"
   },
   "sfx": {
     "soundLabel": "Sound",

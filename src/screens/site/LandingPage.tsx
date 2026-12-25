@@ -30,11 +30,11 @@ export function LandingPage() {
     <GameAtmosphere>
       <a
         href="#site-main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-dialog focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
       >
         {t('site.skipToContent')}
       </a>
-      <header className="relative z-10 border-b border-border/60 bg-background/50 backdrop-blur-md">
+      <header className="relative z-raised border-b border-border/60 bg-background/50 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <a href="/" className="font-display text-lg text-foreground">
             {t('site.brand')}
@@ -50,7 +50,7 @@ export function LandingPage() {
           </nav>
         </div>
       </header>
-      <main id="site-main" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10">
+      <main id="site-main" className="relative z-raised mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10">
         <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr]">
           <div>
         <h1 className="!m-0 max-w-3xl !text-4xl sm:!text-5xl">{t('site.landingTitle')}</h1>
@@ -99,7 +99,7 @@ export function LandingPage() {
           ))}
         </section>
       </main>
-      <footer className="relative z-10 border-t border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
+      <footer className="relative z-raised border-t border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
         <a className="underline-offset-4 hover:underline" href="/terms">{t('site.navTerms')}</a>
         <span aria-hidden> · </span>
         <a className="underline-offset-4 hover:underline" href="/privacy">{t('site.navPrivacy')}</a>

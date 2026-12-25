@@ -6,6 +6,7 @@ import { getUiTheme, isUiThemeId, setUiTheme, THEMES, type UiThemeId } from '@/l
 
 const GROUPS = [
   ['classic', 'groupClassic'],
+  ['contrast', 'groupContrast'],
   ['tables', 'groupTables'],
   ['darkStyles', 'groupDarkStyles'],
   ['lightStyles', 'groupLightStyles'],

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, VenetianMask, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
+
+import { ImposterIcon } from '@/components/icons'
 
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
 import { Badge } from '@/components/ui/badge'
@@ -76,7 +78,7 @@ export function DailyPage() {
 
   return (
     <GameAtmosphere>
-      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-10">
+      <main className="relative z-raised mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-10">
         <p className="text-sm">
           <a className="text-primary underline-offset-4 hover:underline" href="/">
             {t('site.brand')}
@@ -111,9 +113,9 @@ export function DailyPage() {
                     picked === undefined
                       ? ''
                       : isImposter
-                        ? 'border-emerald-500 bg-emerald-500/10'
+                        ? 'border-good bg-good/10'
                         : i === picked
-                          ? 'border-rose-500 bg-rose-500/10'
+                          ? 'border-stamp bg-stamp/10'
                           : ''
                   return (
                     <li key={seat.name}>
@@ -128,7 +130,7 @@ export function DailyPage() {
                           {seat.name}
                           {picked !== undefined && isImposter ? (
                             <Badge variant="outline" className="gap-1 bg-card">
-                              <VenetianMask aria-hidden />
+                              <ImposterIcon />
                               {t('reveal.imposterStamp')}
                             </Badge>
                           ) : null}

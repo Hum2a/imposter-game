@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar } from '../components/Avatar'
 import { GameScreen } from '../components/layout/GameScreen'
@@ -22,8 +22,6 @@ import StarBorder from '@/components/StarBorder'
 import { wordPackHint, wordPackLabel } from '@/lib/word-pack-i18n'
 import { buildWebInviteUrl, displayInviteCodeFromPartyRoomId } from '../lib/party-room'
 import { ConfirmModal } from '@/components/ConfirmModal'
-import { SavedWordListsPanel } from '@/components/SavedWordListsPanel'
-import { FriendsPanel } from '@/components/FriendsPanel'
 import { pairIssue, parseAllPastedPairs, parseFirstPastedPair } from '../lib/paste-word-pairs'
 import { isSupabaseConfigured } from '../lib/supabase-client'
 import { DiscordInvite } from '../components/DiscordInvite'
@@ -41,7 +39,6 @@ import { ReadyCheck } from '../components/ReadyCheck'
 import { TutorialRound } from '../components/TutorialRound'
 import { PairCheck } from '../components/PairCheck'
 import { canShare, shareInvite } from '../lib/share-invite'
-import { SharedPacksPanel } from '../components/SharedPacksPanel'
 import { cn } from '@/lib/utils'
 import type { GameSettings, ClientMessage, GameState, Player } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
@@ -49,6 +46,11 @@ import { categoryLabel } from '../lib/category-label'
 import { Standings } from '../components/Standings'
 import { DISCUSSION_SECONDS, MATCH_TARGETS, WORD_LEVELS, SERIES_ROUNDS, PRESETS, PRESET_IDS, presetFor } from '../data/presets'
 import { loadHostRules, saveHostRules } from '../lib/host-rules'
+
+// Only the website has these, so Discord players never download them.
+const SavedWordListsPanel = lazy(() => import('@/components/SavedWordListsPanel').then((m) => ({ default: m.SavedWordListsPanel })))
+const SharedPacksPanel = lazy(() => import('@/components/SharedPacksPanel').then((m) => ({ default: m.SharedPacksPanel })))
+const FriendsPanel = lazy(() => import('@/components/FriendsPanel').then((m) => ({ default: m.FriendsPanel })))
 
 /** Must match `MAX_BOTS` in server/src/bots.ts. */
 const MAX_BOTS = 5
@@ -847,7 +849,7 @@ export default function Lobby({
                   aria-label={t('lobby.pasteAria')}
                 />
                 <PairCheck text={pasteText} />
-                {pasteHint ? <p className="text-sm text-amber-600 dark:text-amber-500">{pasteHint}</p> : null}
+                {pasteHint ? <p className="text-sm text-warn">{pasteHint}</p> : null}
                 <Button
                   type="button"
                   variant="outline"
@@ -887,6 +889,7 @@ export default function Lobby({
                 </Button>
               </div>
 
+              <Suspense>
               {savedWordListsEnabled ? (
                 <SavedWordListsPanel
                   key={savedListsVersion}
@@ -909,6 +912,7 @@ export default function Lobby({
                   }
                 />
               ) : null}
+              </Suspense>
 
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground pt-2">
                 {t('lobby.crewImposterSection')}
@@ -953,7 +957,7 @@ export default function Lobby({
                 ) : null}
               </div>
               {crewWord.trim() && imposterWord.trim() && pairIssue(crewWord, imposterWord) ? (
-                <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                <p role="status" className="text-sm text-warn">
                   {crewWord.trim()} / {imposterWord.trim()}:{' '}
                   {t(`pairCheck.${pairIssue(crewWord, imposterWord)}`)}
                 </p>
@@ -1126,6 +1130,7 @@ export default function Lobby({
         </Card>
 
         {friendsEnabled && !friendsOff ? (
+          <Suspense>
           <FriendsPanel
             identityMode={identityMode}
             myUserId={myUserId}
@@ -1138,6 +1143,7 @@ export default function Lobby({
             }))}
             onJoinLobby={onJoinWebLobby}
           />
+          </Suspense>
         ) : null}
       </div>
     </GameScreen>

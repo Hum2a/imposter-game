@@ -1,4 +1,6 @@
-import { Flame, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+
+import { SuspicionIcon } from '@/components/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -71,7 +73,7 @@ export function ReplayViewer({ replay }: { replay: Replay }) {
                 <div className="flex w-full flex-wrap gap-2 empty:hidden @3xl:group-data-[ring]/table:justify-center">
                 {marks > 0 ? (
                   <Badge variant="outline" className="gap-1 bg-card tabular-nums">
-                    <Flame className="size-3.5 text-stamp" aria-hidden />
+                    <SuspicionIcon className="text-stamp" />
                     {t('clueReveal.suspicionCount', { count: marks })}
                   </Badge>
                 ) : null}

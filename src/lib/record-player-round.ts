@@ -167,7 +167,8 @@ export async function fetchPlayerRoundsPage(opts: {
 
   if (error) {
     console.warn('[player_rounds]', error.message)
-    return { rows: [], hasMore: false }
+    // Not "no rounds": the player would think their history is gone.
+    throw error
   }
 
   const raw = (data ?? []) as PlayerRoundRow[]

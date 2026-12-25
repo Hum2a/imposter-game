@@ -10,9 +10,9 @@ export function UpdateToast() {
   const ready = useUpdateReady()
   const [closed, setClosed] = useState(false)
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4">
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-bar flex justify-center p-4">
       {ready && !closed ? (
-        <div className="pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4 shadow-[0_6px_0_var(--card-edge)]">
+        <div className="pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-xl border-2 border-primary bg-card p-4 shadow-piece">
           <p className="font-display text-lg text-foreground">{t('update.title')}</p>
           <p className="text-sm text-muted-foreground">{t('update.body')}</p>
           <div className="flex flex-wrap gap-2">

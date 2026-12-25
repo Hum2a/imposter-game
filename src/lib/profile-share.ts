@@ -50,7 +50,8 @@ export async function fetchSharedProfile(shareId: string): Promise<SharedProfile
   const supabase = getSupabase()
   if (!supabase) return null
   const { data, error } = await supabase.rpc('get_shared_profile', { p_share: shareId })
-  if (error || !data) return null
+  if (error) throw error
+  if (!data) return null
   const { name, avatar, rounds } = data as Record<string, unknown>
   return {
     name: typeof name === 'string' ? name : '',

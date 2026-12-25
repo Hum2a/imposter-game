@@ -45,7 +45,7 @@ export function SoundControls() {
             align="end"
             sideOffset={6}
             collisionPadding={12}
-            className="z-50 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-4 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-[0_4px_0_var(--card-edge)]"
+            className="z-dialog flex w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-4 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-piece"
           >
             <Volume
               label={t('sfx.music')}

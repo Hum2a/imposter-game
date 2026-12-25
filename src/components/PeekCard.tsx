@@ -46,7 +46,7 @@ export function PeekCard({ children, faceClassName }: PeekCardProps) {
           animate={{ rotateY: 0 }}
           transition={{ duration: 0.14, ease: 'easeOut' }}
           className={cn(
-            'flex min-h-84 flex-col items-center justify-center gap-3 rounded-xl border-2 px-5 py-6 text-center shadow-[0_4px_0_var(--card-edge)]',
+            'flex min-h-84 flex-col items-center justify-center gap-3 rounded-xl border-2 px-5 py-6 text-center shadow-piece',
             shown ? cn('bg-card', faceClassName) : 'border-border card-back'
           )}
         >

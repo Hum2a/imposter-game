@@ -46,7 +46,7 @@ export default function YourData({ online }: { online: boolean }) {
         <a href="/privacy" className="text-primary underline underline-offset-4">{t('data.more')}</a>
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void download()}>
+        <Button type="button" variant="outline" className="min-h-11" busy={busy} onClick={() => void download()}>
           {t('data.download')}
         </Button>
         <Button type="button" variant="outline" className="min-h-11 text-destructive" disabled={busy} onClick={() => setAsking(true)}>

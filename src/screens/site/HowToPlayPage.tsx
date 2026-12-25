@@ -22,7 +22,7 @@ export function HowToPlayPage() {
 
   return (
     <GameAtmosphere>
-      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10">
+      <main className="relative z-raised mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10">
         <p className="text-sm">
           <a className="text-primary underline-offset-4 hover:underline" href="/">{t('site.brand')}</a>
         </p>
@@ -32,7 +32,7 @@ export function HowToPlayPage() {
           {rules.map((rule, index) => (
             <li
               key={rule}
-              className="flex items-start gap-4 rounded-xl border border-border bg-card p-4 text-base sm:odd:last:col-span-2 text-foreground shadow-[0_3px_0_var(--card-edge)]"
+              className="flex items-start gap-4 rounded-xl border border-border bg-card p-4 text-base sm:odd:last:col-span-2 text-foreground shadow-piece"
             >
               <span aria-hidden className="font-display text-3xl leading-none text-primary">
                 {index + 1}

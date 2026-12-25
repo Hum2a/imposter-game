@@ -58,6 +58,7 @@ cd server && npx tsc --noEmit -p .
 - What must pass, and the merge rules: [`docs/CI.md`](./docs/CI.md). To try one online: [`docs/PREVIEWS.md`](./docs/PREVIEWS.md).
 - Keep changes focused; match existing patterns (see shadcn/ui usage in `src/components/ui/`).
 - **Text:** every new line goes in all three files in `src/i18n/locales/`. A unit test checks.
+- **Components:** see them all with `npm run gallery`. A new one goes in `gallery/pieces.tsx`.
 - **Looks:** a change to a screen needs new pictures ([`docs/LOOKS.md`](./docs/LOOKS.md)).
 - **Word packs:** server ids in `server/src/word-packs.ts` must match `src/data/word-pack-options.ts`.
 - Do not commit `.env`, `.env.deploy`, or secrets.

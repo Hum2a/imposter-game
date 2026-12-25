@@ -18,7 +18,7 @@ export function offlineFiles(built: readonly BuiltFile[]): string[] {
     file.imports?.forEach((name) => add(byName.get(name)))
   }
   for (const file of built) {
-    if (file.type === 'chunk' ? file.isEntry || PAGES.includes(file.name ?? '') : /\.css$|\/(?!opendyslexic)[a-z-]+-latin-\d+-normal-[^/]*\.woff2$/.test(file.fileName)) add(file)
+    if (file.type === 'chunk' ? file.isEntry || PAGES.includes(file.name ?? '') : /\.css$|\/(?!opendyslexic)[a-z-]+-latin-(?:\d+|wght)-normal-[^/]*\.woff2$/.test(file.fileName)) add(file)
   }
   return ['/', ...ICONS, ...[...wanted].sort().map((name) => `/${name}`)]
 }
