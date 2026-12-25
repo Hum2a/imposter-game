@@ -184,7 +184,7 @@ export const PIECES: Piece[] = [
   { name: 'SuspectTable', file: 'fun/SuspectTable.tsx', use: '<SuspectTable />', show: <SuspectTable /> },
   { name: 'Settings', file: 'ThemeToggle.tsx, LanguageSwitcher.tsx, ComfortControls.tsx', use: '<ThemeToggle /> <LanguageSwitcher /> <ComfortControls />', show: row(<><ThemeToggle /><LanguageSwitcher /><ComfortControls /></>) },
   { name: 'StarBorder', file: 'StarBorder.tsx', use: '<StarBorder as="a" href="/play" className="min-h-12 px-6">Play</StarBorder>', show: row(<StarBorder as="button" className="min-h-12 px-6 text-base font-semibold">The one main action</StarBorder>) },
-  { name: 'SpotlightCard', file: 'SpotlightCard.tsx', use: '<SpotlightCard>…</SpotlightCard>', show: <SpotlightCard>A light follows the pointer.</SpotlightCard> },
+  { name: 'SpotlightCard', file: 'SpotlightCard.tsx', use: '<SpotlightCard className="rounded-xl border border-border bg-card p-4">…</SpotlightCard>', show: <SpotlightCard className="rounded-xl border border-border bg-card p-4">A light follows the pointer.</SpotlightCard> },
   { name: 'Magnet', file: 'Magnet.tsx', use: '<Magnet><Button>Start</Button></Magnet>', show: row(<Magnet><Button>Leans towards the pointer</Button></Magnet>) },
   { name: 'FuzzyText', file: 'FuzzyText.tsx', use: '<FuzzyText>Imposter</FuzzyText>', show: <FuzzyText fontSize={48}>Imposter</FuzzyText> },
   { name: 'DecryptedText', file: 'DecryptedText.tsx', use: '<DecryptedText text={word} animateOn="view" />', show: <p><DecryptedText text="Point at someone to scramble this" /></p> },
