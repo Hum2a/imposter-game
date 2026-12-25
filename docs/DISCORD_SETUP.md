@@ -15,7 +15,7 @@ The game is a **Discord Activity** (an embedded app in a voice channel), not a n
 | Activity WebSocket goes to the iframe host at `/party/parties/main/<room>` so Discord’s `/party` proxy can reach the PartyServer worker | `src/lib/partykit-host.ts` |
 | Register `/imposter` | `node scripts/register-discord-commands.mjs` |
 
-Scopes the Activity asks for: `identify`, `guilds.members.read`.
+Scopes the Activity asks for: `identify`, `guilds.members.read`, `rpc.activities.write` (the player's Discord status: phase, round and player count, never a word, name or role).
 
 ## 1. Create the application
 
@@ -110,7 +110,7 @@ Do this only after the Worker is deployed somewhere Discord can reach. Saving th
 
    `https://<worker-host>/api/interactions`
 
-   Discord sends a ping. The Worker checks the Ed25519 signature and answers. If you see 401, the public key does not match this application. If you see 503, `DISCORD_PUBLIC_KEY` or `DISCORD_CLIENT_ID` is missing on the Worker.
+   Discord sends a ping. The Worker checks the Ed25519 signature and answers. If you see 401, the public key does not match this application. If you see 503, `DISCORD_PUBLIC_KEY` is missing on the Worker.
 
 4. Register the command (guild is instant; omit `DISCORD_GUILD_ID` for a global command that can take up to an hour):
 
@@ -121,9 +121,22 @@ Do this only after the Worker is deployed somewhere Discord can reach. Saving th
    node scripts/register-discord-commands.mjs
    ```
 
-5. In a text channel, run `/imposter`. The reply has a button to `https://discord.com/activities/<APPLICATION_ID>`. You still need to be in a voice channel for the Activity to open.
+5. Run `/imposter`. Discord opens the game straight away. If a game is already on in that channel, you join it.
 
-## 6. What you do not need
+## 6. Listing to review
+
+Only the owner can put these in the portal. Read them first: this is what strangers see.
+
+| Portal field | Suggested |
+|--------------|-----------|
+| Name | Imposter |
+| Description | Everyone gets a word. One of you got a different one. Give a clue, spot the liar, and try not to be voted out. Three or more players, about five minutes a round. |
+| Tags | party, social deduction, word game, multiplayer, casual |
+| Icon | `brand/discord-icon-1024.png` |
+| Activity cover | `brand/discord-cover-1024x576.png` |
+| Terms, privacy | `https://imposter-game.site/terms`, `https://imposter-game.site/privacy` |
+
+## 7. What you do not need
 
 - A Gateway bot process. The slash command is HTTP only.
 - Linked Roles.

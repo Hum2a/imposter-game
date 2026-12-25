@@ -1108,5 +1108,17 @@
     "switchHint": "Cualquiera puede encontrarla y sentarse. Mientras esté en la lista se bloquean las palabrotas, y puedes echar o vetar a gente desde el menú Mesa.",
     "listed": "Esta mesa es pública: cualquiera puede encontrarla y entrar.",
     "delist": "Quitarla de la lista"
+  },
+  "presence": {
+    "lobby": "Esperando jugadores",
+    "clue_write": "Escribiendo pistas",
+    "discussion": "Discutiendo",
+    "voting": "Señalando a alguien",
+    "defence": "Escuchando una defensa",
+    "final_guess": "Un último intento",
+    "reveal": "Viendo quién mentía",
+    "players_one": "{{count}} en la mesa",
+    "players_other": "{{count}} en la mesa",
+    "round": "Ronda {{round}} · {{players}}"
   }
 }

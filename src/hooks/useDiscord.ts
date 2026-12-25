@@ -499,7 +499,7 @@ export function useDiscord() {
         const { code } = await sdk.commands.authorize({
           client_id: clientId,
           response_type: 'code',
-          scope: ['identify', 'guilds.members.read'],
+          scope: ['identify', 'guilds.members.read', 'rpc.activities.write'],
         })
 
         const tokenUrl = tokenExchangeUrl()

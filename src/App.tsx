@@ -41,6 +41,7 @@ import Voting from './screens/Voting'
 import Defence from './screens/Defence'
 import FinalGuess from './screens/FinalGuess'
 import Reveal from './screens/Reveal'
+import { useDiscordPresence } from './hooks/useDiscordPresence'
 import type { Phase } from './types/game'
 
 function InlineCode({ children }: { children?: ReactNode }) {
@@ -107,6 +108,8 @@ export default function App() {
     seatClaim,
   } =
     useParty(partyRoomId ?? undefined, auth?.user.id)
+
+  useDiscordPresence(discordSdk, Boolean(auth), gameState)
 
   useGameAnalytics(gameState, auth?.user.id)
 

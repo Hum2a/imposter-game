@@ -1320,5 +1320,17 @@
     "switchHint": "Anyone can find it and sit down. Rude words are blocked while it’s listed, and you can remove or ban people from the Table menu.",
     "listed": "This table is public: anyone can find it and join.",
     "delist": "Take it off the list"
+  },
+  "presence": {
+    "lobby": "Waiting for players",
+    "clue_write": "Writing clues",
+    "discussion": "Arguing about it",
+    "voting": "Pointing fingers",
+    "defence": "Hearing a defence",
+    "final_guess": "One last guess",
+    "reveal": "Seeing who lied",
+    "players_one": "{{count}} at the table",
+    "players_other": "{{count}} at the table",
+    "round": "Round {{round}} · {{players}}"
   }
 }
