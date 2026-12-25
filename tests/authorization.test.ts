@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { connect, join, joinAll, makeRoom, send, startWithWords, type FakeConnection, type Room } from './helpers/room-harness.ts'
+import { connect, join, joinAll, makeRoom, makeStillRoom, send, startWithWords, type FakeConnection, type Room } from './helpers/room-harness.ts'
 import { MESSAGES } from '../server/src/messages.ts'
 
 /** Written out by hand, so a slip in the server's own table shows up here. */
@@ -24,7 +24,7 @@ const MAY: Record<string, string[]> = {
 const BODY = { targetId: 'bob', text: 'crispy', on: true, ready: true, reaction: 'laugh', reason: 'names', phrase: 'hmm', rating: 'good', word: 'tea', imposterWord: 'coffee', packId: 'default', writeSeconds: 40 }
 
 async function table(): Promise<{ room: Room; people: Record<string, FakeConnection> }> {
-  const room = makeRoom()
+  const room = makeStillRoom()
   const conns = await joinAll(room, ['ada', 'bob', 'cat', 'dan', 'eve'])
   await startWithWords(room, conns)
   await send(room, conns.get('ada')!, { type: 'BAN_PLAYER', targetId: 'eve' })
@@ -67,6 +67,7 @@ for (const [role, allowed] of Object.entries(MAY)) {
         assert.equal(JSON.stringify(room.state), before, `${role}: ${type} left the table alone`)
         assert.equal(conn.sent.length, answered, `${role}: ${type} got no answer`)
       }
+      clearInterval(room.clueResync)
     }
   })
 }
@@ -81,6 +82,7 @@ test('somebody trying every door fills five lines, not the log', async () => {
   } finally {
     console.warn = warn
   }
+  clearInterval(room.clueResync)
   assert.equal(lines.length, 5)
   assert.deepEqual(JSON.parse(lines[0]!), { event: 'denied', level: 'warn', table: room.log.trace, type: 'START_GAME', phase: 'clue_write' })
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { connect, joinAll, makeRoom, startWithWords, submitAllClues, type FakeConnection, type Room } from './helpers/room-harness.ts'
+import { connect, joinAll, makeRoom, makeStillRoom, startWithWords, submitAllClues, type FakeConnection, type Room } from './helpers/room-harness.ts'
 import { MESSAGES } from '../server/src/messages.ts'
 
 /** FUZZ_SEED=<seed> repeats a failure. */
@@ -51,7 +51,7 @@ test(`${SEEDS.length * PER_SEED} broken and hostile messages never break a room`
     for (const seed of SEEDS) {
       const random = rng(seed)
       const pick = <T,>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!
-      const room = makeRoom()
+      const room = makeStillRoom()
       // A crash here would be caught and reported; the test wants to see it.
       room.isFlooding = () => false
       const conns = await joinAll(room, ['ada', 'bob', 'cat', 'dan'])
@@ -70,8 +70,6 @@ test(`${SEEDS.length * PER_SEED} broken and hostile messages never break a room`
         }
         sound(room, where)
       }
-      for (const conn of [...room._conns]) conn.close()
-      for (const timer of room.disconnectGrace.values()) clearTimeout(timer)
       room.endGame()
     }
   } finally {
@@ -99,4 +97,7 @@ test('nonsense closes the connection after twenty, a flood after six hundred, an
   }
   await startWithWords(room, conns)
   assert.equal(room.state.phase, 'clue_write')
+  room.endGame()
+  for (const conn of [...room._conns]) conn.close()
+  for (const timer of room.disconnectGrace.values()) clearTimeout(timer)
 })

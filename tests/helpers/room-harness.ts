@@ -45,6 +45,13 @@ export function makeRoom(
   return room
 }
 
+/** For tests that end mid-round: a room whose clocks never tick, so the test run can finish. */
+export function makeStillRoom(env: Record<string, string> = {}): Room {
+  const room = makeRoom(env)
+  room.later = () => null
+  return room
+}
+
 let connSeq = 0
 
 export function connect(room: Room): FakeConnection {
