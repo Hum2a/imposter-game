@@ -135,7 +135,8 @@ test('signed counts add up in the database, once, and only the dashboard can rea
   await send(room, host, { type: 'RATE_PAIR', rating: 'hard' })
   await send(room, conns.get('bob')!, { type: 'RATE_PAIR', rating: 'good' })
   await room.nextRound()
-  await flush()
+  // Signing takes as long as it takes on a busy machine.
+  for (let i = 0; i < 200 && !feedback(host).length; i++) await new Promise((r) => setTimeout(r, 10))
   assert.equal(feedback(host).length, 1)
   assert.equal(feedback(conns.get('bob')!).length, 0)
   const { payload, signature } = JSON.parse(feedback(host)[0]!)

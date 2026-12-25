@@ -446,7 +446,25 @@
   },
   "site": {
     "howRule5": "Si el voto cae en la persona equivocada, gana el impostor. Si lo pilla, tiene un intento con tiempo para adivinar la palabra del grupo: si acierta, roba la victoria; si falla, gana el grupo.",
-    "howRule7": "El anfitrión puede cambiar las reglas en la sala. Solo categoría: el impostor recibe una categoría en vez de una palabra. Dos impostores: con siete jugadores o más, basta con pillar a uno. Rondas de caos: a veces nadie es el impostor, o lo son todos."
+    "howRule7": "El anfitrión puede cambiar las reglas en la sala. Solo categoría: el impostor recibe una categoría en vez de una palabra. Dos impostores: con siete jugadores o más, basta con pillar a uno. Rondas de caos: a veces nadie es el impostor, o lo son todos.",
+    "heroLabel": "Una ronda en cuatro segundos. Fox dice ácido, Bolt dice amarillo y Boo dice jugoso. Zorp dice verde, todos sospechan y Zorp es el impostor.",
+    "heroClues": "Una pista cada uno",
+    "heroSuspicion": "Un momento. ¿Verde?",
+    "heroVerdict": "La palabra era limón",
+    "heroStamp": "Impostor",
+    "heroReplay": "Repartir otra vez",
+    "heroName": {
+      "one": "Fox",
+      "two": "Bolt",
+      "three": "Boo",
+      "four": "Zorp"
+    },
+    "heroClue": {
+      "one": "ácido",
+      "two": "amarillo",
+      "three": "jugoso",
+      "four": "verde"
+    }
   },
   "categories": {
     "food": "Comida",
