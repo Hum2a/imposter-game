@@ -810,6 +810,11 @@ html.dark #social .button-icon {
   }
 }
 
+/* Stripes, so a bar differs from its neighbours without its colour. */
+.hatched {
+  background-image: repeating-linear-gradient(45deg, transparent 0 6px, var(--card) 6px 9px);
+}
+
 /* A wanted poster on the ballot. Paper in every theme, so its colours are fixed. */
 .poster {
   --stamp: oklch(0.5 0.2 27);

@@ -1,7 +1,9 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
+import { VenetianMask } from 'lucide-react'
 
 import { Avatar } from '@/components/Avatar'
+import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { VOTE_SKIP_VALUE, type GameState } from '@/types/game'
 
@@ -32,8 +34,14 @@ export function VoteTally({ votes, players }: Pick<GameState, 'votes' | 'players
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate font-medium text-foreground">
-                  {skip ? t('voting.skipVote') : (player?.name ?? target)}
+                <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
+                  <span className="truncate">{skip ? t('voting.skipVote') : (player?.name ?? target)}</span>
+                  {player?.isImposter && !skip ? (
+                    <Badge variant="outline" className="shrink-0 gap-1">
+                      <VenetianMask aria-hidden />
+                      {t('reveal.imposterStamp')}
+                    </Badge>
+                  ) : null}
                 </span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
                   {t('voting.tallyCount', { count: voters.length })}
@@ -45,7 +53,7 @@ export function VoteTally({ votes, players }: Pick<GameState, 'votes' | 'players
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 0.45, delay: 0.15 + i * 0.18, ease: 'easeOut' }}
                   style={{ width: `${(voters.length / total) * 100}%` }}
-                  className={cn('h-full origin-left rounded-full', skip ? 'bg-muted-foreground' : player?.isImposter ? 'bg-stamp' : 'bg-primary')}
+                  className={cn('h-full origin-left rounded-full', skip ? 'bg-muted-foreground' : player?.isImposter ? 'hatched bg-stamp' : 'bg-primary')}
                 />
               </div>
               <p className="text-sm text-muted-foreground">{t('voting.tallyFrom', { names: voters.join(', ') })}</p>

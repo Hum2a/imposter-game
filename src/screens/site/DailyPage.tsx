@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Check, VenetianMask, X } from 'lucide-react'
 
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
 import { Badge } from '@/components/ui/badge'
@@ -123,7 +124,21 @@ export function DailyPage() {
                         className={`h-auto min-h-12 w-full justify-between gap-3 px-4 text-base ${mark}`}
                         onClick={() => choose(i)}
                       >
-                        <span className="font-normal">{seat.name}</span>
+                        <span className="flex min-w-0 flex-wrap items-center gap-2 font-normal">
+                          {seat.name}
+                          {picked !== undefined && isImposter ? (
+                            <Badge variant="outline" className="gap-1 bg-card">
+                              <VenetianMask aria-hidden />
+                              {t('reveal.imposterStamp')}
+                            </Badge>
+                          ) : null}
+                          {i === picked ? (
+                            <Badge variant="outline" className="gap-1 bg-card">
+                              {isImposter ? <Check aria-hidden /> : <X aria-hidden />}
+                              {t('daily.yourPick')}
+                            </Badge>
+                          ) : null}
+                        </span>
                         <span className="font-semibold">{seat.clue}</span>
                       </Button>
                     </li>
@@ -158,7 +173,7 @@ export function DailyPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <p aria-hidden className="text-3xl">
-                {tables.map((x, i) => (x.imposter === save.picks[i] ? '🟩' : '🟥')).join('')}
+                {tables.map((x, i) => (x.imposter === save.picks[i] ? '✅' : '❌')).join('')}
               </p>
               <ul className="space-y-1 text-sm text-muted-foreground">
                 {tables.map((x) => (

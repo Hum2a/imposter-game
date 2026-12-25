@@ -189,7 +189,7 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
-test('keyboard-only: lobby to clue reveal without a mouse', async ({ page }) => {
+test('keyboard only: a whole round against a bot, read out as it goes', async ({ page }) => {
   test.setTimeout(240_000)
   const roomId = `e2e-axe-kb-${crypto.randomUUID()}`
   await openWithTheme(page, 'light', roomId)
@@ -198,30 +198,72 @@ test('keyboard-only: lobby to clue reveal without a mouse', async ({ page }) => 
     timeout: 120_000,
   })
 
+  const focused = () =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null
+      return el ? `${el.getAttribute('aria-label') ?? ''} ${el.textContent ?? ''} ${el.id}` : ''
+    })
   const tabUntil = async (label: RegExp, maxTabs = 80) => {
     for (let i = 0; i < maxTabs; i++) {
       await page.keyboard.press('Tab')
-      const active = await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement | null
-        return el
-          ? `${el.getAttribute('aria-label') ?? ''} ${el.textContent ?? ''} ${el.id ?? ''}`
-          : ''
-      })
-      if (label.test(active)) return
+      if (label.test(await focused())) return
     }
     throw new Error(`never tabbed to ${label}`)
   }
+  const announcer = page.locator('[data-announcer]')
 
+  // The first stop jumps over the top bar, and the address stays an invite link.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to the game' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#game')).toBeFocused()
+  expect(page.url()).not.toContain('#')
+
+  // The rules keep Tab inside, and Escape gives it back.
+  await page.keyboard.press('Shift+Tab')
+  await page.getByRole('button', { name: 'Rules' }).focus()
+  await page.keyboard.press('Enter')
+  const rules = page.getByRole('dialog')
+  await expect(rules.getByText('Playing with a keyboard')).toBeVisible()
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab')
+    expect(await rules.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Rules' })).toBeFocused()
+
+  await tabUntil(/Add a bot/i)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('(bot)').first()).toBeVisible()
+  await page.locator('#game').focus()
   await tabUntil(/Start game/i)
   await page.keyboard.press('Enter')
-  await expect(page.getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
-  await tabUntil(/clue-input/i)
+  await expect(page.getByText(/Write your clue/i).first()).toBeVisible({ timeout: 30_000 })
+  await expect(announcer).toContainText('Round 1. Write your clue.')
+
+  await tabUntil(/clue-input/i, 12)
   await page.keyboard.type('orchard')
   await page.keyboard.press('Enter') // submits the clue
-  await expect(page.getByText(/Clues revealed/i)).toBeVisible({ timeout: 30_000 })
-  await tabUntil(/Call vote/i)
+  await expect(announcer).toContainText('Every clue is on the table.', { timeout: 30_000 })
+  await expect(page.locator('#game')).toBeFocused()
+  await tabUntil(/Call vote/i, 20)
   await page.keyboard.press('Enter')
-  await expect(page.getByText(/Who is the imposter|Voting/i).first()).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(announcer).toContainText('Time to vote.')
+
+  await tabUntil(/to vote for/i, 12)
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('radio', { name: /Vote to skip/i })).toBeChecked()
+  await page.keyboard.press('ArrowUp')
+  await expect(page.getByRole('radio', { name: /\(bot\) to vote for/i })).toBeChecked()
+  await tabUntil(/^Confirm/i, 12)
+  await page.keyboard.press('Enter')
+  await expect(announcer).toContainText('The votes are in.', { timeout: 60_000 })
+  await expect(page.getByText(/How the round unfolded/i)).toBeVisible({ timeout: 30_000 })
+  if (process.env.SHOTS) {
+    const cdp = await page.context().newCDPSession(page)
+    for (const type of ['deuteranopia', 'protanopia'] as const) {
+      await cdp.send('Emulation.setEmulatedVisionDeficiency', { type })
+      await page.screenshot({ path: `${process.env.SHOTS}/cvd-${type}.png`, fullPage: true })
+    }
+  }
 })

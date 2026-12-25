@@ -97,6 +97,6 @@ export function dailyShareText(
   picks: readonly number[],
   url: string
 ): string {
-  const squares = tables.map((t, i) => (t.imposter === picks[i] ? '🟩' : '🟥')).join('')
+  const squares = tables.map((t, i) => (t.imposter === picks[i] ? '✅' : '❌')).join('')
   return `Daily Imposter #${dailyNumber(date)} ${dailyScore(tables, picks)}/${tables.length}\n${squares}\n${url}`
 }

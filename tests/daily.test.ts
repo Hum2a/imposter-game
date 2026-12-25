@@ -51,7 +51,7 @@ test('the shared result gives nothing away', () => {
   const picks = [tables[0]!.imposter, (tables[1]!.imposter + 1) % 5, tables[2]!.imposter]
   assert.equal(dailyScore(tables, picks), 2)
   const text = dailyShareText('2026-12-24', tables, picks, 'https://example.test/daily')
-  assert.equal(text, 'Daily Imposter #358 2/3\n🟩🟥🟩\nhttps://example.test/daily')
+  assert.equal(text, 'Daily Imposter #358 2/3\n✅❌✅\nhttps://example.test/daily')
 })
 
 test('streaks survive until a day is missed', () => {

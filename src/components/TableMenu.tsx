@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
@@ -25,6 +25,7 @@ type TableMenuProps = {
 export function TableMenu({ gameState, myId, send, roomCode, seatCode, children }: TableMenuProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
   const [ask, setAsk] = useState<{ action: Action; id: string; name: string } | null>(null)
   const isHost = gameState.hostId === myId
   const others = Object.values(gameState.players).filter((p) => p.id !== myId && !p.isBot)
@@ -36,6 +37,7 @@ export function TableMenu({ gameState, myId, send, roomCode, seatCode, children 
       <div className="flex w-full flex-wrap items-center justify-end gap-x-3">
         {hasMenu ? (
           <Button
+            ref={opener}
             type="button"
             variant="ghost"
             size="sm"
@@ -49,7 +51,15 @@ export function TableMenu({ gameState, myId, send, roomCode, seatCode, children 
         {children}
       </div>
       {open && hasMenu ? (
-        <section aria-label={t('table.menu')} className="grid gap-6 py-3 md:grid-cols-2">
+        <section
+          aria-label={t('table.menu')}
+          className="grid gap-6 py-3 md:grid-cols-2"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || e.defaultPrevented) return
+            setOpen(false)
+            opener.current?.focus()
+          }}
+        >
           {isHost ? (
             <div className="space-y-2">
               <h2 className="text-sm font-semibold">{t('table.manage')}</h2>

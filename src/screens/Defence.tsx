@@ -67,7 +67,7 @@ export default function Defence({
             <Badge variant="secondary">{t('defence.badge')}</Badge>
             <TimerRing label={t('discussion.timeLeft')} endsAt={gameState.talkEndsAt} pausedAt={gameState.pausedAt} mine={mine && !spoken} />
           </div>
-          <CardTitle className="text-2xl" role="status">
+          <CardTitle className="text-2xl">
             {mine ? t('defence.titleYou') : t('defence.titleOther', { name: defendant?.name ?? '' })}
           </CardTitle>
           <CardDescription>{t(mine ? 'defence.descYou' : 'defence.descOther')}</CardDescription>

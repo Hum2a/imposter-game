@@ -29,7 +29,8 @@
     "partyHostHintProduction": "This build has no game server host baked in. Set <code0>VITE_PARTYKIT_HOST</code0> to the party worker hostname only (no <code1>https://</code1>), in <code3>.env.deploy</code3> and under <code0>[vars]</code0> in wrangler.toml if Pages builds from Git, then redeploy.",
     "mockModeBanner": "<code0>VITE_DISCORD_MOCK=1</code0> is set — the web profile bar (display name, sign-in, cloud saves) is turned off and you’ll see a fixed “Local dev” player. Remove or unset it in <code1>.env</code1> and restart the dev server to get the normal web experience.",
     "seatTaken": "That seat is taken",
-    "seatTakenBody": "Someone is already sitting here under your player id. If you just switched browser or cleared your data, hang on: the old seat frees up within a minute and we will keep trying."
+    "seatTakenBody": "Someone is already sitting here under your player id. If you just switched browser or cleared your data, hang on: the old seat frees up within a minute and we will keep trying.",
+    "skipToGame": "Skip to the game"
   },
   "states": {
     "quickFix": "Quick fix"
@@ -817,7 +818,8 @@
     "copyPrompt": "Copy your result",
     "playFriends": "Play with friends",
     "newPuzzle": "Today’s puzzle is ready",
-    "resets": "A new puzzle every day at 00:00 UTC. The clues are in English."
+    "resets": "A new puzzle every day at 00:00 UTC. The clues are in English.",
+    "yourPick": "Your pick"
   },
   "discussion": {
     "settingLabel": "Talk before voting",
@@ -1066,7 +1068,16 @@
     "pointsImposter": "Imposter points: 3 when the wrong player is accused.",
     "pointsImposterGuess": "Imposter points: 3 when the wrong player is accused, or 2 for a stolen win plus 1 for whoever guessed the word.",
     "target": "First to {{target}} points wins the match.",
-    "series": "Most points after {{rounds}} scored rounds wins the series."
+    "series": "Most points after {{rounds}} scored rounds wins the series.",
+    "keysTitle": "Playing with a keyboard",
+    "key_tab": "Tab",
+    "key_enter": "Enter",
+    "key_arrows": "Arrows",
+    "key_escape": "Esc",
+    "keyDoes_tab": "Moves to the next thing you can press. The first stop skips straight to the game.",
+    "keyDoes_enter": "Presses it. On your card it turns the word over, then back. In the clue box it sends your clue.",
+    "keyDoes_arrows": "Move between suspects when you vote.",
+    "keyDoes_escape": "Closes whatever is open."
   },
   "hint": {
     "label": "Tip",
@@ -1378,5 +1389,23 @@
     "shared": "{{name}} shared this round. Anyone with the link can watch it until {{date}}.",
     "copy": "Copy link",
     "remove": "Take it down"
+  },
+  "announce": {
+    "round": "Round {{round}}. Write your clue.",
+    "skipped": "The table skipped. Write another clue.",
+    "lobby": "Back in the lobby.",
+    "clue_reveal": "Every clue is on the table.",
+    "discussion": "Time to talk.",
+    "voting": "Time to vote. Who is the imposter?",
+    "defence": "{{name}} stands accused and gets the last word.",
+    "defenceYou": "You stand accused. Say your last words.",
+    "guess": "{{name}} was caught and gets one guess at the word.",
+    "guessYou": "You were caught. Guess the word to steal the round.",
+    "votes": "The votes are in. {{list}}.",
+    "over": "The round is over.",
+    "tally_one": "{{name}}, {{count}} vote",
+    "tally_other": "{{name}}, {{count}} votes",
+    "cluesIn": "{{done}} of {{total}} clues in.",
+    "votesIn": "{{done}} of {{total}} votes in."
   }
 }
