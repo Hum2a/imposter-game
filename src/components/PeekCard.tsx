@@ -1,9 +1,10 @@
 import { Eye, EyeOff } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
+import { useStill } from '@/lib/comfort'
 
 type PeekCardProps = {
   /** Only in the page while someone is peeking. */
@@ -16,7 +17,7 @@ type PeekCardProps = {
 export function PeekCard({ children, faceClassName }: PeekCardProps) {
   const { t } = useTranslation()
   const [shown, setShown] = useState(false)
-  const still = useReducedMotion()
+  const still = useStill()
   const Icon = shown ? EyeOff : Eye
 
   useEffect(() => {

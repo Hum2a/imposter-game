@@ -71,7 +71,7 @@ export function TutorialRound({ onExit, exitLabel }: TutorialRoundProps) {
   return (
     <Card className="mx-auto w-full max-w-xl">
       <CardHeader>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Badge variant="secondary">{t('tutorial.step', { step: step + 1, total: STEPS.length })}</Badge>
           <Button type="button" variant="ghost" className="min-h-11" onClick={onExit}>
             {name === 'reveal' ? exitLabel : t('tutorial.skip')}
@@ -110,10 +110,10 @@ export function TutorialRound({ onExit, exitLabel }: TutorialRoundProps) {
             }}
           >
             <Label htmlFor="tutorial-clue">{t('tutorial.clueLabel')}</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Input
                 id="tutorial-clue"
-                className="min-h-11"
+                className="min-h-11 w-auto min-w-40 flex-1"
                 value={clue}
                 maxLength={40}
                 autoComplete="off"

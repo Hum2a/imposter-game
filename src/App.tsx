@@ -6,6 +6,7 @@ import {
   AppLoadingState,
 } from './components/layout/AppStates'
 import { PasswordRecoveryOverlay } from './components/PasswordRecoveryOverlay'
+import { ComfortControls } from './components/ComfortControls'
 import { Announcer } from './components/Announcer'
 import { PhaseBanner } from './components/PhaseBanner'
 import { PhaseScreenTransition } from './components/PhaseScreenTransition'
@@ -402,6 +403,7 @@ export default function App() {
         >
           <ThemeToggle />
           <LanguageSwitcher />
+          <ComfortControls />
           <SoundControls />
           <RulesDrawer gameState={gameState} />
         </TableMenu>

@@ -140,7 +140,8 @@ test('signed counts add up in the database, once, and only the dashboard can rea
   assert.equal(feedback(host).length, 1)
   assert.equal(feedback(conns.get('bob')!).length, 0)
   const { payload, signature } = JSON.parse(feedback(host)[0]!)
-  for (const id of IDS) assert.ok(!payload.includes(id), 'no players in it')
+  // Whole ids only: a word such as "Bobsleigh" is fine.
+  for (const id of IDS) assert.doesNotMatch(payload, new RegExp(`\\b${id}\\b`), 'no players in it')
   room.endGame()
   await flush()
   assert.equal(feedback(host).length, 1, 'nothing to send without votes')

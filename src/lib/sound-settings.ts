@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { isStill } from './comfort.ts'
+
 export const BUZZ_LEVELS = ['off', 'subtle', 'strong'] as const
 export type BuzzLevel = (typeof BUZZ_LEVELS)[number]
 
@@ -37,7 +39,7 @@ export function parseSoundSettings(saved: string | null, old: string | null, cal
 }
 
 function read(): SoundSettings {
-  const calm = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const calm = typeof window !== 'undefined' && isStill()
   try {
     return parseSoundSettings(localStorage.getItem(KEY), localStorage.getItem(OLD_KEY), calm)
   } catch {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { WHEEL_IDS, type WheelId } from '../types/game'
+import { isStill } from '@/lib/comfort'
 
 const SLICE = 360 / WHEEL_IDS.length
 const COLOURS = ['#0f6b45', '#b91c1c', '#9a6b00', '#1e3a5f', '#7c2d12', '#3f6212', '#831843']
@@ -27,7 +28,7 @@ type RuleWheelProps = {
 /** Shows what the server already chose. With reduced motion the wheel simply stops there. */
 export function RuleWheel({ result, onRespin }: RuleWheelProps) {
   const { t } = useTranslation()
-  const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [still] = useState(isStill)
   const [spinning, setSpinning] = useState(!still)
   const [done, setDone] = useState(still)
   const stop = 360 - (WHEEL_IDS.indexOf(result.id) + 0.5) * SLICE

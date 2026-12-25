@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
 import { ReplayShare } from '@/components/ReplayShare'
@@ -35,6 +34,7 @@ import { compareStandings } from '../lib/champion-card'
 import { categoryLabel } from '../lib/category-label'
 import type { AuthUserProps } from './types'
 import type { ClientMessage, RoundReceipt } from '../types/game'
+import { useStill } from '@/lib/comfort'
 
 type RevealProps = AuthUserProps & {
   isHost: boolean
@@ -63,7 +63,7 @@ export default function Reveal({
 
   // An abandoned round has no ending worth staging.
   const abandoned = gameState.revealReason === 'imposter_left' || gameState.revealReason === 'too_few_players'
-  const still = useReducedMotion() === true || abandoned
+  const still = useStill() || abandoned
   const onBeat = useCallback(() => cue('flip'), [])
   const beats = useStaggeredCount(CASE_STEPS, BEAT_MS, still, onBeat)
 

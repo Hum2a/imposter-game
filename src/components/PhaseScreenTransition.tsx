@@ -9,21 +9,7 @@ import {
 
 import type { Phase } from '@/types/game'
 import { cn } from '@/lib/utils'
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false
-  )
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setReduced(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return reduced
-}
+import { useStill } from '@/lib/comfort'
 
 /** Longer than the 300ms fade; only used when `transitionend` never arrives. */
 const FADE_FALLBACK_MS = 600
@@ -37,7 +23,7 @@ type PhaseScreenTransitionProps = {
  * Every change of phase looks the same: the old screen lifts away and the next is dealt from below. Respects reduced motion.
  */
 export function PhaseScreenTransition({ phase, children }: PhaseScreenTransitionProps) {
-  const prefersReducedMotion = usePrefersReducedMotion()
+  const prefersReducedMotion = useStill()
   const [displayed, setDisplayed] = useState(phase)
   const [status, setStatus] = useState<'shown' | 'hiding' | 'showing'>('shown')
   const targetPhase = useRef(phase)

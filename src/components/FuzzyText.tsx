@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { isPlain } from '@/lib/comfort';
 
 const INTRO_PEAK = 2;
 const BURST_ATTACK = 70;
@@ -154,7 +155,7 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
   ]);
 
   useEffect(() => {
-    if (!glitchMode || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!glitchMode || isPlain()) return;
     let startTimer: ReturnType<typeof setTimeout>;
     let endTimer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -190,7 +191,7 @@ const FuzzyText: React.FC<FuzzyTextProps> = ({
     if (!canvas || !ctx || !sourceCtx || !scratchCtx || channels.some(channel => !channel.ctx)) return;
     const layers = channels as { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }[];
 
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduceMotion = isPlain();
     const usesInk = followsText(color) && !gradientKey;
     const splitPad = splitOn ? Math.ceil(fuzzRange * 0.5) + 4 : 0;
     const padX = fuzzRange + 20 + (direction === 'vertical' ? 0 : splitPad);
