@@ -48,10 +48,11 @@ Humza owns all the accounts. Everything is on free plans.
 |---|---|
 | `ROUND_RESULT_SECRET` | **Secret.** Signs results. The same value is in Supabase Vault as `round_result_secret` |
 | `JOIN_JWT_SECRET` | **Secret.** Checks join passes. Same value as `PARTYKIT_JWT_SECRET` |
+| `JOIN_JWT_SECRET_OLD` | **Secret.** The key before that, only while changing it ([SECURITY.md](./SECURITY.md)) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Where totals and errors are counted. Filled in by the deploy |
 | `RELEASE` | The commit. Filled in by the deploy |
-| `ALLOWED_WEB_ORIGINS`, `ALLOW_DISCORD_ACTIVITY_ORIGINS` | Which sites may connect |
-| `JOIN_VERIFY`, `JOIN_JWT_REQUIRED` | Stricter joining, off by default |
+| `ALLOWED_WEB_ORIGINS`, `ALLOW_DISCORD_ACTIVITY_ORIGINS` | Which sites' pages may open a table |
+| `JOIN_VERIFY`, `JOIN_JWT_REQUIRED` | Stricter joining inside Discord, off by default. They need `DISCORD_CLIENT_ID`, which the deploy fills in |
 | `PUBLIC_TABLES` | `false` closes the public table list |
 | `LOG_SAMPLE` | 0 to 1: how many tables keep their everyday log lines ([LOGS.md](./LOGS.md)). Everything without it |
 | `FLAGS_OFF` | Parts to switch off when the database cannot say so ([FLAGS.md](./FLAGS.md)) |

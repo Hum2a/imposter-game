@@ -42,7 +42,7 @@ type WebProfileControlsProps = {
   onDismissProfileError: () => void
   onDismissProfileInfo: () => void
   onEnableCloud: () => void
-  onDisableCloud: () => void
+  onDisableCloud: (everywhere?: boolean) => void
   onSignInDiscord: () => void
   onSignUpEmail: (email: string, password: string) => void | Promise<void>
   onSignInEmail: (email: string, password: string) => void | Promise<void>
@@ -512,7 +512,7 @@ export function WebProfileControls({
                     type="button"
                     variant="outline"
                     disabled={busy}
-                    onClick={onDisableCloud}
+                    onClick={() => onDisableCloud()}
                     className="gap-2"
                   >
                     <LogOut className="size-4" />
@@ -543,6 +543,7 @@ export function WebProfileControls({
             onChangePassword={onChangePassword}
             onRequestEmailChange={onRequestEmailChange}
             onSendPasswordReset={(email) => void onResetEmailPassword(email)}
+            onSignOutEverywhere={identityMode === 'cloud_anonymous' ? undefined : () => onDisableCloud(true)}
           />
         ) : null}
 

@@ -6,14 +6,57 @@ Party room IDs are effectively public: anyone who knows the room name can open a
 
 **Mitigations in this project**
 
-- **Optional Discord verification** (`JOIN_VERIFY` / equivalent env): the server checks the Discord OAuth token against the claimed `userId`.
-- **Optional party join JWT**: short-lived JWT minted by your backend; the server verifies it before accepting `JOIN`.
+- **`JOIN_VERIFY`**: the server asks Discord whose sign-in it is, and whether it was made for our app.
+- **`JOIN_JWT_REQUIRED`** (join passes): the sign-in worker asks Discord once and writes a pass for that person and that table. See below.
+- Both count only for tables inside Discord. Web tables are for guests, who have no sign-in to show; there the seat key tells people apart.
 - **Input limits**: `userId`, `name`, and `avatar` are trimmed and length-capped on the server so oversized or noisy payloads cannot blow up state.
 
 **Operational guidance**
 
-- Enable **either** verified Discord join **or** party JWT in production builds that are exposed on the public internet.
+- Turn one of them on once a real Discord round has been played with it. `JOIN_VERIFY` needs no key.
 - Treat “who is in the lobby” as **untrusted** until join verification is on; do not use the same room naming for anything confidential.
+
+## Join passes
+
+A pass names one Discord user and one table, lasts two minutes (half a minute more for clocks that disagree) and works once. The page asks for a new one each time it connects.
+
+**Changing the key** without turning anybody away:
+
+1. Game server: `JOIN_JWT_SECRET` = the new key, `JOIN_JWT_SECRET_OLD` = the old one. Deploy `party`.
+2. Sign-in worker: `PARTYKIT_JWT_SECRET` = the new key. Deploy `worker`.
+3. Three minutes later: `npx wrangler secret delete JOIN_JWT_SECRET_OLD -c wrangler.party.toml`.
+
+If a key leaked, skip step 1's old key: people joining in that minute have to reload.
+
+## Signing in
+
+| | How |
+|---|---|
+| Discord Activity | Discord hands the page a one-time code, and the sign-in worker swaps it. The app's secret never leaves the worker. The sign-in lives in memory only |
+| Web profile | Supabase with PKCE: the address carries a code that only the browser that asked can use |
+| Kept in the browser | The web profile's sign-in, because there is no server of ours to keep it. Only our own scripts may run on the page |
+| Running out | After an hour, renewed by itself. One that was ended elsewhere is dropped |
+| Signing out | "Play as guest" ends it here. "Sign out everywhere" ends it on every device; the others can carry on for up to an hour. A new password ends all the others |
+
+A password reset or confirmation link has to be opened in the browser that asked for it. Elsewhere the address is still confirmed, but the person signs in by hand.
+
+**Attack checklist**, 25 December 2026. Repeat it when signing in changes.
+
+- [x] Another website asks our worker to sign somebody in: refused, Discord is not asked (`signin.test`)
+- [x] A code used twice, made up, or very long: a plain "failed", without Discord's own words
+- [x] A Discord sign-in made for another app: refused by both workers
+- [x] A code copied out of the address into another browser: useless
+- [x] A pass changed, unsigned, too old, for somebody else, for another table, or used twice: refused (`join-jwt.test`)
+- [x] An ended sign-in: dropped at the next renewal
+- [ ] The same against the live site, after the final deploy
+
+## Other websites
+
+There are no cookies, so no other site can act with somebody's sign-in. On top of that:
+
+- **Game server:** `ALLOWED_WEB_ORIGINS` lists the sites whose pages may open a table; the game inside Discord is always allowed. A browser always says which page opens a connection, so one without it is refused. Reading a public address without it is fine: that is how a page reads from its own address.
+- **Sign-in worker:** only the game's own address inside Discord. `/api/interactions` is for Discord's servers and needs their signature.
+- A program that is not a browser can claim to be any site. This stops other people's pages, not scripts; those meet the limits below.
 
 ## Supabase email links pointing at `localhost`
 

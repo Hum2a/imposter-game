@@ -28,6 +28,9 @@ function rejectForbiddenOrigin(request: Request, env: PartyEnv): Response | Requ
   if (allowed.length === 0) return request
   const allowDiscord = discordActivityOriginsAllowed(env.ALLOW_DISCORD_ACTIVITY_ORIGINS)
   const origin = request.headers.get('Origin')
+  // A browser leaves it out only when a page reads from its own address, as the game does inside Discord.
+  const reading = request.method === 'GET' && !request.headers.has('Upgrade')
+  if (origin === null && reading) return request
   if (!isWebSocketOriginAllowed(origin, allowed, allowDiscord)) {
     return new Response('Forbidden origin', { status: 403 })
   }

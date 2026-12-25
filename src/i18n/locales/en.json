@@ -522,7 +522,9 @@
     "historyVerifiedBadge": "Verified",
     "historyReasonStoleShort": "Win stolen",
     "reroll": "Roll a new name",
-    "nameNow": "You’re playing as {{name}}"
+    "nameNow": "You’re playing as {{name}}",
+    "signOutEverywhere": "Sign out everywhere",
+    "signOutEverywhereHelp": "On every device, this one too. Others can take up to an hour."
   },
   "wordPacks": {
     "classic": "Classic mix",

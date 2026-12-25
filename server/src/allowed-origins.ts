@@ -17,6 +17,14 @@ export function discordActivityOriginsAllowed(raw: string | undefined): boolean 
   return v !== 'false' && v !== '0' && v !== 'no'
 }
 
+/** "https://*.example.dev" stands for one name in front, for preview copies. */
+function matches(origin: string, allowed: string): boolean {
+  if (!allowed.startsWith('https://*.')) return origin === allowed
+  const rest = allowed.slice('https://*'.length)
+  const name = origin.slice('https://'.length, -rest.length)
+  return origin.startsWith('https://') && origin.endsWith(rest) && /^[a-z0-9-]+$/.test(name)
+}
+
 export function isWebSocketOriginAllowed(
   origin: string | null,
   allowedList: string[],
@@ -25,7 +33,7 @@ export function isWebSocketOriginAllowed(
   if (allowedList.length === 0) return true
   const o = origin ?? ''
   if (!o) return false
-  if (allowedList.includes(o)) return true
+  if (allowedList.some((allowed) => matches(o, allowed))) return true
   if (allowDiscordActivityProxy && isDiscordActivityOrigin(o)) return true
   return false
 }

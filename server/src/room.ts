@@ -1,6 +1,6 @@
 import { Server, type Connection } from 'partyserver'
 import { BOT_ID_PREFIX, BOT_NAMES, MAX_BOTS, botClue, botGuess, botVote, type BotView } from './bots'
-import { verifyPartyJoinJwt } from './join-jwt'
+import { checkJoinPass } from './join-jwt'
 import {
   signPairFeedback,
   signRoundResults,
@@ -462,6 +462,10 @@ export type PartyEnv = TablesEnv & ReplaysEnv & CountEnv & ErrorEnv & LogEnv & {
   JOIN_VERIFY?: string
   JOIN_JWT_REQUIRED?: string
   JOIN_JWT_SECRET?: string
+  /** The key before the current one, while a change is under way. */
+  JOIN_JWT_SECRET_OLD?: string
+  /** With JOIN_VERIFY: only sign-ins made for this Discord app count. */
+  DISCORD_CLIENT_ID?: string
   /** Signs round results for the cloud history; must match Supabase Vault `round_result_secret`. */
   ROUND_RESULT_SECRET?: string
   /** Cloudflare's rate limiter for the front door (`server/src/door.ts`). */
@@ -528,14 +532,21 @@ function strictClueWordEnabled(env: PartyEnv): boolean {
 
 async function verifyDiscordUserId(
   accessToken: string,
-  expectedUserId: string
+  expectedUserId: string,
+  /** A sign-in made for another app is refused: its owner could use it to pose as that person here. */
+  clientId: string | undefined
 ): Promise<boolean> {
-  const res = await fetch('https://discord.com/api/v10/users/@me', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
-  if (!res.ok) return false
-  const u = (await res.json()) as { id?: string }
-  return typeof u.id === 'string' && u.id === expectedUserId
+  try {
+    const res = await fetch('https://discord.com/api/v10/oauth2/@me', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return false
+    const me = (await res.json()) as { application?: { id?: string }; user?: { id?: string } }
+    return me.user?.id === expectedUserId && Boolean(clientId) && me.application?.id === clientId
+  } catch {
+    return false
+  }
 }
 
 
@@ -2482,6 +2493,16 @@ export class ImposterRoom extends Server<PartyEnv> {
     conn.close(4000, code)
   }
 
+  /** Passes already used here, until they run out. A pass names its table, so no other table needs to know. */
+  private readonly usedPasses = new Map<string, number>()
+
+  private useOnce({ id, until }: { id: string; until: number }): boolean {
+    for (const [old, end] of this.usedPasses) if (end < Date.now()) this.usedPasses.delete(old)
+    if (this.usedPasses.has(id)) return false
+    this.usedPasses.set(id, until)
+    return true
+  }
+
   private async handleJoin(
     msg: {
       userId: string
@@ -2512,7 +2533,11 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
 
     let identityVerified = false
-    if (joinJwtRequired(this.env)) {
+    // Web tables are for guests, who have nothing to show. These checks are for tables inside Discord.
+    const webTable = (this.name ?? '').startsWith('lobby-')
+    if (webTable) {
+      /* the seat key is what tells people apart */
+    } else if (joinJwtRequired(this.env)) {
       const secret = joinJwtSecret(this.env)
       if (!secret) {
         this.refuse(sender, 'JOIN_PARTY_JWT_MISCONFIG')
@@ -2523,8 +2548,9 @@ export class ImposterRoom extends Server<PartyEnv> {
         this.refuse(sender, 'JOIN_PARTY_JWT_REQUIRED')
         return
       }
-      const jwtOk = await verifyPartyJoinJwt(pj, secret, userId)
-      if (!jwtOk) {
+      const old = this.env.JOIN_JWT_SECRET_OLD?.trim()
+      const pass = await checkJoinPass(pj, old ? [secret, old] : [secret], { userId, room: this.name ?? '' })
+      if (!pass || !this.useOnce(pass)) {
         this.refuse(sender, 'JOIN_PARTY_JWT_INVALID')
         return
       }
@@ -2535,7 +2561,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         this.refuse(sender, 'JOIN_NEED_TOKEN')
         return
       }
-      const ok = await verifyDiscordUserId(token, userId)
+      const ok = await verifyDiscordUserId(token, userId, this.env.DISCORD_CLIENT_ID)
       if (!ok) {
         this.refuse(sender, 'JOIN_VERIFY_FAILED')
         return

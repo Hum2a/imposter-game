@@ -18,6 +18,8 @@ type WebAccountSettingsSectionProps = {
   onChangePassword: (currentPassword: string, newPassword: string) => void | Promise<void>
   onRequestEmailChange: (newEmail: string) => void | Promise<void>
   onSendPasswordReset: (email: string) => void | Promise<void>
+  /** Missing for a profile with no way back in. */
+  onSignOutEverywhere?: () => void
 }
 
 export function WebAccountSettingsSection({
@@ -27,6 +29,7 @@ export function WebAccountSettingsSection({
   onChangePassword,
   onRequestEmailChange,
   onSendPasswordReset,
+  onSignOutEverywhere,
 }: WebAccountSettingsSectionProps) {
   const { t } = useTranslation()
   const [currentPw, setCurrentPw] = useState('')
@@ -194,6 +197,14 @@ export function WebAccountSettingsSection({
               </Button>
             </div>
           </details>
+        ) : null}
+        {onSignOutEverywhere ? (
+          <div className="flex flex-col items-start gap-1">
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onSignOutEverywhere}>
+              {t('profile.signOutEverywhere')}
+            </Button>
+            <p className="text-xs text-muted-foreground">{t('profile.signOutEverywhereHelp')}</p>
+          </div>
         ) : null}
       </CardContent>
     </Card>

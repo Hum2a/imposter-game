@@ -40,6 +40,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_PAGES_PROJECT_NAME: imposter-game
           CF_PAGES_BRANCH: master
+          ALLOWED_WEB_ORIGINS: https://imposter-game.site,https://imposter-game-f3k.pages.dev,https://*.imposter-game-f3k.pages.dev
           VITE_DISCORD_CLIENT_ID: ${{ secrets.VITE_DISCORD_CLIENT_ID }}
           VITE_DISCORD_TOKEN_URL: ${{ secrets.VITE_DISCORD_TOKEN_URL }}
           VITE_PARTYKIT_HOST: ${{ secrets.VITE_PARTYKIT_HOST }}

@@ -340,7 +340,7 @@ async function savedProfileSession(roomId: string): Promise<WebSessionInit> {
       optIn = '1'
     } else {
       if (existingSession) {
-        await supabase.auth.signOut()
+        await supabase.auth.signOut({ scope: 'local' })
       }
       return buildGuestSession(roomId)
     }
@@ -395,11 +395,16 @@ export async function enableWebCloudProfile(): Promise<void> {
 }
 
 /** Guest-only: sign out of Supabase and clear opt-in. Caller should re-run `initWebSession`. */
-export async function disableWebCloudProfile(): Promise<void> {
-  setCloudOptIn(false)
+export async function disableWebCloudProfile(everywhere = false): Promise<void> {
   const supabase = getSupabase()
+  if (everywhere) {
+    // Offline or refused: say so and stay signed in, rather than pretend.
+    const { error } = (await supabase?.auth.signOut({ scope: 'global' })) ?? {}
+    if (error) throw error
+  }
+  setCloudOptIn(false)
   if (supabase) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
   }
 }
 
@@ -487,6 +492,8 @@ export async function completeWebPasswordRecovery(newPassword: string): Promise<
   if (!supabase) throw new Error('Supabase is not configured')
   const { error } = await supabase.auth.updateUser({ password: newPassword })
   if (error) throw error
+  // Somebody else may have known the old one.
+  await supabase.auth.signOut({ scope: 'others' })
   setCloudOptIn(true)
   stripAuthHashFromBrowserUrl()
 }
@@ -495,7 +502,7 @@ export async function cancelWebPasswordRecovery(): Promise<void> {
   const supabase = getSupabase()
   stripAuthHashFromBrowserUrl()
   if (supabase) {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
   }
 }
 
@@ -521,6 +528,8 @@ export async function changeWebAccountPassword(
 
   const { error: updErr } = await supabase.auth.updateUser({ password: newPassword })
   if (updErr) throw updErr
+  // Somebody else may have known the old one.
+  await supabase.auth.signOut({ scope: 'others' })
 }
 
 /**

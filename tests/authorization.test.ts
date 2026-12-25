@@ -92,10 +92,10 @@ test('two joins at once on one connection give one seat, and leaving while a pas
   const people: Record<string, string> = { t1: 'ada', t2: 'bob' }
   globalThis.fetch = (async (_url: unknown, init: RequestInit) => {
     await new Promise((r) => setTimeout(r, 5))
-    return Response.json({ id: people[new Headers(init.headers).get('Authorization')!.slice(7)] })
+    return Response.json({ application: { id: 'app' }, user: { id: people[new Headers(init.headers).get('Authorization')!.slice(7)] } })
   }) as typeof fetch
   try {
-    const room = makeRoom({ JOIN_VERIFY: 'true' })
+    const room = makeRoom({ JOIN_VERIFY: 'true', DISCORD_CLIENT_ID: 'app' })
     const conn = connect(room)
     const ask = (c: FakeConnection, userId: string, accessToken: string) => send(room, c, { type: 'JOIN', userId, name: userId, accessToken })
     await Promise.all([ask(conn, 'ada', 't1'), ask(conn, 'bob', 't2')])
