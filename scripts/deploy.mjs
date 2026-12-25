@@ -14,6 +14,8 @@
  *   party   — wrangler deploy -c wrangler.party.toml (JOIN_* / filter vars + JOIN_JWT_SECRET)
  *   pages   — Vite build from .env.deploy, then wrangler pages deploy
  *   sync    — only push OAuth Worker secrets (no deploys)
+ *
+ * Add --dry-run to print what would run, without the secret values, and change nothing.
  */
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -31,6 +33,30 @@ const wranglerCli = resolve(root, 'node_modules/wrangler/bin/wrangler.js')
 const wranglerWorkerConfig = ['-c', 'wrangler.worker.toml']
 /** PartyServer Durable Object worker. */
 const partyWorkerConfig = ['-c', 'wrangler.party.toml']
+
+const dryRun = process.argv.includes('--dry-run')
+
+/** Names in the config files. A staging file must use others, or it would replace the live workers. */
+const LIVE = { oauth: 'imposter-discord-oauth', party: 'imposter-party', pages: 'imposter-game' }
+
+/** @param {Record<string, string>} vars */
+const workerNames = (vars) => ({
+  oauth: vars.OAUTH_WORKER_NAME?.trim() || LIVE.oauth,
+  party: (vars.PARTY_WORKER_NAME || vars.PARTYKIT_DEPLOY_NAME || '').trim() || LIVE.party,
+  pages: vars.CF_PAGES_PROJECT_NAME?.trim() || LIVE.pages,
+})
+
+/** @param {string} file @param {Record<string, string>} vars */
+function refuseMixedNames(file, vars) {
+  const names = workerNames(vars)
+  const shared = Object.keys(LIVE).filter((part) => names[part] === LIVE[part])
+  const staging = /staging/i.test(file) || vars.DEPLOY_TARGET === 'staging'
+  if (staging && shared.length > 0) {
+    console.error(`[deploy] This is a staging deploy, but it would replace the live ${shared.map((part) => LIVE[part]).join(', ')}.`)
+    console.error('[deploy] Set OAUTH_WORKER_NAME, PARTY_WORKER_NAME and CF_PAGES_PROJECT_NAME to names of their own.')
+    process.exit(1)
+  }
+}
 
 /** @type {Record<string, string>} */
 let deployVars = {}
@@ -146,6 +172,10 @@ function deployEnvHasSupabase(vars) {
  * @returns {string}
  */
 function runWrangler(args, opts = {}) {
+  if (dryRun) {
+    console.log(`[dry-run] wrangler ${args.join(' ')}`)
+    return ''
+  }
   assertCli(wranglerCli, 'Run: npm install (repo root)')
   const cwd = opts.cwd ?? root
   const env = wranglerEnv(opts.env ?? process.env)
@@ -178,7 +208,8 @@ function wranglerSecretPut(name, value, configArgs = wranglerWorkerConfig) {
   }
   const configLabel = configArgs.includes('wrangler.party.toml') ? 'party worker' : 'oauth worker'
   console.log(`[deploy] wrangler secret put ${name} (${configLabel})`)
-  runWrangler([...configArgs, 'secret', 'put', name], { cwd: root, stdin: value })
+  const worker = workerNames(deployVars)[configArgs.includes('wrangler.party.toml') ? 'party' : 'oauth']
+  runWrangler([...configArgs, 'secret', 'put', name, '--name', worker], { cwd: root, stdin: value })
 }
 
 /** @param {string} output */
@@ -198,7 +229,7 @@ function cmdSync(vars) {
 
 function cmdWorker(vars) {
   cmdSync(vars)
-  const deployArgs = ['deploy']
+  const deployArgs = ['deploy', '--name', workerNames(vars).oauth]
   if (vars.DISCORD_REDIRECT_URI && vars.DISCORD_REDIRECT_URI.trim() !== '') {
     deployArgs.push('--var', `DISCORD_REDIRECT_URI=${vars.DISCORD_REDIRECT_URI}`)
   }
@@ -241,7 +272,7 @@ function cmdParty(vars) {
   const roundResultSecret = (vars.ROUND_RESULT_SECRET || '').trim()
   const allowedWebOrigins = vars.ALLOWED_WEB_ORIGINS ?? ''
   const allowDiscordActivityOrigins = vars.ALLOW_DISCORD_ACTIVITY_ORIGINS ?? 'true'
-  const workerName = (vars.PARTY_WORKER_NAME || vars.PARTYKIT_DEPLOY_NAME || '').trim()
+  const workerName = workerNames(vars).party
 
   const args = [
     'deploy',
@@ -265,7 +296,7 @@ function cmdParty(vars) {
   if (supabaseUrl && supabaseKey) {
     args.push('--var', `SUPABASE_URL=${supabaseUrl}`, '--var', `SUPABASE_PUBLISHABLE_KEY=${supabaseKey}`)
   }
-  if (workerName) args.push('--name', workerName)
+  args.push('--name', workerName)
   console.log(
     `[deploy] party worker (JOIN_VERIFY=${joinVerify}, WORD_PROFANITY_FILTER=${wordProfanity}, JOIN_JWT_REQUIRED=${joinJwtRequired}, ALLOWED_WEB_ORIGINS=${allowedWebOrigins ? '[set]' : '[empty]'})`
   )
@@ -311,7 +342,7 @@ function cmdPages(vars) {
       ? `[deploy] Party host for bundle: ${pk.replace(/^https?:\/\//i, '')} (hostname only; scheme stripped if present)`
       : '[deploy] Party host missing in .env.deploy → client will show “game server not configured” (workers.dev hostname, no https://)'
   )
-  const build = spawnSync('npm', ['run', 'build'], {
+  const build = dryRun ? { status: 0 } : spawnSync('npm', ['run', 'build'], {
     cwd: root,
     env,
     stdio: 'inherit',
@@ -349,13 +380,14 @@ const commands = {
   all: cmdAll,
 }
 
-const cmd = process.argv[2] || 'all'
+const cmd = process.argv.slice(2).find((arg) => !arg.startsWith('--')) || 'all'
 if (!commands[cmd]) {
   console.error(`[deploy] Unknown command: ${cmd}`)
   console.error(`[deploy] Use: ${Object.keys(commands).join(', ')}`)
   process.exit(1)
 }
 
-const { vars } = loadDeployEnv()
+const { file, vars } = loadDeployEnv()
 deployVars = vars
+refuseMixedNames(file, vars)
 commands[cmd](vars)
