@@ -1,4 +1,5 @@
 import { gradeOf, type SpeedDevice, type SpeedMetric, type SpeedReport, type SpeedScreen } from '../../server/src/speed-report.ts'
+import { databaseAddress } from './database-address.ts'
 import { isWeak, thisDevice } from './device.ts'
 import { isOff } from './flags.ts'
 import { mayCount } from './funnel.ts'
@@ -32,9 +33,9 @@ const send: Post = (report) => {
     void fetch('/party/speed', { method: 'POST', keepalive: true, body: JSON.stringify(report) }).catch(() => {})
     return
   }
-  const url = import.meta.env?.VITE_SUPABASE_URL?.trim()
-  const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-  if (!url || !key) return
+  const database = databaseAddress()
+  if (!database) return
+  const { url, key } = database
   void fetch(`${url}/rest/v1/rpc/count_speed`, {
     method: 'POST',
     keepalive: true,

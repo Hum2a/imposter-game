@@ -32,6 +32,7 @@ jobs:
         run: node scripts/probe.mjs
         env:
           SITE: https://imposter-game.site
+          SITE_COPY: https://imposter-game-f3k.pages.dev
           PARTY: ${{ secrets.VITE_PARTYKIT_HOST }}
           TOKEN_URL: ${{ secrets.VITE_DISCORD_TOKEN_URL }}
       - name: Open or close the issue
