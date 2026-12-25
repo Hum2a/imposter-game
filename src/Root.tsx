@@ -33,6 +33,10 @@ const TablesPage = lazy(() =>
   import('./screens/site/TablesPage').then((m) => ({ default: m.TablesPage }))
 )
 
+const ReplayPage = lazy(() =>
+  import('./screens/site/ReplayPage').then((m) => ({ default: m.ReplayPage }))
+)
+
 const PlayerPage = lazy(() =>
   import('./screens/site/PlayerPage').then((m) => ({ default: m.PlayerPage }))
 )
@@ -64,6 +68,9 @@ export function Root() {
       break
     case 'tables':
       page = <TablesPage />
+      break
+    case 'replay':
+      page = <ReplayPage />
       break
     case 'player':
       page = <PlayerPage />

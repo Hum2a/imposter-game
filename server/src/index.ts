@@ -8,7 +8,9 @@ import { normalizePartyPathname } from './party-path'
 import { ImposterRoom, type PartyEnv } from './room'
 import { handleTables, TableDirectory } from './tables'
 
-export { ImposterRoom, TableDirectory }
+import { handleReplays, SharedReplay } from './replays'
+
+export { ImposterRoom, SharedReplay, TableDirectory }
 
 function rewritePartyPath(request: Request): Request {
   const url = new URL(request.url)
@@ -32,9 +34,9 @@ function rejectForbiddenOrigin(request: Request, env: PartyEnv): Response | Requ
 export default {
   async fetch(request: Request, env: PartyEnv): Promise<Response> {
     const allowed = rejectForbiddenOrigin(request, env)
-    const tables = allowed instanceof Response ? null : await handleTables(request, env)
+    const tables = allowed instanceof Response ? null : ((await handleTables(request, env)) ?? (await handleReplays(request, env)))
     if (tables) return tables
-    // Only rooms: the table list is not for the open web to call.
+    // Only rooms: the table list and replays are not for the open web to call.
     const routed = await routePartykitRequest(rewritePartyPath(request), { Main: env.Main }, {
       onBeforeConnect(req) {
         return rejectForbiddenOrigin(req, env)

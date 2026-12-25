@@ -156,7 +156,7 @@ export interface SeatCode {
 /** One entry in the reveal-only round timeline (server event log). */
 export interface RoundEvent {
   seq: number
-  kind: 'phase' | 'clue' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'defence' | 'final_guess' | 'reveal'
+  kind: 'phase' | 'clue' | 'suspect' | 'unsuspect' | 'call_vote' | 'vote' | 'timeout' | 'skip_return' | 'defence' | 'final_guess' | 'reveal'
   phase?: Phase
   playerId?: string
   targetId?: string
@@ -187,6 +187,8 @@ export interface GameState {
   invitePreview?: boolean
   /** On the public list, where anyone can find it. */
   publicTable?: { language: 'en' | 'es' } | null
+  /** Reveal only: this round's shared replay, and who shared it. */
+  replayLink?: { id: string; by: string; expiresAt: number } | null
   /** Spectators' record of spotting the imposter, by player id. */
   seers?: Record<string, { name: string; right: number; total: number }>
   /** At reveal: who each spectator suspected. */
@@ -322,6 +324,9 @@ export type ClientMessage =
   /** Host only: 30 more seconds, once per phase. */
   | { type: 'EXTEND_CLOCK' }
   /** Host only: may invite links show the host's name and the player count? */
+  /** Anybody who played, at reveal. The sharer or the host can take it down while the table is still there. */
+  | { type: 'SHARE_REPLAY' }
+  | { type: 'UNSHARE_REPLAY' }
   | { type: 'REACT'; reaction: Reaction }
   | { type: 'SET_INVITE_PREVIEW'; on: boolean }
   /** Host, lobby: put the table on the public list. Taking it off works in any phase. */
