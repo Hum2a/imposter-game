@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "release": "node scripts/release.mjs",
     "infra:check": "node scripts/infra-check.mjs",
+    "usage": "node scripts/usage.mjs",
     "speed": "node scripts/speed-check.mjs",
     "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
     "deploy": "node scripts/deploy.mjs all",

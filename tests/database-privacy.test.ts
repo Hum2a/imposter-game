@@ -116,6 +116,7 @@ test('tables are counted by place, size and pack, and a drop raises an alert', a
 
 test('a switch is off only while its row says so, and one left off for two weeks raises an alert', async () => {
   const off = async () => (await as('anon', '', 'select flags_off() as f'))[0]!.f
+  assert.ok(Number((await as('anon', '', 'select database_bytes() as n'))[0].n) > 0, 'the Usage workflow can ask for the size')
   const alerts = async () => (await as('anon', '', 'select flag_alerts() as a')).map((r) => r.a)
   assert.deepEqual(await off(), [])
   await db.exec("update feature_flags set is_off = true, why = 'broken' where name in ('replays', 'friends')")
