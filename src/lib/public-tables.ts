@@ -1,10 +1,11 @@
+import { LANGUAGES, type Language } from '../i18n/languages.ts'
 import { gameServerUrl } from './room-preview.ts'
 
 /** Same as PUBLIC_SEATS in server/src/table-list.ts. */
 export const PUBLIC_SEATS = 10
 export const REPORT_REASONS = ['names', 'chat', 'other'] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]
-export type TableLanguage = 'en' | 'es'
+export type TableLanguage = Language
 
 export type PublicTable = {
   code: string
@@ -27,7 +28,7 @@ const isTable = (v: unknown): v is PublicTable => {
     typeof x.host === 'string' &&
     typeof x.players === 'number' &&
     typeof x.packId === 'string' &&
-    (x.language === 'en' || x.language === 'es') &&
+    LANGUAGES.some((l) => l === x.language) &&
     typeof x.playing === 'boolean'
   )
 }

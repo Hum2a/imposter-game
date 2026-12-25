@@ -1,20 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectFits } from './fits'
 import { useFreshMockRoom } from './mock-room'
 
 const shot = async (page: Page, name: string) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/comfort-${name}.png`, fullPage: true })
-}
-
-/** Names whatever sticks out, so a failure says where to look. */
-async function expectFits(page: Page, where: string) {
-  const wide = await page.evaluate(() => {
-    const edge = document.documentElement.clientWidth
-    if (document.documentElement.scrollWidth <= edge) return []
-    return [...document.querySelectorAll('body *')]
-      .filter((el) => el.getBoundingClientRect().right > edge + 1 && !el.closest('[aria-hidden="true"]'))
-      .map((el) => `${el.tagName}.${el.className}`.slice(0, 120))
-  })
-  expect.soft(wide, where).toEqual([])
 }
 
 test('the biggest, widest letters fit a phone through a whole round', async ({ page }) => {

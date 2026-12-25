@@ -25,4 +25,5 @@ test('a reroll always changes the name, in the player’s language', () => {
   const last = () => 0.999999
   assert.notEqual(makeGuestName('es-ES', makeGuestName('es', '', last), last), makeGuestName('es', '', last))
   assert.ok(GUEST_NAME_LISTS[1]!.first.includes(makeGuestName('es-MX').split(' ')[0]!))
+  assert.ok(GUEST_NAME_LISTS[2]!.first.includes(makeGuestName('pt-BR').split(' ')[0]!))
 })

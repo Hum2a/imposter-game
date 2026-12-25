@@ -154,7 +154,7 @@ test('the rules drawer uses the numbers the server plays by', () => {
 test('every rule line has words in both languages, for every preset', () => {
   const read = (f: string) => JSON.parse(readFileSync(`src/i18n/locales/${f}`, 'utf8'))
   const en = read('en.json')
-  const es = read('es.overrides.json')
+  const es = read('es.json')
   const has = (file: Record<string, Record<string, string>>, key: string) => {
     const [section, name] = key.split('.') as [string, string]
     return file[section]?.[name] ?? file[section]?.[`${name}_other`]

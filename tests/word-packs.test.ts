@@ -8,7 +8,7 @@ import {
   WORD_PACKS,
 } from '../server/src/word-packs.ts'
 import en from '../src/i18n/locales/en.json' with { type: 'json' }
-import es from '../src/i18n/locales/es.overrides.json' with { type: 'json' }
+import es from '../src/i18n/locales/es.json' with { type: 'json' }
 import { CLUES } from '../server/src/clue-bank.ts'
 import { packInSeason, WORD_PACK_OPTIONS } from '../src/data/word-pack-options.ts'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from '../server/src/word-profanity.ts'

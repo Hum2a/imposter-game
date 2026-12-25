@@ -1,41 +1,51 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-import { mergeTranslation } from './merge-translation'
+import { LANGUAGES, pickLanguage, type Language } from './languages'
 import en from './locales/en.json'
-import esOverrides from './locales/es.overrides.json'
 
 const STORAGE_KEY = 'i18nextLng'
 
-function detectLng(): string {
-  if (typeof window === 'undefined') return 'en'
-  const stored = window.localStorage.getItem(STORAGE_KEY)
-  if (stored === 'es' || stored === 'en') return stored
-  const nav = window.navigator.language?.slice(0, 2).toLowerCase()
-  return nav === 'es' ? 'es' : 'en'
+/** English comes with the page. The others are fetched when somebody needs them. */
+const FILES: Record<Exclude<Language, 'en'>, () => Promise<{ default: unknown }>> = {
+  es: () => import('./locales/es.json'),
+  pt: () => import('./locales/pt.json'),
 }
 
-const es = mergeTranslation(
-  en as unknown as Record<string, unknown>,
-  esOverrides as unknown as Record<string, unknown>
-) as typeof en
-
 void i18n.use(initReactI18next).init({
-  lng: detectLng(),
+  lng: 'en',
   fallbackLng: 'en',
-  supportedLngs: ['en', 'es'],
-  resources: {
-    en: { translation: en },
-    es: { translation: es },
-  },
+  supportedLngs: [...LANGUAGES],
+  resources: { en: { translation: en } },
   interpolation: { escapeValue: false },
 })
 
-export function persistLanguage(lng: string): void {
-  if (typeof window === 'undefined') return
-  if (lng === 'en' || lng === 'es') {
-    window.localStorage.setItem(STORAGE_KEY, lng)
+async function show(language: Language): Promise<void> {
+  if (language !== 'en' && !i18n.hasResourceBundle(language, 'translation')) {
+    i18n.addResourceBundle(language, 'translation', (await FILES[language]()).default)
   }
+  await i18n.changeLanguage(language)
+  document.documentElement.lang = language === 'pt' ? 'pt-BR' : language
+}
+
+function saved(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** Settles once the player's language is ready. If its file cannot be fetched, the game stays in English. */
+export const languageReady = show(pickLanguage(saved(), window.navigator.languages ?? [])).catch(() => {})
+
+export async function setLanguage(language: Language): Promise<void> {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, language)
+  } catch {
+    // Private windows may refuse; the choice still holds for this visit.
+  }
+  await show(language).catch(() => {})
 }
 
 export default i18n

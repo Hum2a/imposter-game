@@ -7,6 +7,7 @@ import StarBorder from '@/components/StarBorder'
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
 import { SuspectTable } from '@/components/fun/SuspectTable'
 import { ComfortControls } from '@/components/ComfortControls'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { RecentTables } from '@/components/RecentTables'
 import { InviteQr } from '@/components/InviteQr'
 import { buildWebInviteUrl, playPath } from '@/lib/party-room'
@@ -45,6 +46,7 @@ export function LandingPage() {
             <a className="underline-offset-4 hover:underline" href="/daily">{t('daily.title')}</a>
             <a className="underline-offset-4 hover:underline" href="/how-to-play">{t('site.navHow')}</a>
             <a className="underline-offset-4 hover:underline" href="/about">{t('site.navAbout')}</a>
+            <LanguageSwitcher />
             <ComfortControls />
           </nav>
         </div>

@@ -6,13 +6,14 @@ import { ReportTable } from '@/components/ReportTable'
 import StarBorder from '@/components/StarBorder'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { LANGUAGES } from '@/i18n/languages'
 import { playPath } from '@/lib/party-room'
 import { fetchTables, PUBLIC_QUERY, PUBLIC_SEATS, quickSeat, type TableListing } from '@/lib/public-tables'
 import { wordPackLabel } from '@/lib/word-pack-i18n'
 
 const EVERY_MS = 15_000
-const LANGUAGES = ['any', 'en', 'es'] as const
-type Language = (typeof LANGUAGES)[number]
+const CHOICES = ['any', ...LANGUAGES] as const
+type Language = (typeof CHOICES)[number]
 
 const spoken = (listing: TableListing | null, language: Language) =>
   listing?.status === 'ok' ? listing.tables.filter((x) => language === 'any' || x.language === language) : []
@@ -78,7 +79,7 @@ export function TablesPage() {
         </p>
         <fieldset className="flex flex-wrap items-center gap-2">
           <legend className="pb-1 text-sm font-semibold text-foreground">{t('tables.language')}</legend>
-          {LANGUAGES.map((l) => (
+          {CHOICES.map((l) => (
             <Button
               key={l}
               type="button"

@@ -1,3 +1,5 @@
+import type { Language } from '@/i18n/languages'
+
 /** Server stores this in `votes` and `Player.votedFor` when the player votes to skip. */
 export const VOTE_SKIP_VALUE = '__SKIP__' as const
 
@@ -186,7 +188,7 @@ export interface GameState {
   ownSettings?: GameSettings | null
   invitePreview?: boolean
   /** On the public list, where anyone can find it. */
-  publicTable?: { language: 'en' | 'es' } | null
+  publicTable?: { language: Language } | null
   /** Reveal only: this round's shared replay, and who shared it. */
   replayLink?: { id: string; by: string; expiresAt: number } | null
   /** Spectators' record of spotting the imposter, by player id. */
@@ -330,7 +332,7 @@ export type ClientMessage =
   | { type: 'REACT'; reaction: Reaction }
   | { type: 'SET_INVITE_PREVIEW'; on: boolean }
   /** Host, lobby: put the table on the public list. Taking it off works in any phase. */
-  | { type: 'SET_PUBLIC_TABLE'; on: boolean; language?: 'en' | 'es' }
+  | { type: 'SET_PUBLIC_TABLE'; on: boolean; language?: Language }
   /** Spectators only, before anyone is caught. Can be changed. */
   | { type: 'PREDICT'; targetId: string }
   /** Take your vote back while voting is open. */

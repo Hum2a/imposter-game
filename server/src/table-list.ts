@@ -1,12 +1,16 @@
 /** The public table list, without any Cloudflare in it so tests can drive it. */
 
+/** Same as LANGUAGES in src/i18n/languages.ts. */
+export const TABLE_LANGUAGES = ['en', 'es', 'pt'] as const
+export type TableLanguage = (typeof TABLE_LANGUAGES)[number]
+
 /** What strangers see about a table. */
 export type PublicTable = {
   code: string
   host: string
   players: number
   packId: string
-  language: 'en' | 'es'
+  language: TableLanguage
   playing: boolean
 }
 

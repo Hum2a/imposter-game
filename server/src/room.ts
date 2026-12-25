@@ -21,7 +21,7 @@ import {
 import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
 import { makeReplay } from './replay-data'
 import { newReplayId, replayStore, type ReplaysEnv } from './replays'
-import { REFRESH_MS, type PublicTable } from './table-list'
+import { REFRESH_MS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
 import { tableDirectory, type TablesEnv } from './tables'
 import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
 import {
@@ -310,7 +310,7 @@ interface GameState {
   /** Invite links may show the host's name and how many are here. */
   invitePreview: boolean
   /** On the public list, in the language spoken there. Null is private. */
-  publicTable: { language: 'en' | 'es' } | null
+  publicTable: { language: TableLanguage } | null
   /** Reveal only: this round's shared replay, and who shared it. */
   replayLink: { id: string; by: string; expiresAt: number } | null
   /** Spectators' record of spotting the imposter, by player id, oldest first. */
@@ -1546,7 +1546,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         } else {
           // Listing starts in the lobby, so nobody is surprised by strangers mid-round.
           if (this.state.phase !== 'lobby' || !this.publicCode() || !tableDirectory(this.env)) break
-          this.state.publicTable = { language: msg.language === 'es' ? 'es' : 'en' }
+          this.state.publicTable = { language: TABLE_LANGUAGES.find((l) => l === msg.language) ?? 'en' }
         }
         this.broadcast()
         break
