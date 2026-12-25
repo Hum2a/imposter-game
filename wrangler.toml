@@ -22,5 +22,5 @@ VITE_PARTYKIT_HOST = "imposter-party.YOUR_SUBDOMAIN.workers.dev"
 # Uncomment if the site origin is not the same as your token Worker (browser / PWA):
 VITE_DISCORD_TOKEN_URL = "https://imposter-discord-oauth.humzab1711.workers.dev/api/token"
 # Optional Supabase (website cloud profile) — same names as `.env.example`:
-VITE_SUPABASE_URL = "https://fnilgqhgaeppaiaoeygq.supabase.co"
-VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY = "sb_publishable_inrPEp-mXwVJDdIqGvwbIw_XwMdRHet"
+VITE_SUPABASE_URL = "https://rsffvfjikbnwuvdfhpry.supabase.co"
+VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY = "sb_publishable_TPvuFehWN6IZVSHbCFRPsQ_gspWcUgS"
