@@ -5,7 +5,8 @@ The version is in `package.json`. `server/package.json` carries the same one, an
 1. `npm run release -- minor` (or `patch`, `major`) writes the new version and its part of `CHANGELOG.md` from the commits since the last tag. Tidy the wording if it needs it.
 2. Open a pull request with that and merge it.
 3. On the newest `master`: `npm run release -- tag`. GitHub then runs every check on the tag, and makes a release with a list of every package inside.
-4. Put it live: database, then the workers, then the website ([DEPLOY.md](./DEPLOY.md)).
+4. For `major` and `minor`: `npm run soak -- 480` overnight, and add its report to the release ([MEMORY.md](./MEMORY.md)).
+5. Put it live: database, then the workers, then the website ([DEPLOY.md](./DEPLOY.md)).
 
 `major` is for a change that ends games people have open, `minor` for something new to play with, `patch` for the rest.
 

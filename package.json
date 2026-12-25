@@ -21,6 +21,7 @@
     "usage": "node scripts/usage.mjs",
     "site:check": "node scripts/site-check.mjs",
     "speed": "node scripts/speed-check.mjs",
+    "soak": "node scripts/soak.mjs",
     "secrets:scan": "node scripts/secret-scan.mjs",
     "packages:check": "node scripts/packages-check.mjs",
     "prepare": "node scripts/hooks.mjs",

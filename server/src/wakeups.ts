@@ -40,6 +40,11 @@ export class Wakeups {
     if (this.times.delete(name)) this.save()
   }
 
+  /** For a room about to delete everything, the alarm included. */
+  reset(): void {
+    this.times.clear()
+  }
+
   /** The waits that are over. Each is told once. */
   due(now: number): string[] {
     const over = [...this.times].filter(([, at]) => at <= now).map(([name]) => name)

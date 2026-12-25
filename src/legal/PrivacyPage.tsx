@@ -121,7 +121,7 @@ export function PrivacyPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-foreground">5. Retention</h2>
         <p className="text-muted-foreground">
-          Session data on the game server is transient. What belongs to your account is kept until
+          What a table keeps on the game server is deleted a day after the last person leaves. What belongs to your account is kept until
           you delete the account. An online guest profile that nobody uses for a year is deleted by
           itself. Notes about which features were used and friend requests go after 90 days, when
           you were last online after 30 days, and invites after a day. Encrypted backups of the

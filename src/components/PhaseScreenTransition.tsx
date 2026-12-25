@@ -12,6 +12,8 @@ import type { Phase } from '@/types/game'
 import { cn } from '@/lib/utils'
 import { useStill } from '@/lib/comfort'
 
+/** Longer than any movement in it. The page takes no presses while a change runs, so it must end. */
+const GLIDE_MOST_MS = 900
 /** Longer than the 300ms fade; only used when `transitionend` never arrives. */
 const FADE_FALLBACK_MS = 600
 
@@ -50,6 +52,8 @@ export function PhaseScreenTransition({ phase, children }: PhaseScreenTransition
       const glide = document.startViewTransition(() => flushSync(() => setDisplayed(targetPhase.current)))
       // Skipped when another phase or a hidden tab cuts in. The screen has changed either way.
       glide.ready.catch(() => {})
+      const end = window.setTimeout(() => glide.skipTransition(), GLIDE_MOST_MS)
+      void glide.finished.finally(() => window.clearTimeout(end))
       return
     }
     queueMicrotask(() => setStatus('hiding'))

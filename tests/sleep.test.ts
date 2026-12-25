@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { disconnect, join, joinAll, makeRoom, send, sleepAndWake, startWithWords, submitAllClues } from './helpers/room-harness.ts'
 
-const { QUIET_MS } = await import('../server/src/room.ts')
+const { FORGET_MS, QUIET_MS } = await import('../server/src/room.ts')
 
 test('a lobby that slept knows everybody, and nobody is told anything', async () => {
   const storage = new Map<string, string>()
@@ -106,4 +106,35 @@ test('a sleeping table still sends everybody home after half an hour', async (t)
   t.mock.timers.tick(60_000)
   await send(room, ada, { type: 'SET_WORD_PACK', packId: 'classic' })
   assert.equal(room._alarmAt, wakes + 90_000)
+})
+
+test('a table nobody came back to deletes everything it stored', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
+  const storage = new Map<string, string>()
+  const room = makeRoom({}, storage)
+  const conns = await joinAll(room, ['ada', 'bob'])
+  await send(room, conns.get('ada')!, { type: 'KICK_PLAYER', targetId: 'bob', ban: true })
+  disconnect(room, conns.get('ada')!)
+  t.mock.timers.tick(60 * 60_000)
+  const again = await join(room, 'cat')
+  t.mock.timers.tick(FORGET_MS)
+  assert.ok(storage.size > 0, 'somebody is here, so nothing goes')
+
+  disconnect(room, conns.get('bob')!)
+  disconnect(room, again)
+  t.mock.timers.tick(FORGET_MS - 1000)
+  assert.ok(storage.size > 0)
+  t.mock.timers.tick(2000)
+  await Promise.resolve()
+  assert.deepEqual([...storage.keys()], [])
+})
+
+test('ids that were turned away do not pile up', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  const room = makeRoom({ JOIN_RATE_LIMIT: 'true' })
+  for (let n = 0; n < 300; n++) {
+    room.allowJoinAttempt({ id: `socket-${n}` }, `stranger-${n}`)
+    t.mock.timers.tick(10_000)
+  }
+  assert.ok(room.joinRateByUser.size <= 61, String(room.joinRateByUser.size))
 })

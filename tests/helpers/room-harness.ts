@@ -42,6 +42,10 @@ export function makeRoom(
         room._alarm.unref?.()
       },
       deleteAlarm: async () => clearTimeout(room._alarm),
+      deleteAll: async () => {
+        clearTimeout(room._alarm)
+        storage.clear()
+      },
     },
   }
   const room: Room = new ImposterRoom(ctx, env)
