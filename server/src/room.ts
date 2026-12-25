@@ -26,6 +26,7 @@ import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type Tab
 import { tableDirectory, type TablesEnv } from './tables'
 import { reportServerError, type ErrorEnv } from './errors'
 import { isOff } from './flags'
+import { mayDo, readMessage } from './messages'
 import { RoomLog, type LogEnv, type LogMemory } from './room-log'
 import { FROM_HEADER, type RateLimiter } from './door'
 import { newSteps, newTableCount, sendSteps, type CountEnv, type TableCount } from './table-count'
@@ -363,6 +364,11 @@ export const QUIET_MS = 30 * 60_000
 const BAN_MS = 24 * 60 * 60_000
 /** Far above anybody playing, far below a script. */
 const MESSAGES_PER_WINDOW = 120
+/** Far past the point of being ignored: the connection is closed. */
+const HANG_UP_AT = 600
+/** Messages that make no sense before the connection is closed. */
+const MAX_STRIKES = 20
+const DENIALS_LOGGED = 5
 const MESSAGE_WINDOW_MS = 10_000
 /** The longest real message is a JOIN with a Discord token. */
 const MAX_MESSAGE_LENGTH = 16_000
@@ -1526,7 +1532,8 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   /** A socket sending far more than anybody could play is ignored until it slows down. */
-  private isFlooding(connId: string): boolean {
+  private isFlooding(conn: Connection): boolean {
+    const connId = conn.id
     const now = Date.now()
     const seen = this.messageCounts.get(connId)
     if (!seen || now - seen.since >= MESSAGE_WINDOW_MS) {
@@ -1534,7 +1541,34 @@ export class ImposterRoom extends Server<PartyEnv> {
       return false
     }
     seen.count += 1
+    if (seen.count === HANG_UP_AT) this.hangUp(conn, 'flood')
     return seen.count > MESSAGES_PER_WINDOW
+  }
+
+  /** Per connection: messages that made no sense, and ones that person may not send. */
+  private readonly strikes = new Map<string, number>()
+  private readonly denials = new Map<string, number>()
+
+  /** Our own page never sends nonsense, so a socket that keeps doing it is hung up on. */
+  private strike(conn: Connection) {
+    const count = (this.strikes.get(conn.id) ?? 0) + 1
+    this.strikes.set(conn.id, count)
+    if (count === MAX_STRIKES) this.hangUp(conn, 'nonsense')
+  }
+
+  /**
+   * An honest click can arrive just after the host changed, so nothing happens to the sender.
+   * The log keeps the first few: somebody trying doors must not fill it.
+   */
+  private noteDenied(conn: Connection, type: string) {
+    const count = (this.denials.get(conn.id) ?? 0) + 1
+    this.denials.set(conn.id, count)
+    if (count <= DENIALS_LOGGED) this.log.denied(type, this.state.phase)
+  }
+
+  private hangUp(conn: Connection, why: 'flood' | 'nonsense') {
+    this.log.hungUp(why, this.state.phase)
+    conn.close(1008, why)
   }
 
   /** A timer that breaks is reported, and leaves the room standing. */
@@ -1557,7 +1591,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   async onMessage(sender: Connection, message: string | ArrayBuffer | ArrayBufferView) {
-    if (this.isFlooding(sender.id)) return
+    if (this.isFlooding(sender)) return
     try {
       await this.handleMessage(sender, message)
     } catch (error) {
@@ -1566,16 +1600,18 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   private async handleMessage(sender: Connection, message: string | ArrayBuffer | ArrayBufferView) {
-    const text = typeof message === 'string' ? message : new TextDecoder().decode(message)
-    if (text.length > MAX_MESSAGE_LENGTH) return
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(text)
-    } catch {
+    const size = typeof message === 'string' ? message.length : message.byteLength
+    const read = size > MAX_MESSAGE_LENGTH ? null : readMessage(typeof message === 'string' ? message : new TextDecoder().decode(message))
+    if (!read) {
+      this.strike(sender)
       return
     }
-    if (typeof parsed !== 'object' || parsed === null) return
-    const msg = parsed as {
+    const from = this.userForConn(sender)
+    if (!mayDo(read.type, from === undefined ? undefined : this.state.players[from], from !== undefined && from === this.state.hostId)) {
+      this.noteDenied(sender, read.type)
+      return
+    }
+    const msg = read as {
       type: string
       userId?: string
       name?: string
@@ -2513,13 +2549,15 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.refuse(sender, 'BANNED')
       return
     }
-    if (this.state.publicTable) {
-      if (await this.keptFromPublic(this.idsFor(sender.id, seatKey))) {
-        this.refuse(sender, 'BLOCKED')
-        return
-      }
-      // Gone while we asked: do not seat an empty chair.
-      if (![...this.getConnections()].some((c) => c.id === sender.id)) return
+    if (this.state.publicTable && (await this.keptFromPublic(this.idsFor(sender.id, seatKey)))) {
+      this.refuse(sender, 'BLOCKED')
+      return
+    }
+    // Checking a pass takes a moment. Meanwhile they may have gone, or asked again under another id.
+    if (![...this.getConnections()].some((c) => c.id === sender.id)) return
+    if ((this.connToUser.get(sender.id) ?? userId) !== userId) {
+      this.refuse(sender, 'ALREADY_JOINED')
+      return
     }
 
     const moving = typeof msg.seatCode === 'string' ? this.seatCodes.get(msg.seatCode) : undefined
@@ -3233,6 +3271,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.joinRateByConn.delete(connection.id)
     this.addresses.delete(connection.id)
     this.messageCounts.delete(connection.id)
+    this.strikes.delete(connection.id)
+    this.denials.delete(connection.id)
     // Nobody at the table notices somebody at the door leaving.
     if (!userId) return
 

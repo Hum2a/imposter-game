@@ -46,6 +46,12 @@ This stops a modified client from reading other players' roles off the socket. I
 - The old device is taken off the table before the new one is seated. Codes are never saved, logged or put in room state.
 - Player ids come from the browser, so `moveSeat` renames only the fields that hold ids.
 
+## Messages
+
+`server/src/messages.ts` lists every message a browser may send, what it must look like, and who may send it: anybody at the table, a player, somebody watching, or the host. A message that is not in the list, or has a field of the wrong kind, never reaches the game. After 20 of those the connection is closed, and also after 600 messages in 10 seconds. Asking for something that is not yours does nothing and is logged as `denied`.
+
+A new message goes in that list and in `tests/authorization.test.ts`, which tries every message as every kind of person. `tests/fuzz.test.ts` sends 30,000 broken and hostile ones.
+
 ## Strangers and abuse
 
 | Guard | What it does | Where |

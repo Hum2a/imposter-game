@@ -13,6 +13,8 @@ The game server writes one line for each thing that happens at a table. Read the
 | `join`, `watching`, `back`, `moved` | Sat down, came to watch, came back, came from another device | `who`, `phase` |
 | `lost`, `left` | Connection dropped, seat given up | `who`, `phase` |
 | `refused` | Not let in | `code`, `phase` |
+| `denied` | Asked for something only the host, a player or a watcher may do. One or two are late clicks; five from one table is somebody trying doors | `type`, `phase` |
+| `hung_up` | A connection sent nonsense or far too much, and was closed | `why`, `phase` |
 | `phase` | The round moved on | `from`, `to`, `round`, `seats`, `seconds` in the old phase |
 | `clue`, `vote` | Somebody wrote a clue or voted | `who`, `done` so far, `seats` |
 | `pause`, `resume` | The host stopped or restarted the clock | `phase` |
@@ -29,4 +31,4 @@ Two other lines do carry the room code, because somebody has to look into them: 
 
 ## Levels and sampling
 
-`info` for everyday lines, `warn` for `refused` and `restart`, `error` for things that broke. Set `LOG_SAMPLE` to `0.2` to keep one table in five. A table is kept whole or not at all, and warnings and errors always stay. The free plan takes 500 MB a day and a round is a few kilobytes, so there is no need yet.
+`info` for everyday lines, `warn` for `refused`, `denied`, `hung_up` and `restart`, `error` for things that broke. Set `LOG_SAMPLE` to `0.2` to keep one table in five. A table is kept whole or not at all, and warnings and errors always stay. The free plan takes 500 MB a day and a round is a few kilobytes, so there is no need yet.

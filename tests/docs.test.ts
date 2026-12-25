@@ -26,3 +26,10 @@ test('the README names only commands that exist', () => {
   const named = pages.flatMap((page) => [...readFileSync(page, 'utf8').matchAll(/npm run ([a-z0-9:]+)/g)].map((m) => m[1]!))
   assert.deepEqual([...new Set(named)].filter((name) => !(name in scripts)), [])
 })
+
+test('the checks named in the threat model exist', () => {
+  const named = [...readFileSync('docs/THREATS.md', 'utf8').matchAll(/`([a-z-]+)\.(test|spec)`/g)]
+  assert.ok(named.length > 10)
+  const missing = named.filter(([, name, kind]) => !existsSync(kind === 'test' ? `tests/${name}.test.ts` : `e2e/${name}.spec.ts`))
+  assert.deepEqual(missing.map(([whole]) => whole), [])
+})
