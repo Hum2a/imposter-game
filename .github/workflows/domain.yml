@@ -1,4 +1,4 @@
-# Every Monday: is the address paid for, safe, and its certificate renewed? A failed run emails the owner. docs/DOMAIN.md
+# Every Monday: is the address paid for, safe, and its certificate renewed? Is a secret due for a change (docs/SECRETS.md)? A failed run emails the owner. docs/DOMAIN.md
 name: Domain
 
 on:
@@ -17,3 +17,5 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: npm run site:check -- --domain
+      - if: always()
+        run: node scripts/secrets-due.mjs

@@ -1,3 +1,4 @@
+// From Magic UI (MIT): licences/magic-ui.txt
 "use client"
 
 import { motion, type MotionStyle, type Transition } from "motion/react"

@@ -35,11 +35,11 @@ jobs:
           fi
 
       - name: List pending migrations
-        run: npx --yes supabase@2 db push --db-url "$DB_URL" --dry-run
+        run: npx --yes supabase@2.122.1 db push --db-url "$DB_URL" --dry-run
 
       - name: Apply migrations
         if: inputs.apply
-        run: npx --yes supabase@2 db push --db-url "$DB_URL" --yes
+        run: npx --yes supabase@2.122.1 db push --db-url "$DB_URL" --yes
 
       # The party worker signs round results with this; the database checks them with it.
       - name: Store the signing secret in Supabase Vault

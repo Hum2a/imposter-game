@@ -44,6 +44,23 @@ jobs:
       - name: Speed on a phone (docs/SPEED.md)
         run: npm run speed
 
+  # Keys, known holes in packages, and whether npm signed them (docs/SECRETS.md, docs/DEPENDENCIES.md).
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: node scripts/secret-scan.mjs --history
+      - run: node scripts/secret-scan.mjs
+      - uses: ./.github/actions/setup
+      - run: npm run packages:check
+      - name: Nothing secret in the built site
+        env:
+          VITE_PARTYKIT_HOST: 127.0.0.1:1999
+        run: npm run build && node scripts/secret-scan.mjs --dist
+
   # Each part has its own machine and party server.
   e2e:
     runs-on: ubuntu-latest
@@ -153,11 +170,11 @@ jobs:
   # One result for the whole run.
   build:
     if: always()
-    needs: [checks, e2e, looks, description]
+    needs: [checks, safety, e2e, looks, description]
     runs-on: ubuntu-latest
     steps:
       - name: Everything passed
         run: |
-          test "${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.looks.result }}" = 'success success success'
+          test "${{ needs.checks.result }} ${{ needs.safety.result }} ${{ needs.e2e.result }} ${{ needs.looks.result }}" = 'success success success success'
           # Skipped on pushes and for Dependabot.
           [[ "${{ needs.description.result }}" =~ ^(success|skipped)$ ]]

@@ -1,0 +1,7 @@
+[
+  {
+    "id": "GHSA-mrhx-c7xc-m3w5",
+    "until": "2027-03-31",
+    "why": "zod inside Discord's kit. No fixed kit yet. It only reads messages from the Discord app around the game, never from other players."
+  }
+]

@@ -51,3 +51,22 @@ jobs:
           npm run dev --prefix server &
           npx wait-on tcp:127.0.0.1:1999 -t 120000
           npm run test:e2e
+
+  # A release page with a list of everything inside (docs/DEPENDENCIES.md).
+  parts:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: List the parts and make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm sbom --omit dev --sbom-format cyclonedx > parts.cdx.json
+          (cd server && npm sbom --omit dev --sbom-format cyclonedx) > parts-server.cdx.json
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "What changed: CHANGELOG.md"
+          gh release upload "$GITHUB_REF_NAME" parts.cdx.json parts-server.cdx.json --clobber

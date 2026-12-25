@@ -31,7 +31,9 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [OUTAGES.md](./OUTAGES.md) | What players see when a part is down, what to do, and what to tell them. |
 | [DOMAIN.md](./DOMAIN.md) | The address: records, certificate, email protection and renewal. |
 | [OFFLINE.md](./OFFLINE.md) | Installing the game, opening it offline, and how updates arrive. |
-| [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in. |
+| [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in, and what checks them. |
+| [LICENCES.md](./LICENCES.md) | Other people's work in the game, and what we may do with it. |
+| [PLAYGROUND.md](./PLAYGROUND.md) | The one piece from Humza's archive, and which version works. |
 | [SECURITY.md](./SECURITY.md) | Joining, secrets, rate limits and what players may see. |
 | [SECURITY_HEADERS.md](./SECURITY_HEADERS.md) | What browsers may load, and how to add something. |
 
@@ -41,6 +43,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 |---|---|
 | [DEPLOY.md](./DEPLOY.md) | Putting it live, checking it, and common problems. |
 | [INFRA.md](./INFRA.md) | Every service, setting and secret, by name. |
+| [SECRETS.md](./SECRETS.md) | Who holds each key, when to change it, how, and what to do when one gets out. |
 | [FLAGS.md](./FLAGS.md) | Switching a part of the game off without a deploy. |
 | [USAGE.md](./USAGE.md) | How much of the free plans is used, and what to do near a limit. |
 | [BACKUPS.md](./BACKUPS.md) | Nightly database backups, and putting one back. |

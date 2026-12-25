@@ -26,7 +26,7 @@ Migrate first, then deploy.
 The workflow keeps a list of applied files. If files were run in the SQL editor instead, mark them as applied first, or it will run them again:
 
 ```bash
-npx supabase@2 migration repair --db-url "$SUPABASE_DB_URL" --status applied 001 002 003
+npx supabase@2.122.1 migration repair --db-url "$SUPABASE_DB_URL" --status applied 001 002 003
 ```
 
 ## Pushes to `master`
