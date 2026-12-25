@@ -1,0 +1,74 @@
+/**
+ * Fails when the front page or the game gets slow on a phone. Build first, then: node scripts/speed-check.mjs
+ * Two checks: how much each page downloads (exact), and Lighthouse on a simulated mid-range phone (best of three).
+ * The limits sit a little above today's numbers. Raise one only on purpose, and say why in the pull request.
+ */
+import { spawn } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { chromium } from '@playwright/test'
+import { preview } from 'vite'
+
+const LIGHTHOUSE = 'lighthouse@12.8.2'
+// The game runs without its server here, so its main content is the "can't connect" notice. Real tables show sooner.
+const PAGES = [
+  { name: 'Front page', path: '/', kb: { script: 170, stylesheet: 22, font: 45, image: 30 }, score: 88, lcp: 3000, tbt: 300, cls: 0.05 },
+  { name: 'Game', path: '/play', kb: { script: 410, stylesheet: 22, font: 45, image: 30 }, score: 70, lcp: 5000, tbt: 400, cls: 0.05 },
+]
+const RUNS = 3
+
+const problems = []
+const check = (page, what, value, limit, unit = '') => {
+  const ok = value <= limit
+  console.log(`  ${ok ? 'ok  ' : 'OVER'} ${what}: ${value}${unit} (limit ${limit}${unit})`)
+  if (!ok) problems.push(`${page}: ${what} is ${value}${unit}, limit ${limit}${unit}`)
+}
+
+const server = await preview({ preview: { port: 5197, strictPort: true }, logLevel: 'error' })
+const base = 'http://localhost:5197'
+const out = mkdtempSync(path.join(tmpdir(), 'imposter-speed-'))
+
+async function lighthouse(url, n, triesLeft = 1) {
+  const file = path.join(out, `${n}.json`)
+  // Not spawnSync: this same process serves the page.
+  const run = spawn(
+    `npx --yes ${LIGHTHOUSE} ${url} --only-categories=performance --output=json --output-path="${file}" --quiet --chrome-flags="--headless=new --no-sandbox"`,
+    { shell: true, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, CHROME_PATH: chromium.executablePath() } }
+  )
+  let said = ''
+  run.stderr.on('data', (d) => (said += d))
+  await new Promise((resolve) => run.once('close', resolve))
+  // On Windows it can fail to delete its own temporary folder after the report is written.
+  try {
+    const report = JSON.parse(readFileSync(file, 'utf8'))
+    if (!report.runtimeError && report.categories.performance.score !== null) return report
+  } catch {
+    /* reported below */
+  }
+  // A browser tab can crash on a busy computer. That says nothing about the page, so try once more.
+  if (triesLeft > 0) return lighthouse(url, `${n}-again`, triesLeft - 1)
+  throw new Error(`Lighthouse did not finish: ${said.slice(-500)}`)
+}
+
+try {
+  for (const [i, page] of PAGES.entries()) {
+    const reports = []
+    for (let n = 0; n < RUNS; n++) reports.push(await lighthouse(base + page.path, `${i}-${n}`))
+    const best = reports.sort((a, b) => b.categories.performance.score - a.categories.performance.score)[0]
+    const ms = (id) => Math.round(best.audits[id].numericValue)
+    console.log(`${page.name}: ${Math.round(best.categories.performance.score * 100)} of 100`)
+    const sizes = Object.fromEntries(best.audits['resource-summary'].details.items.map((x) => [x.resourceType, x.transferSize]))
+    for (const [kind, limit] of Object.entries(page.kb)) check(page.name, `${kind} download`, Math.round((sizes[kind] ?? 0) / 1024), limit, ' KB')
+    check(page.name, 'main content appears', ms('largest-contentful-paint'), page.lcp, ' ms')
+    check(page.name, 'page is blocked', ms('total-blocking-time'), page.tbt, ' ms')
+    check(page.name, 'layout jumps', Math.round(best.audits['cumulative-layout-shift'].numericValue * 1000) / 1000, page.cls)
+    // Lower is worse, so compare what is missing from 100.
+    check(page.name, 'points short of 100', 100 - Math.round(best.categories.performance.score * 100), 100 - page.score)
+  }
+} finally {
+  await new Promise((resolve) => server.httpServer.close(resolve))
+  rmSync(out, { recursive: true, force: true })
+}
+for (const p of problems) console.log(process.env.CI ? `::error::${p}` : p)
+process.exit(problems.length ? 1 : 0)

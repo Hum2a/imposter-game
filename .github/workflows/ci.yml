@@ -50,6 +50,11 @@ jobs:
         working-directory: server
         run: npx tsc --noEmit -p .
 
+      - name: Speed on a phone (docs/SPEED.md)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run speed
+
   # Each part has its own machine and party server.
   e2e:
     runs-on: ubuntu-latest
