@@ -158,7 +158,6 @@
     "you": "You",
     "confirmVote": "Confirm vote",
     "voteSubmitted": "Vote submitted",
-    "confirmAriaVoted": "Vote already submitted",
     "confirmAriaSelect": "Confirm vote — select a player first",
     "confirmAriaFor": "Confirm vote for {{name}}",
     "timeLeft": "Time left to vote",
@@ -169,7 +168,12 @@
     "yourVoteSkip": "You voted to skip. You can change it until everyone has voted.",
     "yourVoteMark": "Your vote",
     "changeVote": "Change vote",
-    "undoVote": "Take my vote back"
+    "undoVote": "Take my vote back",
+    "wanted": "Wanted",
+    "skipHint": "Not sure? Go back for more clues.",
+    "tallyCount_one": "{{count}} vote",
+    "tallyCount_other": "{{count}} votes",
+    "tallyFrom": "From {{names}}"
   },
   "reveal": {
     "spectatorNote": "You joined as a spectator this round — you’ll play normally after the next lobby or round start.",
@@ -180,9 +184,6 @@
     "wrongAccusation": "Wrong accusation — imposter wins",
     "noVotes": "No votes cast",
     "imposterCardTitle": "The imposter",
-    "imposterCardDesc": "Unmasking for this round",
-    "wordsTitle": "Words",
-    "wordsDesc": "What each side was working with.",
     "crewWord": "Crew word",
     "imposterWord": "Imposter word",
     "votesTitle": "Votes",
@@ -196,7 +197,7 @@
     "backLobby": "Back to lobby",
     "nextRoundAria": "Start next round with a new word",
     "nextRoundRotatesHostHint": "With rotating host on, the next player in order becomes host for controls (next clue round, voting, etc.).",
-    "backLobbyAria": "Return everyone to the lobby",
+    "backLobbyAria": "Back to lobby for everyone",
     "waitingHost": "Waiting for the host to start the next round or return to the lobby.",
     "timelineTitle": "How the round unfolded",
     "timelineDesc": "Phases, clues and votes in the order they happened.",
@@ -235,7 +236,15 @@
     "timelinePhaseDefence": "The accused got their say",
     "timelineDefence": "{{name}} said “{{text}}”",
     "timelineNoDefence": "{{name}} said nothing",
-    "voteTied": "The vote was tied, so chance picked who stood accused."
+    "voteTied": "The vote was tied, so chance picked who stood accused.",
+    "youWon": "You win",
+    "youLost": "You lose",
+    "imposterStamp": "Imposter",
+    "skip": "Skip to the end",
+    "awards": "Awards",
+    "award_sharp": "Sharp eye",
+    "award_smooth": "Smooth liar",
+    "award_herring": "Red herring"
   },
   "lobby": {
     "badge": "Lobby",

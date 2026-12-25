@@ -1,16 +1,18 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
+import { useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { Trophy } from 'lucide-react'
-import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
 
-import { Avatar } from '../components/Avatar'
+import { CASE_STEPS, CaseClosed } from '@/components/CaseClosed'
+import { useStaggeredCount } from '@/hooks/useStaggeredCount'
+import { outcomeFor, roundAwards } from '@/lib/round-awards'
+import { useSfx } from '@/sfx/use-sfx'
 import { NextRoundPlan } from '../components/NextRoundPlan'
 import { SeerTable } from '../components/SpectatorPick'
 import { Standings } from '../components/Standings'
+import { VoteTally } from '@/components/VoteTally'
 import { PairRating } from '../components/PairRating'
 import { RuleWheel } from '../components/RuleWheel'
 import { GameScreen } from '../components/layout/GameScreen'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -84,6 +86,9 @@ function timelineLabel(
   }
 }
 
+/** Long enough to gasp. */
+const BEAT_MS = 1100
+
 export default function Reveal({
   gameState,
   isHost,
@@ -98,6 +103,13 @@ export default function Reveal({
   const categoryOnly = gameState.gameSettings.categoryOnly
   const imposters = Object.values(gameState.players).filter((p) => p.isImposter)
   const roles = Object.values(gameState.players).filter((p) => p.role)
+
+  const { play } = useSfx()
+  // An abandoned round has no ending worth staging.
+  const abandoned = gameState.revealReason === 'imposter_left' || gameState.revealReason === 'too_few_players'
+  const still = useReducedMotion() === true || abandoned
+  const onBeat = useCallback(() => play('vote'), [play])
+  const beats = useStaggeredCount(CASE_STEPS, BEAT_MS, still, onBeat)
 
   useEffect(() => {
     // Abandoned rounds have no winner and do not count.
@@ -186,43 +198,72 @@ export default function Reveal({
           {t('reveal.spectatorNote')}
         </p>
       ) : null}
-      <Card className="transition-shadow duration-200 motion-reduce:transition-none">
-        <CardHeader className="text-center">
-          <Badge variant="outline">{t('reveal.roundOver')}</Badge>
-          <CardTitle className="flex items-center justify-center gap-2 text-3xl">
-            <Trophy className="size-8 text-primary" aria-hidden />
-            {t('reveal.title')}
-          </CardTitle>
-          <CardDescription className="flex justify-center py-2 text-lg">
-            <span className="stamp text-2xl motion-safe:animate-stamp sm:text-3xl">{winnerLabel}</span>
-          </CardDescription>
-          {gameState.revealReason === 'twist' ? (
-            <p className="text-sm text-muted-foreground">
-              {gameState.twist === 'all_imposters'
-                ? t('reveal.twistAllDesc')
-                : gameState.accusedId
-                  ? t('reveal.twistNoneAccused', {
-                      name: gameState.players[gameState.accusedId]?.name ?? '',
-                    })
-                  : t('reveal.twistNoneSkipped')}{' '}
-              {t('reveal.twistNoScore')}
-            </p>
-          ) : null}
-          {gameState.finalGuess ? (
-            <p className="text-sm text-muted-foreground">
-              {gameState.finalGuess.text
-                ? t('reveal.finalGuessMade', {
-                    name: gameState.finalGuess.name,
-                    guess: gameState.finalGuess.text,
+      <CaseClosed
+        step={beats.count}
+        still={still}
+        onSkip={beats.finish}
+        verdict={winnerLabel}
+        outcome={outcomeFor(me, gameState)}
+        imposters={imposters}
+        words={[
+          { label: t('reveal.crewWord'), word: gameState.word || '—', imposter: false },
+          {
+            label: t(categoryOnly ? 'reveal.imposterCategory' : 'reveal.imposterWord'),
+            word: (categoryOnly ? categoryLabel(gameState.category, t) : gameState.imposterWord) || '—',
+            imposter: true,
+          },
+        ]}
+        awards={roundAwards(gameState)}
+      >
+        {gameState.revealReason === 'twist' ? (
+          <p className="text-sm text-muted-foreground">
+            {gameState.twist === 'all_imposters'
+              ? t('reveal.twistAllDesc')
+              : gameState.accusedId
+                ? t('reveal.twistNoneAccused', {
+                    name: gameState.players[gameState.accusedId]?.name ?? '',
                   })
-                : t('reveal.finalGuessTimeout', { name: gameState.finalGuess.name })}
-            </p>
-          ) : null}
-          {gameState.voteTied ? (
-            <p className="text-sm text-muted-foreground">{t('reveal.voteTied')}</p>
-          ) : null}
+                : t('reveal.twistNoneSkipped')}{' '}
+            {t('reveal.twistNoScore')}
+          </p>
+        ) : null}
+        {gameState.finalGuess ? (
+          <p className="text-sm text-muted-foreground">
+            {gameState.finalGuess.text
+              ? t('reveal.finalGuessMade', {
+                  name: gameState.finalGuess.name,
+                  guess: gameState.finalGuess.text,
+                })
+              : t('reveal.finalGuessTimeout', { name: gameState.finalGuess.name })}
+          </p>
+        ) : null}
+        {gameState.voteTied ? (
+          <p className="text-sm text-muted-foreground">{t('reveal.voteTied')}</p>
+        ) : null}
+      </CaseClosed>
+
+      {/* The rest would give the ending away. */}
+      {beats.done ? (
+        <>
+      <Card className="transition-shadow duration-200 motion-reduce:transition-none">
+        <CardHeader>
+          <CardTitle className="text-lg">{t('reveal.votesTitle')}</CardTitle>
+          <CardDescription>{t('reveal.votesDesc')}</CardDescription>
         </CardHeader>
+        <CardContent>
+          <VoteTally votes={gameState.votes} players={gameState.players} />
+        </CardContent>
       </Card>
+
+      {gameState.pairPackId ? (
+        <PairRating
+          ratings={gameState.pairRatings ?? {}}
+          userId={me.id}
+          onRate={
+            me.isSpectator ? undefined : (rating) => send({ type: 'RATE_PAIR', rating })
+          }
+        />
+      ) : null}
 
       <Standings
         title={t('match.title')}
@@ -241,32 +282,6 @@ export default function Reveal({
         winners={gameState.matchWinners}
       />
       <SeerTable gameState={gameState} myId={me.id} />
-
-      {imposters.length > 0 ? (
-        <Card className="border-destructive/40 bg-destructive/5 transition-shadow duration-200 motion-reduce:transition-none">
-          <CardHeader>
-            <CardTitle className="text-lg text-destructive">
-              {t(imposters.length > 1 ? 'reveal.imposterCardTitleMany' : 'reveal.imposterCardTitle')}
-            </CardTitle>
-            <CardDescription>{t('reveal.imposterCardDesc')}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-3 pb-8">
-            <ul className="flex flex-wrap justify-center gap-8">
-              {imposters.map((p) => (
-                <li key={p.id} className="flex flex-col items-center gap-3">
-                  <Avatar
-                    user={{ id: p.id, name: p.name, avatar: p.avatar }}
-                    size={80}
-                    className="border-2 border-destructive/40"
-                  />
-                  <p className="text-2xl font-semibold text-foreground">{p.name}</p>
-                </li>
-              ))}
-            </ul>
-            <PlaygroundFrame id="suspect-card-reveal" />
-          </CardContent>
-        </Card>
-      ) : null}
 
       {roles.length > 0 ? (
         <Card>
@@ -311,84 +326,6 @@ export default function Reveal({
           </CardContent>
         </Card>
       ) : null}
-
-      <Card className="transition-shadow duration-200 motion-reduce:transition-none">
-        <CardHeader>
-          <CardTitle className="text-lg">{t('reveal.wordsTitle')}</CardTitle>
-          <CardDescription>{t('reveal.wordsDesc')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex flex-col gap-1 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3">
-            <span className="text-xs font-medium uppercase tracking-wide text-emerald-900/80 dark:text-emerald-100/80">
-              {t('reveal.crewWord')}
-            </span>
-            <span className="text-lg font-semibold text-foreground">
-              {gameState.word || '—'}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1 rounded-lg border border-rose-500/25 bg-rose-500/10 px-4 py-3">
-            <span className="text-xs font-medium uppercase tracking-wide text-rose-900/80 dark:text-rose-100/80">
-              {t(categoryOnly ? 'reveal.imposterCategory' : 'reveal.imposterWord')}
-            </span>
-            <span className="text-lg font-semibold text-foreground">
-              {(categoryOnly ? categoryLabel(gameState.category, t) : gameState.imposterWord) ||
-                '—'}
-            </span>
-          </div>
-          {gameState.pairPackId ? (
-            <PairRating
-              ratings={gameState.pairRatings ?? {}}
-              userId={me.id}
-              onRate={
-                me.isSpectator ? undefined : (rating) => send({ type: 'RATE_PAIR', rating })
-              }
-            />
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <Card className="transition-shadow duration-200 motion-reduce:transition-none">
-        <CardHeader>
-          <CardTitle className="text-lg">{t('reveal.votesTitle')}</CardTitle>
-          <CardDescription>{t('reveal.votesDesc')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-2 text-sm">
-            {Object.entries(gameState.votes).map(([voterId, targetId]) => {
-              const voter = gameState.players[voterId]
-              const target =
-                targetId === VOTE_SKIP_VALUE ? null : gameState.players[targetId]
-              const skip = targetId === VOTE_SKIP_VALUE
-              const votedImposter = !skip && target?.isImposter === true
-              const borderClass = skip
-                ? 'border-l-amber-500/80 bg-amber-500/5'
-                : votedImposter
-                  ? 'border-l-emerald-500/80 bg-emerald-500/5'
-                  : 'border-l-primary/50 bg-primary/5'
-              return (
-                <li
-                  key={voterId}
-                  className={`flex flex-wrap items-baseline gap-x-2 rounded-md border border-border/60 border-l-4 px-3 py-2 transition-colors duration-150 motion-reduce:transition-none ${borderClass}`}
-                >
-                  <span className="font-medium text-foreground">
-                    {voter?.name ?? voterId}
-                  </span>
-                  <span className="text-muted-foreground">→</span>
-                  <span className={skip ? 'font-medium text-amber-800 dark:text-amber-200' : ''}>
-                    {skip
-                      ? t('voting.skipVote')
-                      : (target?.name ?? targetId)}
-                  </span>
-                </li>
-              )
-            })}
-            {Object.keys(gameState.votes).length === 0 ? (
-              <li className="text-muted-foreground">{t('reveal.noVotesList')}</li>
-            ) : null}
-          </ul>
-        </CardContent>
-      </Card>
-
 
       {gameState.roundTimeline && gameState.roundTimeline.length > 0 ? (
         <Card className="transition-shadow duration-200 motion-reduce:transition-none">
@@ -480,6 +417,8 @@ export default function Reveal({
       ) : (
         <p className="text-center text-sm text-muted-foreground">{t('reveal.waitingHost')}</p>
       )}
+        </>
+      ) : null}
     </GameScreen>
   )
 }

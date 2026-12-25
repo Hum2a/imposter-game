@@ -128,7 +128,6 @@
     "you": "Tú",
     "confirmVote": "Confirmar voto",
     "voteSubmitted": "Voto enviado",
-    "confirmAriaVoted": "Ya votaste",
     "confirmAriaSelect": "Confirmar voto — elige un jugador primero",
     "confirmAriaFor": "Confirmar voto por {{name}}",
     "whoImposterTwo": "¿Quién es uno de los impostores?",
@@ -137,7 +136,12 @@
     "yourVoteSkip": "Has votado pasar. Puedes cambiarlo hasta que voten todos.",
     "yourVoteMark": "Tu voto",
     "changeVote": "Cambiar voto",
-    "undoVote": "Retirar mi voto"
+    "undoVote": "Retirar mi voto",
+    "wanted": "Se busca",
+    "skipHint": "¿No lo ves claro? Volved a por más pistas.",
+    "tallyCount_one": "{{count}} voto",
+    "tallyCount_other": "{{count}} votos",
+    "tallyFrom": "De {{names}}"
   },
   "reveal": {
     "spectatorNote": "Entraste como espectador — jugarás con normalidad tras el próximo lobby o inicio de ronda.",
@@ -148,9 +152,6 @@
     "wrongAccusation": "Acusación incorrecta — gana el impostor",
     "noVotes": "Sin votos",
     "imposterCardTitle": "El impostor",
-    "imposterCardDesc": "Revelación de esta ronda",
-    "wordsTitle": "Palabras",
-    "wordsDesc": "Con qué jugaba cada bando.",
     "crewWord": "Palabra del equipo",
     "imposterWord": "Palabra del impostor",
     "votesTitle": "Votos",
@@ -164,7 +165,7 @@
     "backLobby": "Volver al lobby",
     "nextRoundAria": "Empezar otra ronda con palabras nuevas",
     "nextRoundRotatesHostHint": "Con anfitrión rotativo, el siguiente jugador en orden será anfitrión para los controles (siguiente ronda de pistas, votación, etc.).",
-    "backLobbyAria": "Devolver a todos al lobby",
+    "backLobbyAria": "Volver al lobby con todos",
     "waitingHost": "Esperando al anfitrión para otra ronda o volver al lobby.",
     "imposterLeft": "{{name}} era el impostor y ha huido de la mesa. No gana nadie",
     "tooFewPlayers": "{{name}} se ha ido y la mesa es demasiado pequeña. No gana nadie",
@@ -188,7 +189,15 @@
     "timelinePhaseDefence": "Turno de la defensa",
     "timelineDefence": "{{name}} dijo «{{text}}»",
     "timelineNoDefence": "{{name}} no dijo nada",
-    "voteTied": "Hubo empate, así que el azar eligió a quién acusar."
+    "voteTied": "Hubo empate, así que el azar eligió a quién acusar.",
+    "youWon": "Has ganado",
+    "youLost": "Has perdido",
+    "imposterStamp": "Impostor",
+    "skip": "Ir al final",
+    "awards": "Premios",
+    "award_sharp": "Ojo de lince",
+    "award_smooth": "Pico de oro",
+    "award_herring": "Pista falsa"
   },
   "lobby": {
     "badge": "Lobby",

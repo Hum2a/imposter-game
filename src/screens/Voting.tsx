@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, CircleDot, Clock } from 'lucide-react'
 
@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { Separator } from '@/components/ui/separator'
 import type { ClientMessage, Player } from '../types/game'
 import { VOTE_SKIP_VALUE } from '../types/game'
@@ -33,13 +34,14 @@ type VotingProps = AuthUserProps & {
 
 type Selection = 'skip' | string
 
-/** Marks the vote the server holds, in words as well as colour. */
-function VoteMark() {
+/** Lands on the vote the server holds. */
+function VoteStamp({ className }: { className: string }) {
   const { t } = useTranslation()
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
-      <Check className="size-3" aria-hidden />
-      {t('voting.yourVoteMark')}
+    <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <span className={cn('stamp text-base motion-safe:animate-stamp', className)}>
+        {t('voting.yourVoteMark')}
+      </span>
     </span>
   )
 }
@@ -72,6 +74,22 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
   const voteEnds = gameState.voteEndsAt
   const voteRemaining =
     voteEnds != null ? Math.max(0, Math.ceil((voteEnds - now) / 1000)) : null
+
+  // One tab stop for the whole ballot; arrow keys move between names, then skip.
+  const ballot = useRef<HTMLDivElement>(null)
+  const choices: Selection[] = [...votingPlayers.filter((p) => p.id !== me.id).map((p) => p.id), 'skip']
+  const tabStop = selected !== null && choices.includes(selected) ? selected : choices[0]
+  const onArrow = (e: KeyboardEvent) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    const from = choices.indexOf((document.activeElement as HTMLElement | null)?.dataset.choice ?? '')
+    const next = choices[(from + step + choices.length) % choices.length]!
+    setSelected(next)
+    for (const el of ballot.current?.querySelectorAll<HTMLElement>('[data-choice]') ?? []) {
+      if (el.dataset.choice === next) el.focus()
+    }
+  }
 
   const confirm = () => {
     if (!selected || upToDate || isSpectator) return
@@ -156,55 +174,66 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <Button
-            type="button"
-            variant={selected === 'skip' ? 'default' : 'outline'}
-            role="radio"
-            aria-checked={selected === 'skip'}
-            aria-label={t('voting.skipAria')}
-            className="min-h-11 w-full justify-center text-base font-medium"
-            onClick={() => setSelected('skip')}
-          >
-            {t('voting.skipVote')}
-            {myVote === 'skip' ? <VoteMark /> : null}
-          </Button>
           <div
-            className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3"
+            ref={ballot}
+            className="flex min-w-0 flex-col gap-4"
             role="radiogroup"
             aria-labelledby="voting-heading"
+            onKeyDown={onArrow}
           >
-            {votingPlayers.map((p) => {
-              const isSelf = p.id === me.id
-              const isSelected = selected === p.id
-              const label = isSelf
-                ? t('voting.cannotVoteSelf', { name: p.name })
-                : t('voting.selectToVote', { name: p.name })
-              return (
-                <Button
-                  key={p.id}
-                  type="button"
-                  variant={isSelected ? 'default' : 'outline'}
-                  disabled={isSelf}
-                  role="radio"
-                  aria-checked={isSelected}
-                  aria-label={label}
-                  className="min-h-11 h-auto flex-col gap-2 py-4 font-normal transition-colors duration-150 motion-reduce:transition-none"
-                  onClick={() => setSelected(p.id)}
-                >
-                  <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={56} />
-                  <span className="max-w-full truncate text-sm font-medium">{p.name}</span>
-                  <span className="max-w-full truncate text-xs opacity-80">
-                    {gameState.revealedClues[p.id]
-                      ? `“${gameState.revealedClues[p.id]}”`
-                      : t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
-                  </span>
-                  {isSelf ? (
-                    <span className="text-xs text-muted-foreground">{t('voting.you')}</span>
-                  ) : null}
-                  {myVote === p.id ? <VoteMark /> : null}
-                </Button>
-              )
-            })}
+            <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {votingPlayers.map((p) => {
+                const isSelf = p.id === me.id
+                const isSelected = selected === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={isSelf}
+                    role="radio"
+                    data-choice={p.id}
+                    tabIndex={tabStop === p.id ? 0 : -1}
+                    aria-checked={isSelected}
+                    aria-label={
+                      isSelf
+                        ? t('voting.cannotVoteSelf', { name: p.name })
+                        : t('voting.selectToVote', { name: p.name })
+                    }
+                    className={cn('poster', isSelected && 'poster-picked')}
+                    onClick={() => setSelected(p.id)}
+                  >
+                    <span aria-hidden className="font-display text-xl tracking-wide sm:text-2xl">
+                      {t(isSelf ? 'voting.you' : 'voting.wanted')}
+                    </span>
+                    <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={64} />
+                    <span className="max-w-full truncate font-semibold">{p.name}</span>
+                    <span className="max-w-full font-mono text-xs [overflow-wrap:anywhere]">
+                      {gameState.revealedClues[p.id]
+                        ? `“${gameState.revealedClues[p.id]}”`
+                        : t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
+                    </span>
+                    {myVote === p.id ? <VoteStamp className="bg-[oklch(0.95_0.03_90)]" /> : null}
+                  </button>
+                )
+              })}
+            </div>
+            <button
+              type="button"
+              role="radio"
+              data-choice="skip"
+              tabIndex={tabStop === 'skip' ? 0 : -1}
+              aria-checked={selected === 'skip'}
+              aria-label={t('voting.skipAria')}
+              className={cn(
+                'relative flex min-h-16 w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border-2 border-dashed px-4 py-3 text-foreground outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring motion-reduce:transition-none',
+                selected === 'skip' ? 'border-foreground bg-accent' : 'border-muted-foreground/60 hover:border-foreground'
+              )}
+              onClick={() => setSelected('skip')}
+            >
+              <span className="font-semibold">{t('voting.skipVote')}</span>
+              <span className="text-sm text-muted-foreground">{t('voting.skipHint')}</span>
+              {myVote === 'skip' ? <VoteStamp className="bg-card" /> : null}
+            </button>
           </div>
         </CardContent>
         <Separator />
@@ -254,7 +283,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             disabled={!selected || upToDate}
             aria-label={
               upToDate
-                ? t('voting.confirmAriaVoted')
+                ? undefined
                 : selected === 'skip'
                   ? t('voting.confirmAriaSkip')
                   : selected

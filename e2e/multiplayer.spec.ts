@@ -201,7 +201,7 @@ test('points, a stake and a match winner on the podium', async ({ browser }) => 
     await expect(page.getByText('Stake +2').first()).toBeVisible()
   })
   await expect(host.getByRole('button', { name: 'New match' })).toBeVisible()
-  await host.getByRole('button', { name: 'Return everyone to the lobby' }).click()
+  await host.getByRole('button', { name: 'Back to lobby for everyone' }).click()
   await everyone(seats, async (page) => {
     await expect(page.getByText('Last match')).toBeVisible()
   })
