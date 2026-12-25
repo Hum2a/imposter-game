@@ -35,7 +35,7 @@ Each counts once per table until everybody leaves. A table that reaches a step h
 
 ## Alerts
 
-The **Daily alerts** workflow fails, and GitHub emails you, when a step lost 15 points or more in the last 7 days against the 28 before, with at least 30 tables on both sides.
+The **Alerts** workflow looks once a day and fails, and GitHub emails you, when a step lost 15 points or more in the last 7 days against the 28 before, with at least 30 tables on both sides.
 
 1. `select * from v_table_drops;` shows the step, the place and both percentages.
 2. `select * from v_table_funnel_weekly` shows whether it is one pack or one table size.

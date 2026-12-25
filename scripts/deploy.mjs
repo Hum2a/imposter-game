@@ -257,6 +257,8 @@ function cmdParty(vars) {
     '--var',
     `ALLOW_DISCORD_ACTIVITY_ORIGINS=${allowDiscordActivityOrigins}`,
   ]
+  const release = spawnSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim()
+  if (release) args.push('--var', `RELEASE=${release}`)
   // For the anonymous totals (docs/FUNNEL.md). Both are public values. Left out of wrangler.party.toml so local games never count.
   const supabaseUrl = vars.VITE_SUPABASE_URL?.trim()
   const supabaseKey = (vars.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY || '').trim()

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { reportError } from '@/lib/report-error'
 
 type Props = { children: ReactNode }
 type State = { error: Error | null }
@@ -9,6 +10,10 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { error }
+  }
+
+  componentDidCatch(error: Error) {
+    reportError('screen', error)
   }
 
   render() {

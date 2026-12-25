@@ -1,26 +1,40 @@
-# Asks the database once a day whether anything looks wrong, and fails if so: GitHub then emails you.
-# What to do about it: docs/FUNNEL.md
-name: Daily alerts
+# Asks the database whether anything looks wrong, and fails if so: GitHub then emails you.
+# What to do about it: docs/RUNBOOK_ERRORS.md and docs/FUNNEL.md
+name: Alerts
 
 on:
   schedule:
-    - cron: '37 17 * * *'
+    # Every four hours for errors. The funnel is looked at once a day.
+    - cron: '37 1,5,9,13,17,21 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  URL: ${{ secrets.VITE_SUPABASE_URL }}
+  KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+  DOCS: ${{ github.server_url }}/${{ github.repository }}/blob/master/docs
+
 jobs:
-  funnel:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Has any step of the game started losing tables?
-        env:
-          URL: ${{ secrets.VITE_SUPABASE_URL }}
-          KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Look for error spikes and lost tables
         run: |
-          alerts=$(curl -sS --fail-with-body --retry 3 --max-time 30 -X POST "$URL/rest/v1/rpc/funnel_alerts" \
-            -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}')
-          echo "$alerts" | jq -r '.[] | "::error::\(.). See docs/FUNNEL.md"'
-          [ "$(echo "$alerts" | jq length)" = 0 ]
+          failed=0
+          ask() {
+            local alerts
+            alerts=$(curl -sS --fail-with-body --retry 3 --max-time 30 -X POST "$URL/rest/v1/rpc/$1" \
+              -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}') || { echo "::error::Could not ask the database: $alerts"; failed=1; return; }
+            echo "$alerts" | jq -r --arg doc "$DOCS/$2" '.[] | "::error::\(.). What to do: \($doc)"'
+            [ "$(echo "$alerts" | jq length)" = 0 ] || failed=1
+          }
+          ask error_alerts RUNBOOK_ERRORS.md
+          # GitHub can start a scheduled run late, so this allows for a few hours.
+          hour=$((10#$(date -u +%H)))
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || { [ $hour -ge 17 ] && [ $hour -lt 21 ]; }; then
+            ask funnel_alerts FUNNEL.md
+          fi
+          exit $failed

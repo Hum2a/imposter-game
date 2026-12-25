@@ -4,6 +4,7 @@ import { before, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 
+import { ERROR_AREAS } from '../server/src/error-report.ts'
 import { TABLE_SIZES, TABLE_STEPS } from '../server/src/table-count.ts'
 import { WORD_PACKS } from '../server/src/word-packs.ts'
 import { SOURCES } from '../src/lib/funnel.ts'
@@ -111,6 +112,32 @@ test('tables are counted by place, size and pack, and a drop raises an alert', a
     'Table size 5-6 finishes 75% of the time (8 tables).',
     'Pack "classic": 8 tables, 50% played again.',
   ])
+})
+
+test('errors are grouped by release, and a sudden rise raises an alert', async () => {
+  const record = (side = 'client', area = 'screen', release = 'abc1234', text = 'Error: x') =>
+    as('anon', '', `select record_error('${side}', '${area}', '${release}', '${text}', 'index.js:1:2')`)
+  const alerts = async () => (await as('anon', '', 'select error_alerts() as a')).map((r) => r.a)
+  for (const area of ERROR_AREAS) await record('client', area)
+  await record()
+  await record('client', 'screen', 'unknown')
+  await assert.rejects(record('client', 'screen', 'Ada'), /check constraint/)
+  await assert.rejects(record('client', 'screen', 'abc1234', 'x'.repeat(161)), /check constraint/)
+  for (const role of ['anon', 'authenticated'] as const) {
+    for (const name of ['error_daily', 'v_errors', 'v_error_spikes']) {
+      await assert.rejects(as(role, ADA, `select * from ${name}`), /permission denied/, name)
+    }
+  }
+  const { rows } = await db.query<{ total: number }>(`select total from v_errors where area = 'screen' and release = 'abc1234'`)
+  assert.deepEqual(rows.map((r) => Number(r.total)), [2])
+  assert.deepEqual(await alerts(), [])
+  for (let i = 0; i < 5; i++) await record('server', 'message')
+  assert.deepEqual(await alerts(), ['The game server is failing much more than usual'])
+  await db.exec(`insert into error_daily values ((now() at time zone 'utc')::date - 1, 'server', 'message', 'abc1234', 'usual', '', 21)`)
+  assert.deepEqual(await alerts(), [], 'three a day is usual, so five is not three times that')
+  await db.exec(`insert into error_daily values ((now() at time zone 'utc')::date - 91, 'server', 'message', 'abc1234', 'old', '', 1)`)
+  await record('server', 'timer')
+  assert.equal((await db.query(`select 1 from error_daily where text = 'old'`)).rows.length, 0)
 })
 
 test('nobody can ask who is friends with, or has blocked, whom', async () => {
