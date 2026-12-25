@@ -1,3 +1,4 @@
+// From React Bits, changed for this game. MIT + Commons Clause: licences/react-bits.txt
 'use client';
 
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';

@@ -14,7 +14,22 @@ Dependabot looks every Monday (GitHub Actions: monthly). `.github/dependabot.yml
 3. **Not wanted or broken:** close it and say why. Never leave one open for more than two weeks.
 4. **One at a time.** Never merge them all in one go: when something breaks, you want to know which one did it.
 
-Security fixes go in the same week, whatever day it is. `npm audit --omit=dev` shows what reaches players.
+Security fixes go in the same week, whatever day it is.
+
+## What checks them
+
+`npm run packages:check` runs on every pull request. It fails on:
+
+- a **high or critical hole** in anything players get or the server runs, unless it is in `.github/accepted-holes.json` with a reason and an end date. After that date it fails again.
+- a package that **npm did not sign**, or whose signature is wrong.
+
+Also:
+
+- CI, releases and deploys install with `npm ci`: exactly the lock file, checked against its fingerprints. A test fails if anything in there comes from outside npm.
+- The Supabase tool in the workflows is fixed to one version, because it gets the database password. Raise it by hand: search for `supabase@`.
+- The workflows use only GitHub's own actions.
+- Every release carries `parts.cdx.json`, a list of everything inside (an SBOM, CycloneDX). Use it to answer "are we affected?" when a hole makes the news.
+- An install script only runs for packages npm has been told about. Do not approve one without reading it.
 
 ## Known and accepted
 

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { getSpecimenFrameProps } from '@hum2a/playground'
 import type { Plugin } from 'vite'
+import { toy } from './vite-plugin-toy.ts'
 
 const LOCAL = /^(localhost|127\.0\.0\.1)(:|$)/
 const web = (address: string | undefined) => {
@@ -52,8 +52,8 @@ export const CACHING: Record<string, string> = {
 /** The About page's little toy runs in its own sandboxed frame, which follows this page's rules. */
 async function toyScripts(): Promise<string[]> {
   // Browsers turn Windows line endings into plain ones before they check a script.
-  const toy = await getSpecimenFrameProps('party-join-handoff')
-  return [...(toy?.srcDoc ?? '').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!.replace(/\r\n?/g, '\n'))
+  const { frame, still } = await toy()
+  return [...`${frame.srcDoc}${still}`.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!.replace(/\r\n?/g, '\n')).filter((code, i, all) => all.indexOf(code) === i)
 }
 
 /** Writes dist/_headers for Cloudflare Pages, and sends the same from `vite preview` so the browser tests run under it. */

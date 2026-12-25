@@ -7,7 +7,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 LOCAL_DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-supabase() { npx --yes supabase@2 "$@"; }
+supabase() { npx --yes supabase@2.122.1 "$@"; }
 print() { PGOPTIONS='-c search_path=' psql "$1" -X -v ON_ERROR_STOP=1 -f "$here/fingerprint.sql"; }
 
 case ${1:-} in

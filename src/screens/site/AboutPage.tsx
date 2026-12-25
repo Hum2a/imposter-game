@@ -22,7 +22,10 @@ export function AboutPage() {
           <p>{t('site.aboutP2')}</p>
           <p>{t('site.aboutP3')}</p>
         </div>
-        <PlaygroundFrame id="party-join-handoff" className="mt-4" />
+        <PlaygroundFrame className="mt-4" />
+        <p className="text-sm">
+          <a className="text-primary underline-offset-4 hover:underline" href="/licences.txt">{t('site.licences')}</a>
+        </p>
       </main>
     </GameAtmosphere>
   )

@@ -1,47 +1,14 @@
-import { useEffect, useState } from 'react'
-import { isPlain } from '@/lib/comfort'
+import toy from 'virtual:toy'
 
-type FrameProps = {
-  title: string
-  sandbox: string
-  width: number
-  height: number
-  srcDoc: string
-}
+import { usePlain } from '@/lib/comfort'
 
 /**
- * Sandboxed specimen from @hum2a/playground.
- * The package exports HTML/CSS/JS specimens and iframe props, not React components,
- * and its docs forbid injecting that source into the host page.
+ * A piece of @hum2a/playground, put in while building (vite-plugin-toy.ts).
+ * It is a page of its own and runs in a locked-in frame, never in ours.
  */
-export function PlaygroundFrame({
-  id,
-  className,
-}: {
-  id: string
-  className?: string
-}) {
-  const [frame, setFrame] = useState<FrameProps | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    const reduced = isPlain()
-    // Half a megabyte, so it comes after the words. Without it the page still reads fine.
-    void import('@hum2a/playground')
-      .then(({ getSpecimenFrameProps }) => getSpecimenFrameProps(id, { forceReducedMotion: reduced }))
-      .then((next) => {
-        if (!cancelled) setFrame(next ?? null)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [id])
-
-  if (!frame) {
-    return <div className={className} aria-hidden style={{ minHeight: 160 }} />
-  }
-
+export function PlaygroundFrame({ className }: { className?: string }) {
+  const { frame, still } = toy
+  const plain = usePlain()
   return (
     <iframe
       className={className}
@@ -49,7 +16,7 @@ export function PlaygroundFrame({
       sandbox={frame.sandbox}
       width={frame.width}
       height={frame.height}
-      srcDoc={frame.srcDoc}
+      srcDoc={plain ? still : frame.srcDoc}
       loading="lazy"
       style={{ maxWidth: '100%', border: 0, borderRadius: 16 }}
     />

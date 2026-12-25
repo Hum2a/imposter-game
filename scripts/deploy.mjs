@@ -23,6 +23,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { scanFolder } from './secret-scan.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')
@@ -355,6 +356,14 @@ function cmdPages(vars) {
   })
   if (build.error) throw build.error
   if (build.status !== 0 && build.status !== null) process.exit(build.status)
+
+  if (!dryRun) {
+    const leaked = scanFolder(resolve(root, 'dist'), { ...process.env, ...vars })
+    if (leaked.length) {
+      console.error(`[deploy] Stopped. The website would show a secret (docs/SECRETS.md):\n${leaked.join('\n')}`)
+      process.exit(1)
+    }
+  }
 
   const branch = vars.CF_PAGES_BRANCH?.trim()
   const pagesArgs = ['pages', 'deploy', 'dist', '--project-name', project]

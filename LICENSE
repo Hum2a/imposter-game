@@ -1,5 +1,8 @@
 MIT License
 
+This covers the game's own code. Pieces by other people keep their own licence:
+see docs/LICENCES.md and the licences folder.
+
 Copyright (c) 2026 Imposter contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

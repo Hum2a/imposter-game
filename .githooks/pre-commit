@@ -1,0 +1,3 @@
+#!/bin/sh
+# No keys or passwords in a commit (docs/SECRETS.md).
+exec node scripts/secret-scan.mjs --staged

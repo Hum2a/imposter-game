@@ -28,3 +28,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+declare module 'virtual:toy' {
+  const toy: { frame: { title: string; sandbox: string; width: number; height: number; srcDoc: string }; still: string }
+  export default toy
+}

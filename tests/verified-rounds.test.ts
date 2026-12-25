@@ -194,3 +194,15 @@ test('a room without a signing secret says so and sends no receipts', async () =
     assert.equal(conn.states().find((s) => s.phase === 'reveal')!.signedResults, false)
   }
 })
+
+test('the key can be changed the way docs/SECRETS.md says', async () => {
+  const base = JSON.parse(receiptOf((await playedRound()).conns.get(ADA)!)!.payload) as RoundResult
+  const next = 'the-next-test-only-secret-0123456789ab'
+  const receipt = async (key: string, id: string) => (await signRoundResults([{ ...base, receipt_id: id }], key)).get(ADA)!
+  const id = (n: number) => `00000000-0000-4000-8000-0000000000f${n}`
+  // The game server has the new key, the database not yet: refused, so the app saves it unverified.
+  assert.equal(await record(ADA, await receipt(next, id(1))), false)
+  await db.exec(`update vault.decrypted_secrets set decrypted_secret = '${next}' where name = 'round_result_secret'`)
+  assert.equal(await record(ADA, await receipt(next, id(2))), true)
+  assert.equal(await record(ADA, await receipt(SECRET, id(3))), false, 'the old key is worth nothing now')
+})

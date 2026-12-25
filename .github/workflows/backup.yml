@@ -61,14 +61,14 @@ jobs:
       - uses: actions/checkout@v7
       - name: A database with every migration and made-up people
         run: |
-          mkdir -p "$RUNNER_TEMP/old/supabase" && cd "$RUNNER_TEMP/old" && npx --yes supabase@2 init --force > /dev/null
+          mkdir -p "$RUNNER_TEMP/old/supabase" && cd "$RUNNER_TEMP/old" && npx --yes supabase@2.122.1 init --force > /dev/null
           cp -r "$GITHUB_WORKSPACE/supabase/migrations" supabase/
-          npx supabase@2 db start
+          npx supabase@2.122.1 db start
           psql "$LOCAL_DB" -X -q -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/scripts/backup/people.sql" > /dev/null
       - name: Copy it
         run: time scripts/backup/backup.sh dump "$LOCAL_DB" "$RUNNER_TEMP/backup"
       - name: Lose it
-        run: cd "$RUNNER_TEMP/old" && npx supabase@2 stop --no-backup
+        run: cd "$RUNNER_TEMP/old" && npx supabase@2.122.1 stop --no-backup
       - name: Start a new database
         run: time scripts/backup/backup.sh fresh "$RUNNER_TEMP/new"
       - name: Put the copy in

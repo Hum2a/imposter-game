@@ -4,9 +4,11 @@ import { defineConfig, loadEnv } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
-import { discordTokenDevPlugin } from './vite-plugin-discord-token'
-import { headersPlugin } from './vite-plugin-headers'
-import { offlinePlugin } from './vite-plugin-offline'
+import { discordTokenDevPlugin } from './vite-plugin-discord-token.ts'
+import { headersPlugin } from './vite-plugin-headers.ts'
+import { noticesPlugin } from './vite-plugin-notices.ts'
+import { offlinePlugin } from './vite-plugin-offline.ts'
+import { toyPlugin } from './vite-plugin-toy.ts'
 
 /** Trim, strip wrapping quotes, strip scheme/slashes — same intent as `normalizedPartyKitHost()`. */
 function normalizePartyKitHostInput(raw: string | undefined): string {
@@ -107,6 +109,8 @@ export default defineConfig(({ mode }) => {
       discordTokenDevPlugin(env),
       react(),
       babel({ presets: [reactCompilerPreset()] }),
+      toyPlugin(),
+      noticesPlugin(),
       offlinePlugin(release),
       headersPlugin({
         party: embeddedPartyKitHost,

@@ -616,7 +616,8 @@
       "two": "yellow",
       "three": "juicy",
       "four": "green"
-    }
+    },
+    "licences": "Who made the pieces we used"
   },
   "friends": {
     "title": "Friends",
