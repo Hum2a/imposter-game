@@ -36,6 +36,5 @@ test('nothing in the code turns text into markup or runs it', () => {
   const risky = /dangerouslySetInnerHTML|\.(?:inner|outer)HTML\s*=|insertAdjacentHTML|document\.write|\beval\(|new Function\(|srcDoc=/
   const files = ['src', 'server/src', 'workers'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((f) => `${dir}/${f}`))
   const found = files.filter((f) => /\.tsx?$/.test(f) && !f.includes('node_modules') && risky.test(readFileSync(f, 'utf8')))
-  // The toy's own page, from its package, in a locked-in frame. Nothing a player typed goes in.
-  assert.deepEqual(found.map((f) => f.replaceAll('\\', '/')), ['src/components/fun/PlaygroundFrame.tsx'], 'if another is needed, clean the text first and list the file here')
+  assert.deepEqual(found, [], 'if one is needed, clean the text first and list the file here')
 })

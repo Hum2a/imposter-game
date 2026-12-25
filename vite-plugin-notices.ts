@@ -8,8 +8,8 @@ const COPIED = [
   ['Magic UI: Border Beam', 'https://magicui.design', 'licences/magic-ui.txt'],
   ['shadcn/ui', 'https://ui.shadcn.com', 'licences/shadcn-ui.txt'],
 ] as const
-/** Fonts and styles arrive through CSS, and the toy while building, where the bundler does not name them. */
-const ALWAYS = ['@fontsource/alfa-slab-one', '@fontsource/courier-prime', '@fontsource/opendyslexic', '@hum2a/playground', 'tailwindcss']
+/** Fonts and styles arrive through CSS, where the bundler does not name them. */
+const ALWAYS = ['@fontsource/alfa-slab-one', '@fontsource/courier-prime', '@fontsource/opendyslexic', 'tailwindcss']
 
 /** `…/node_modules/@a/b/dist/x.js` → `…/node_modules/@a/b` */
 export const packageFolder = (id: string): string | null => /^\0?(.*[\\/]node_modules[\\/](?:@[^\\/]+[\\/])?[^\\/]+)[\\/]/.exec(id)?.[1] ?? null

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { faceName } from '@/lib/motion'
 import { presetEmojiFromAvatarToken } from '@/data/avatar-presets'
 import { SuspectAvatar } from '@/components/SuspectAvatar'
 import { parseSuspect, suspectFor } from '@/lib/suspect-avatar'
@@ -15,13 +16,16 @@ type AvatarProps = {
   user: AvatarSubject
   size?: number
   className?: string
+  /** Travels to its next place when the phase changes. At most one per player on a screen. */
+  glide?: boolean
 }
 
 /**
  * Discord CDN avatars can fail to load in the Activity iframe (CORS / embedding).
  * Fall back to a suspect drawn from the player's id.
  */
-export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
+export function Avatar({ user, size = 40, className = '', glide = false }: AvatarProps) {
+  const travel = glide ? { viewTransitionName: faceName(user.id), viewTransitionClass: 'face' } : undefined
   const [errored, setErrored] = useState(false)
 
   const presetEmoji = presetEmojiFromAvatarToken(user.avatar)
@@ -44,7 +48,7 @@ export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
     return (
       <div
         className={`grid shrink-0 place-items-center rounded-full bg-primary/15 text-lg leading-none ${className}`}
-        style={{ width: `${size / 16}rem`, height: `${size / 16}rem`, fontSize: `${Math.max(14, size * 0.45) / 16}rem` }}
+        style={{ ...travel, width: `${size / 16}rem`, height: `${size / 16}rem`, fontSize: `${Math.max(14, size * 0.45) / 16}rem` }}
         aria-hidden
       >
         {presetEmoji}
@@ -53,7 +57,7 @@ export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
   }
 
   if (!url) {
-    return <SuspectAvatar suspect={suspect ?? suspectFor(user.id)} size={size} className={className} />
+    return <SuspectAvatar suspect={suspect ?? suspectFor(user.id)} size={size} className={className} style={travel} />
   }
 
   return (

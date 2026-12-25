@@ -62,7 +62,6 @@
     "@eslint/js": "^10.0.1",
     "@fontsource/alfa-slab-one": "^5.3.1",
     "@fontsource/courier-prime": "^5.3.1",
-    "@hum2a/playground": "0.1.0",
     "@playwright/test": "^1.66.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "^4.3.5",

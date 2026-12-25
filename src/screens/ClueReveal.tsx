@@ -1,5 +1,5 @@
 import { ClueMutatorRule } from '../components/ClueMutatorRule'
-import { Fragment, useCallback, useState } from 'react'
+import { Fragment, useCallback, useState, type CSSProperties } from 'react'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { FastForward, Minus, ThumbsDown } from 'lucide-react'
@@ -28,6 +28,7 @@ import {
 import type { ClientMessage, Player } from '../types/game'
 import type { AuthUserProps } from './types'
 import { useStill } from '@/lib/comfort'
+import { SPRING } from '@/lib/motion'
 
 type ClueRevealProps = AuthUserProps & {
   me: Player
@@ -141,7 +142,10 @@ export default function ClueReveal({
                 heat: Math.min(1, marks / MAX_HEAT),
                 content: (
                   <>
-                    <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+                    {/* Each new mark gives them another shiver, harder the more there are. */}
+                    <span key={marks} className={cn('lively shrink-0', marks > 0 && 'shiver')} style={{ '--late': `${i * -1.7}s`, '--marks': Math.min(marks, MAX_HEAT) } as CSSProperties}>
+                      <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} glide />
+                    </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-1 @3xl:group-data-[ring]/table:w-full @3xl:group-data-[ring]/table:items-center">
                       <p className="flex max-w-full flex-wrap items-center gap-x-1.5 font-medium text-foreground @3xl:group-data-[ring]/table:justify-center">
                         <span className="truncate">{p.name}</span>
@@ -152,10 +156,10 @@ export default function ClueReveal({
                           key={faceUp ? 'face' : 'back'}
                           initial={still || !faceUp ? false : { rotateX: -90 }}
                           animate={{ rotateX: 0 }}
-                          transition={{ duration: 0.22, ease: 'easeOut' }}
+                          transition={SPRING.flip}
                           className={cn('evidence-tag max-w-full break-words', !faceUp && 'evidence-tag-back')}
                         >
-                          <span className={cn(!faceUp && 'invisible')}>
+                          <span className={faceUp ? 'typed' : 'invisible'}>
                             {clue || t(p.muted ? 'table.hiddenClue' : 'clueReveal.noClue')}
                           </span>
                         </motion.span>

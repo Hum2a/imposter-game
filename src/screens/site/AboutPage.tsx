@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
-import { PlaygroundFrame } from '@/components/fun/PlaygroundFrame'
+import { InviteHandoff } from '@/components/fun/InviteHandoff'
 
 export function AboutPage() {
   const { t } = useTranslation()
@@ -22,7 +22,7 @@ export function AboutPage() {
           <p>{t('site.aboutP2')}</p>
           <p>{t('site.aboutP3')}</p>
         </div>
-        <PlaygroundFrame className="mt-4" />
+        <InviteHandoff className="mt-4" />
         <p className="text-sm">
           <a className="text-primary underline-offset-4 hover:underline" href="/licences.txt">{t('site.licences')}</a>
         </p>

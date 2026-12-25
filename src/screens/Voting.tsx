@@ -132,7 +132,7 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
             <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
               {votingPlayers.map((p) => (
                 <li key={p.id} className="flex items-center gap-2">
-                  <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+                  <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} glide />
                   <span className="font-medium text-foreground">{p.name}</span>
                   <span>{voteLine(p)}</span>
                 <ConnectionBadge player={p} pausedAt={gameState.pausedAt} />
@@ -204,7 +204,10 @@ export default function Voting({ gameState, me, isHost, send }: VotingProps) {
                     <span aria-hidden className="font-display text-xl tracking-wide sm:text-2xl">
                       {t(isSelf ? 'voting.you' : 'voting.wanted')}
                     </span>
-                    <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={64} />
+                    {/* A hop when their own vote is in. */}
+                    <span key={String(p.hasVoted)} className={p.hasVoted ? 'hop' : undefined}>
+                      <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={64} glide />
+                    </span>
                     <span className="max-w-full truncate font-semibold">{p.name}</span>
                     <span className="max-w-full font-mono text-xs [overflow-wrap:anywhere]">
                       {gameState.revealedClues[p.id]

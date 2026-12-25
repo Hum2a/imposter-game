@@ -19,9 +19,37 @@ test.describe('gameplay (mock + party worker on :1999)', () => {
     })
   })
 
-  test('the old screen ignores taps while it fades out', async ({ page }) => {
+  test('faces travel to the next screen, which takes typing at once', async ({ page }) => {
+    await useFreshMockRoom(page, 'e2e-glide')
+    await page.addInitScript(() => {
+      window.localStorage.setItem('i18nextLng', 'en')
+      const w = window as unknown as { glides: Promise<string>[] }
+      w.glides = []
+      const start = document.startViewTransition.bind(document)
+      document.startViewTransition = (change) => {
+        const glide = start(change)
+        // Two faces with one name on a screen would stop it here.
+        w.glides.push(glide.ready.then(() => document.getAnimations().map((a) => (a.effect as KeyframeEffect).pseudoElement ?? '').join(' '), String))
+        return glide
+      }
+    })
+    await page.goto('/play')
+    const start = page.getByRole('button', { name: /Start game/i })
+    await expect(start).toBeVisible({ timeout: 120_000 })
+    await start.click()
+    // Start is far down the lobby. The next screen begins at its top.
+    await expect(page.getByText('Your secret card')).toBeInViewport()
+    await page.locator('#clue-input').click()
+    await page.keyboard.type('orchard')
+    await expect(page.locator('#clue-input')).toHaveValue('orchard')
+    const glides = await page.evaluate(() => Promise.all((window as unknown as { glides: Promise<string>[] }).glides))
+    expect(glides[0]).toContain('::view-transition-group(face-')
+  })
+
+  test('in a browser without that, the old screen ignores taps while it fades out', async ({ page }) => {
     await useFreshMockRoom(page, 'e2e-fade')
     await page.addInitScript(() => {
+      Object.defineProperty(Document.prototype, 'startViewTransition', { value: undefined })
       window.localStorage.setItem('i18nextLng', 'en')
     })
     await page.goto('/play')

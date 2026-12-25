@@ -10,7 +10,6 @@ import { noticesPlugin } from './vite-plugin-notices.ts'
 import { offlinePlugin } from './vite-plugin-offline.ts'
 import { pagesPlugin } from './vite-plugin-pages.ts'
 import { startPlugin } from './vite-plugin-start.ts'
-import { toyPlugin } from './vite-plugin-toy.ts'
 
 /** Trim, strip wrapping quotes, strip scheme/slashes — same intent as `normalizedPartyKitHost()`. */
 function normalizePartyKitHostInput(raw: string | undefined): string {
@@ -112,7 +111,6 @@ export default defineConfig(({ mode }) => {
       react(),
       babel({ presets: [reactCompilerPreset()] }),
       startPlugin(),
-      toyPlugin(),
       noticesPlugin(),
       offlinePlugin(release),
       pagesPlugin(),

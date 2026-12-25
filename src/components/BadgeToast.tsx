@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BadgeChip } from '@/components/RecordCard'
+import { Toast } from '@/components/Toast'
 import { Button } from '@/components/ui/button'
 import type { BadgeId } from '@/lib/player-record'
 import { cue } from '@/sfx/engine'
 import { useStill } from '@/lib/comfort'
+import { SPRING } from '@/lib/motion'
 
 /** New badges, at the foot of the screen until closed or the round moves on. */
 export function BadgeToast({ badges }: { badges: readonly BadgeId[] }) {
@@ -21,12 +23,12 @@ export function BadgeToast({ badges }: { badges: readonly BadgeId[] }) {
   }, [show])
 
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-bar flex justify-center p-4">
+    <Toast>
       {show ? (
         <motion.div
           initial={still ? false : { y: 80, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+          transition={SPRING.pop}
           className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border-2 border-primary bg-card p-4 shadow-piece"
         >
           <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -48,6 +50,6 @@ export function BadgeToast({ badges }: { badges: readonly BadgeId[] }) {
           </Button>
         </motion.div>
       ) : null}
-    </div>
+    </Toast>
   )
 }

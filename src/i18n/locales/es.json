@@ -162,7 +162,8 @@
     "skipHint": "¿No lo ves claro? Volved a por más pistas.",
     "tallyCount_one": "{{count}} voto",
     "tallyCount_other": "{{count}} votos",
-    "tallyFrom": "De {{names}}"
+    "tallyFrom": "De {{names}}",
+    "tied": "¡Empate!"
   },
   "reveal": {
     "spectatorNote": "Esta la has visto desde fuera. Juegas desde la siguiente.",
@@ -1490,5 +1491,16 @@
     "a5": "Unos minutos. Elige las reglas rápidas si quieres una más corta.",
     "q6": "¿Pueden jugar niños?",
     "a6": "El paquete familiar bloquea las palabrotas. Las mesas son privadas salvo que el anfitrión las ponga en la lista pública."
+  },
+  "faces": {
+    "label": "En la mesa",
+    "done": "{{name}}: pista lista",
+    "writing": "{{name}}: aún escribe"
+  },
+  "handoff": {
+    "invite": "Te han invitado a una mesa.",
+    "sit": "Siéntate",
+    "seated": "Ya estás dentro. No te fíes de nadie.",
+    "again": "Otra vez"
   }
 }

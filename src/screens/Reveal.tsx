@@ -271,7 +271,7 @@ export default function Reveal({
           <CardDescription>{t('reveal.votesDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <VoteTally votes={gameState.votes} players={gameState.players} />
+          <VoteTally votes={gameState.votes} players={gameState.players} tied={gameState.voteTied} />
         </CardContent>
       </Card>
 

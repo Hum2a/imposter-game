@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { EMOJI, useReactions } from '@/lib/reactions'
 import { useStill } from '@/lib/comfort'
+import { SPRING } from '@/lib/motion'
 
 /** Whatever this player just threw out, over the corner of their card. The tray reads it out. */
 export function ReactionBubble({ playerId }: { playerId: string }) {
@@ -20,7 +21,7 @@ export function ReactionBubble({ playerId }: { playerId: string }) {
             initial={still ? false : { opacity: 0, y: 14, scale: 0.5, rotate: -8 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
             exit={still ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -18 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+            transition={SPRING.pop}
             className={
               emoji
                 ? 'absolute left-0 top-0 text-4xl leading-none drop-shadow-md'

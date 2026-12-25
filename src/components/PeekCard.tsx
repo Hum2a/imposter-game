@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 import { useStill } from '@/lib/comfort'
+import { SPRING } from '@/lib/motion'
+import { cue } from '@/sfx/engine'
 
 type PeekCardProps = {
   /** Only in the page while someone is peeking. */
@@ -22,6 +24,7 @@ export function PeekCard({ children, faceClassName }: PeekCardProps) {
 
   useEffect(() => {
     if (!shown) return
+    cue('flip')
     const hide = () => setShown(false)
     const onVisibility = () => document.visibilityState === 'hidden' && hide()
     window.addEventListener('blur', hide)
@@ -42,12 +45,13 @@ export function PeekCard({ children, faceClassName }: PeekCardProps) {
       <div aria-live="polite" className="[perspective:1000px]">
         <motion.div
           key={shown ? 'face' : 'back'}
-          initial={still ? false : { rotateY: shown ? -90 : 90 }}
-          animate={{ rotateY: 0 }}
-          transition={{ duration: 0.14, ease: 'easeOut' }}
+          // Held up at a slant, the way you peek at a card, and laid flat again.
+          initial={still ? false : { rotateY: shown ? -90 : 60, y: shown ? 0 : -8 }}
+          animate={{ rotateY: shown && !still ? -7 : 0, y: shown && !still ? -8 : 0 }}
+          transition={SPRING.flip}
           className={cn(
-            'flex min-h-84 flex-col items-center justify-center gap-3 rounded-xl border-2 px-5 py-6 text-center shadow-piece',
-            shown ? cn('bg-card', faceClassName) : 'border-border card-back'
+            'flex min-h-84 flex-col items-center justify-center gap-3 rounded-xl border-2 px-5 py-6 text-center',
+            shown ? cn('bg-card shadow-dealt', faceClassName) : 'border-border card-back shadow-piece'
           )}
         >
           {shown ? (

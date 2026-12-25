@@ -12,8 +12,10 @@ import { ConfirmModal } from '@/components/ConfirmModal'
 import { ConnectionBadge } from '@/components/Connection'
 import DecryptedText from '@/components/DecryptedText'
 import { DiscordInvite } from '@/components/DiscordInvite'
+import { FaceStrip } from '@/components/FaceStrip'
 import { FriendsPanel } from '@/components/FriendsPanel'
 import FuzzyText from '@/components/FuzzyText'
+import { InviteHandoff } from '@/components/fun/InviteHandoff'
 import { SuspectTable } from '@/components/fun/SuspectTable'
 import { ClueIcon, ImposterIcon, SuspicionIcon, VoteIcon } from '@/components/icons'
 import { InviteQr, QrCode } from '@/components/InviteQr'
@@ -181,6 +183,8 @@ export const PIECES: Piece[] = [
   { name: 'WebAccountSettingsSection', file: 'WebAccountSettingsSection.tsx', use: '<WebAccountSettingsSection accountEmail hasEmailPasswordProvider busy … />', show: <WebAccountSettingsSection accountEmail="you@example.com" hasEmailPasswordProvider busy={false} onChangePassword={nothing} onRequestEmailChange={nothing} onSendPasswordReset={nothing} onSignOutEverywhere={nothing} /> },
   { name: 'YourData', file: 'YourData.tsx', use: '<YourData online={signedIn} />', show: <><YourData online={false} /></> },
   { name: 'TutorialRound', file: 'TutorialRound.tsx', use: '<TutorialRound onExit exitLabel />', show: <TutorialRound onExit={nothing} exitLabel="Leave" /> },
+  { name: 'FaceStrip', file: 'FaceStrip.tsx', use: '<FaceStrip players={writers} done={cluesSubmitted} />', show: <FaceStrip players={people} done={{ [me.id]: true }} /> },
+  { name: 'InviteHandoff', file: 'fun/InviteHandoff.tsx', use: '<InviteHandoff />', show: <InviteHandoff /> },
   { name: 'SuspectTable', file: 'fun/SuspectTable.tsx', use: '<SuspectTable />', show: <SuspectTable /> },
   { name: 'Settings', file: 'ThemeToggle.tsx, LanguageSwitcher.tsx, ComfortControls.tsx', use: '<ThemeToggle /> <LanguageSwitcher /> <ComfortControls />', show: row(<><ThemeToggle /><LanguageSwitcher /><ComfortControls /></>) },
   { name: 'StarBorder', file: 'StarBorder.tsx', use: '<StarBorder as="a" href="/play" className="min-h-12 px-6">Play</StarBorder>', show: row(<StarBorder as="button" className="min-h-12 px-6 text-base font-semibold">The one main action</StarBorder>) },
@@ -206,10 +210,10 @@ export const ELSEWHERE: Record<string, string> = {
   'SavedWordListsPanel.tsx': 'needs an account',
   'SharedPacksPanel.tsx': 'needs an account',
   'TableMenu.tsx': 'the bar of a running table',
+  'Toast.tsx': 'only at the foot of the screen, around BadgeToast and UpdateToast',
   'UpdateToast.tsx': 'shows when a new version is out',
   'WebGameHistoryCard.tsx': 'needs an account',
   'WebProfileControls.tsx': 'the bar at the top of the website',
   'fun/GameAtmosphere.tsx': 'the background of every page',
-  'fun/PlaygroundFrame.tsx': '@hum2a/playground, on the About page',
   'layout/GameScreen.tsx': 'the space around a game screen',
 }

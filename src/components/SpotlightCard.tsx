@@ -244,6 +244,8 @@ const SpotlightCard = ({
       wake();
     };
     const onDown = (event: PointerEvent) => {
+      // A finger covers the light, and the card would stay lit after a scroll.
+      if (event.pointerType === 'touch') return;
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.active = true;
