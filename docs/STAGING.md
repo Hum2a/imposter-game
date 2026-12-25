@@ -1,19 +1,22 @@
-# Staging environment (wave R0 / X7)
+# Staging
 
-Use a **separate** Cloudflare Pages project (or preview deployments), a separate party worker name (`PARTY_WORKER_NAME`), and optionally a **second Discord application** so production players and URL mappings stay untouched. Set `CLOUDFLARE_ACCOUNT_ID` in the staging env file.
+A second copy of everything, with names of its own, so real players notice nothing. **It does not exist yet**: the first deploy below creates the workers. All of it fits the free plan, but it shares the plan's daily limits with the live game.
 
 ## 1. Copy env files
 
 ```bash
-cp .env.deploy.example .env.deploy.staging
-# Fill staging-only values (Pages project name, party worker host, Discord client id if using a second app).
+cp .env.deploy.staging.example .env.deploy.staging
+npx wrangler pages project create imposter-game-staging --production-branch master
 ```
 
-Deploy using the staging file:
+See what would run, then run it:
 
 ```bash
+DEPLOY_ENV_FILE=.env.deploy.staging node scripts/deploy.mjs all --dry-run
 DEPLOY_ENV_FILE=.env.deploy.staging node scripts/deploy.mjs all
 ```
+
+The script refuses a staging file that still has a live worker's name. A test keeps the staging template's settings the same as production's.
 
 On Windows PowerShell:
 
@@ -27,7 +30,8 @@ $env:DEPLOY_ENV_FILE=".env.deploy.staging"; node scripts/deploy.mjs all
 
 | Variable | Notes |
 |----------|--------|
-| `CF_PAGES_PROJECT_NAME` | Different from production Pages project |
+| `CF_PAGES_PROJECT_NAME`, `PARTY_WORKER_NAME`, `OAUTH_WORKER_NAME` | Names of their own. Required. |
+| `VITE_SUPABASE_URL` and its key | A separate Supabase project with the same migrations, or leave empty: the game works without accounts |
 | `VITE_PARTYKIT_HOST` | Staging party worker hostname (no `https://`) |
 | `VITE_DISCORD_CLIENT_ID` | Optional second Discord app for Activity testing |
 | `VITE_DISCORD_TOKEN_URL` | Staging Worker `/api/token` URL if not same-origin |
@@ -45,4 +49,4 @@ Set `VITE_PLAUSIBLE_DOMAIN` in **staging** builds to a test domain or leave unse
 ## 5. Git
 
 - Never commit `.env.deploy.staging` (gitignored via `.env.*`).
-- Commit `.env.deploy.staging.example` as a template only (no secrets).
+- `.env.deploy.staging.example` is only a template. No secrets in it.

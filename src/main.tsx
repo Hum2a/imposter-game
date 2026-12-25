@@ -13,6 +13,18 @@ import { initTheme } from './lib/theme'
 initAnalytics()
 
 if (typeof window !== 'undefined') {
+  // A page left open across a deploy can ask for a screen whose file is gone. The new page has it.
+  window.addEventListener('vite:preloadError', (e) => {
+    try {
+      const last = Number(sessionStorage.getItem('imposter-reloaded-at'))
+      if (Date.now() - last < 60_000) return
+      sessionStorage.setItem('imposter-reloaded-at', String(Date.now()))
+    } catch {
+      return // Without a note of it, this could go round for ever.
+    }
+    e.preventDefault()
+    window.location.reload()
+  })
   const throttleMs = 5000
   let lastUncaughtJs = 0
   let lastUnhandledRejection = 0

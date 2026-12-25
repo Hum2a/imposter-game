@@ -49,3 +49,48 @@ Deploying the game server restarts it. Tables are saved and players reconnect by
 | The old website is still there after `npm run deploy` | Set `CF_PAGES_BRANCH=master` in `.env.deploy`, or the upload counts as a preview. |
 | Discord sign-in says `invalid_grant` | Set `DISCORD_REDIRECT_URI` on the sign-in worker, the same as in the Discord portal. |
 | Emails link to localhost | The site URL in Supabase, under Authentication. |
+
+## Going back
+
+**Which part is broken?** Put only that one back. They do not have to match exactly (see below).
+
+| Part | How | Takes |
+|---|---|---|
+| Website | Cloudflare → Workers & Pages → `imposter-game` → Deployments → ⋯ on the last good one → **Rollback to this deployment** | Moments |
+| Game server | `npx wrangler rollback -c wrangler.party.toml` | Moments. Tables come back with the same words. |
+| Sign-in worker | `npx wrangler rollback -c wrangler.worker.toml` | Moments |
+| Database | Do not go back. Add a new migration that puts it right. | |
+
+If your login sees several Cloudflare accounts, set `CLOUDFLARE_ACCOUNT_ID` first.
+
+After going back, `master` still has the bad change, and **the next push puts it live again**. Revert it there straight away.
+
+### When Cloudflare refuses
+
+The game server cannot go back past a deploy that added or removed a Durable Object class (a new `[[migrations]]` tag in `wrangler.party.toml`). Tags `v2` and `v3` are such deploys. Go forward instead:
+
+1. `git revert` the bad change, or check out the last good commit.
+2. Keep every class, binding and `[[migrations]]` entry in `wrangler.party.toml`, and the classes' exports in `server/src/index.ts`.
+3. `npm run deploy:party`
+
+For the same reason, put a new class live in a deploy of its own.
+
+### Rehearsing it
+
+```bash
+node scripts/check-restart-recovery.mjs <older commit>
+```
+
+This starts a round, swaps in the older server with the same saved table, and then swaps back. On 25 December 2026, going back one day (`8b2d874`) and a few hours (`85d44e4`) both kept the table, the words and all seats. Everyone was back in under 3 seconds each time. That was on one computer, not on Cloudflare.
+
+## Old and new together
+
+During a deploy, and for as long as somebody keeps a tab open, old pages talk to the new server or the other way round.
+
+- **Old page, new server:** the page ignores fields it does not know, and the server fills in settings that are missing.
+- **New page, old server:** the server ignores messages it does not know, so a new button does nothing until the server is updated. Deploy the server first.
+- **Saved tables:** missing parts get their defaults. A table that cannot be read opens as a fresh lobby.
+- **A page whose files are gone** reloads itself once. The seat is kept.
+- **Installed copies** say when a new version is ready ([OFFLINE.md](./OFFLINE.md)).
+
+So: add fields rather than rename them, and never give an old message a new meaning.
