@@ -6,6 +6,7 @@ import {
   normalizeLobbyCode,
   PARTY_ROOM_QUERY,
   partyRoomIdFromNormalizedCode,
+  SESSION_ROOM,
   syncWebUrlToLobbyCode,
 } from './party-room'
 import { webAvatarTokenFromPresetId } from '@/data/avatar-presets'
@@ -17,7 +18,6 @@ import {
 import { makeGuestName } from './guest-names'
 import { getSupabase } from './supabase-client'
 
-const SESSION_ROOM = 'imposter-dev-party-room'
 const LOCAL_USER_ID = 'imposter-web-user-id'
 const LOCAL_DISPLAY_NAME = 'imposter-web-display-name'
 /** `'1'` = use Supabase (anonymous or OAuth). `'0'` = guest only. Unset = see init logic (legacy migration). */
@@ -209,12 +209,6 @@ export type WebSessionInit = {
  * Web/PWA: resolve PartyKit room from `?room=CODE`, session, or a new `lobby-*` id.
  * Migrates legacy `browser-*` session ids to a shareable `lobby-*` code once.
  */
-export function peekStoredWebLobbyCode(): string | null {
-  const existing = readSession(SESSION_ROOM)
-  if (!existing?.startsWith('lobby-')) return null
-  return normalizeLobbyCode(existing.slice('lobby-'.length))
-}
-
 export function resolveWebPartyRoomId(): string {
   if (typeof window === 'undefined') {
     return partyRoomIdFromNormalizedCode(generateLobbyCode(6))

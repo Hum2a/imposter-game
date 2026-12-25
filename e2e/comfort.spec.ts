@@ -74,3 +74,19 @@ test('movement can be turned down on a device that never asked', async ({ page }
   await page.reload()
   await expect(html).toHaveAttribute('data-motion', 'reduced')
 })
+
+test('a weak phone starts calm, says so, and the player can overrule it', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('i18nextLng', 'en')
+    Object.defineProperty(Navigator.prototype, 'deviceMemory', { configurable: true, get: () => 2 })
+  })
+  await page.goto('/')
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('data-motion', 'reduced')
+  await page.getByRole('button', { name: 'Comfort' }).click()
+  await expect(page.getByText(/calmed things down/)).toBeVisible()
+  await page.getByText('Full', { exact: true }).click()
+  await expect(html).toHaveAttribute('data-motion', 'full')
+  await page.reload()
+  await expect(html).toHaveAttribute('data-motion', 'full')
+})

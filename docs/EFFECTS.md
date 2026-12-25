@@ -46,3 +46,22 @@ Production build in headless Chromium at 1000 by 800, processor slowed four time
 | 404 | 60 → 60 | 2120 KB → 656 KB |
 
 Sizes are before compression. Most of that drop is each page now loading on its own (`src/Root.tsx`), and the rest is the removed effects and GSAP.
+
+## Slow phones
+
+A device with little memory (2 GB, or 4 GB with four cores or fewer), or with data saving on, starts at Calm: cards still turn, but no sparks, confetti, glows or magnets. Any other device moves to Calm if it drops under 40 frames a second twice in a row during a game (`src/lib/device.ts`). The Comfort menu says when that happened, and choosing Full there always wins. Safari and Firefox do not report memory, so on those only the frame check applies.
+
+What each page downloads, for the same reason:
+
+- The accounts library (Supabase) comes with the game and the daily puzzle, not the front page.
+- Discord's kit comes only inside Discord.
+- The About page's frame comes after its words.
+
+Measured on 25 December 2026: production build, headless Chromium, 393 by 851, processor slowed four times. Not a real phone.
+
+| | Before | After |
+| --- | --- | --- |
+| JavaScript, front page | 690 KB | 468 KB |
+| JavaScript, straight into a game | 1340 KB | 1196 KB |
+| Frames a second, lobby to result | 59 to 60 | 59 to 60 |
+| Slowest key press or tap | 32 ms | 32 ms (24 ms at Calm) |

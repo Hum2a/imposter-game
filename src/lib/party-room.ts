@@ -79,6 +79,18 @@ export function writeDiscordLobbySuffix(s: string): void {
   }
 }
 
+export const SESSION_ROOM = 'imposter-dev-party-room'
+
+/** The web table this tab was last at. Lives here so the front page need not load the accounts code. */
+export function peekStoredWebLobbyCode(): string | null {
+  try {
+    const existing = sessionStorage.getItem(SESSION_ROOM)
+    return existing?.startsWith('lobby-') ? normalizeLobbyCode(existing.slice('lobby-'.length)) : null
+  } catch {
+    return null
+  }
+}
+
 export function syncWebUrlToLobbyCode(normalizedCode: string): void {
   if (typeof window === 'undefined') return
   const url = new URL(window.location.href)

@@ -1407,6 +1407,7 @@
     "motion_minimal": "Parado",
     "motionHelp_full": "Cartas, confetes e faíscas.",
     "motionHelp_reduced": "As cartas ainda viram. Sem confetes, faíscas ou brilhos.",
-    "motionHelp_minimal": "Nada se mexe."
+    "motionHelp_minimal": "Nada se mexe.",
+    "calmed": "Acalmamos as coisas para o jogo rodar bem neste aparelho. Escolha Total se preferir as faíscas."
   }
 }

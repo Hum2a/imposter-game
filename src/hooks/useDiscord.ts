@@ -1,4 +1,4 @@
-import { DiscordSDK } from '@discord/embedded-app-sdk'
+import type { DiscordSDK } from '@discord/embedded-app-sdk'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isDiscordActivity } from '../lib/discord-context'
@@ -478,15 +478,18 @@ export function useDiscord() {
 
     if (!clientId) return
 
-    const sdk = new DiscordSDK(clientId)
-
     let cancelled = false
+    let sdk: DiscordSDK | null = null
     const onParticipants = (data: { participants: Participant[] }) => {
       if (!cancelled) setParticipants(data.participants)
     }
 
     async function setup() {
       try {
+        // Only an Activity needs Discord's kit, so web players never download it.
+        const { DiscordSDK } = await import('@discord/embedded-app-sdk')
+        if (cancelled) return
+        sdk = new DiscordSDK(clientId)
         await sdk.ready()
         if (!cancelled) setDiscordSdk(sdk)
 
@@ -539,7 +542,7 @@ export function useDiscord() {
     return () => {
       cancelled = true
       try {
-        void sdk.unsubscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', onParticipants)
+        void sdk?.unsubscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', onParticipants)
       } catch {
         /* not subscribed yet */
       }
