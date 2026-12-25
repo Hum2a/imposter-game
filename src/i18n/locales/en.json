@@ -1465,5 +1465,20 @@
       "replays": "Shared replays",
       "special_modes": "Special roles and twists"
     }
+  },
+  "data": {
+    "title": "Your data",
+    "online": "Your rounds, name, friends and word lists are kept with your account.",
+    "guest": "Your name, rounds and settings are kept in this browser only.",
+    "more": "What we keep and why",
+    "download": "Download my data",
+    "deleteAccount": "Delete my account",
+    "deleteBrowser": "Delete my data",
+    "failed": "That did not work, and nothing was deleted. Try again in a minute.",
+    "sure": "Delete everything?",
+    "sureOnline": "Your account goes for good: rounds, badges, friends, word lists and packs you shared. So does everything in this browser. You leave the table. Nobody can bring it back, not even us.",
+    "sureGuest": "Your name, rounds, badges and settings in this browser go for good, and you leave the table.",
+    "yes": "Delete everything",
+    "no": "Keep it"
   }
 }

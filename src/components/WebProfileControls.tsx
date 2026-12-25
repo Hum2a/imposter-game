@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronUp, Dices, LogIn, LogOut, User, Users } from 'lucide-react'
 
@@ -24,6 +24,8 @@ import { SuspectCreator } from '@/components/SuspectCreator'
 import { isGuestName, makeGuestName } from '@/lib/guest-names'
 import type { WebIdentityMode } from '@/lib/web-session'
 import { cn } from '@/lib/utils'
+
+const YourData = lazy(() => import('@/components/YourData'))
 
 type WebProfileControlsProps = {
   displayName: string
@@ -370,6 +372,11 @@ export function WebProfileControls({
                   </div>
                 ) : null}
               </div>
+            ) : null}
+            {panelOpen ? (
+              <Suspense fallback={null}>
+                <YourData online={supabaseConfigured && !isGuest} />
+              </Suspense>
             ) : null}
           </div>
 

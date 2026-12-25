@@ -1,54 +1,29 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
 import { before, test } from 'node:test'
-import { PGlite } from '@electric-sql/pglite'
-import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import type { PGlite } from '@electric-sql/pglite'
 
 import { ERROR_AREAS } from '../server/src/error-report.ts'
 import { TABLE_SIZES, TABLE_STEPS } from '../server/src/table-count.ts'
 import { WORD_PACKS } from '../server/src/word-packs.ts'
 import { SOURCES } from '../src/lib/funnel.ts'
 import { factFromRow } from '../src/lib/player-record.ts'
+import { actAs, makeDatabase } from './helpers/database.ts'
 
 const ADA = '00000000-0000-4000-8000-00000000000a'
 const BOB = '00000000-0000-4000-8000-00000000000b'
-const folder = new URL('../supabase/migrations/', import.meta.url)
 
 let db: PGlite
 
-// Every migration in order, on a database with Supabase's open default permissions.
+let as: ReturnType<typeof actAs>
 before(async () => {
-  db = new PGlite({ extensions: { pgcrypto } })
-  await db.exec(`
-    create role authenticated; create role service_role; create role anon;
-    create schema auth; create schema extensions; create schema vault;
-    create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql stable
-      as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-    create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
-    create table vault.decrypted_secrets (name text, decrypted_secret text);
-    grant usage on schema public, auth to authenticated, anon;
-    alter default privileges in schema public grant all on tables to authenticated, anon;
-    alter default privileges in schema public grant execute on functions to authenticated, anon;
-  `)
-  for (const file of readdirSync(folder).sort()) {
-    await db.exec(readFileSync(new URL(file, folder), 'utf8'))
-  }
+  db = await makeDatabase()
+  as = actAs(db)
   await db.exec(`
     insert into web_profiles (id, display_name) values ('${ADA}', 'Ada'), ('${BOB}', 'Bob');
     insert into player_usage_events (user_id, event_type)
       values ('${ADA}', 'round_recorded'), ('${BOB}', 'round_recorded');
   `)
 })
-
-async function as(role: 'anon' | 'authenticated', uid: string, sql: string) {
-  await db.exec(`set test.uid = '${uid}'; set role ${role}`)
-  try {
-    return (await db.query<Record<string, unknown>>(sql)).rows
-  } finally {
-    await db.exec('reset role')
-  }
-}
 
 test('usage counts show a player their own rows only, and a visitor none', async () => {
   for (const view of ['v_player_usage_events_daily', 'v_player_usage_round_recorded_daily']) {
