@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 
 import { AppErrorBoundary } from './components/AppErrorBoundary'
+import { UpdateToast } from './components/UpdateToast'
 import { isDiscordActivity } from './lib/discord-context'
 import { countVisit } from './lib/funnel'
 import { resolveSiteRoute } from './lib/site-routes'
@@ -109,6 +110,7 @@ export function Root() {
   return (
     <AppErrorBoundary>
       <Suspense fallback={null}>{page}</Suspense>
+      <UpdateToast />
     </AppErrorBoundary>
   )
 }

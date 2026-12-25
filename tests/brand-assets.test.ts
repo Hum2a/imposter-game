@@ -10,9 +10,10 @@ const size = (file: string) => {
 }
 
 test('every icon the manifest names exists at the size it claims', () => {
-  const { icons } = JSON.parse(readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8'))
+  const { icons, screenshots } = JSON.parse(readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8'))
   assert.ok(icons.some((i: { purpose?: string }) => i.purpose === 'maskable'))
-  for (const icon of icons) assert.equal(size(join(root, 'public', icon.src)), icon.sizes, icon.src)
+  assert.deepEqual(new Set(screenshots.map((s: { form_factor: string }) => s.form_factor)), new Set(['narrow', 'wide']))
+  for (const icon of [...icons, ...screenshots]) assert.equal(size(join(root, 'public', icon.src)), icon.sizes, icon.src)
 })
 
 test('every picture the page head names exists at the size it claims', () => {

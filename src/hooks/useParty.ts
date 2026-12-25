@@ -140,6 +140,11 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
 
     ws.addEventListener('open', onOpen)
     ws.addEventListener('close', onClose)
+    // Do not wait for the next try when the internet comes back.
+    const onOnline = () => {
+      if (ws.readyState !== WebSocket.OPEN) ws.reconnect()
+    }
+    window.addEventListener('online', onOnline)
 
     ws.onmessage = (e: MessageEvent<string>) => {
       try {
@@ -263,6 +268,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
     return () => {
       ws.removeEventListener('open', onOpen)
       ws.removeEventListener('close', onClose)
+      window.removeEventListener('online', onOnline)
       ws.close()
       socketRef.current = null
     }

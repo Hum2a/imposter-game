@@ -1416,5 +1416,25 @@
     "motionHelp_reduced": "Las cartas aún se giran. Sin confeti, chispas ni brillos.",
     "motionHelp_minimal": "Nada se mueve.",
     "calmed": "Hemos bajado el ritmo para que el juego vaya rápido en este dispositivo. Elige Todo si prefieres las chispas."
+  },
+  "offline": {
+    "title": "No tienes conexión",
+    "body": "La mesa necesita internet. Te sentaremos en cuanto vuelva.",
+    "practise": "Practica por tu cuenta mientras tanto",
+    "banner": "No tienes conexión. Te traeremos de vuelta a la mesa cuando vuelva internet."
+  },
+  "install": {
+    "title": "Ten la mesa a mano",
+    "why": "Pon Imposter en tu pantalla de inicio. Se abre como una app, sin tienda y casi sin ocupar espacio.",
+    "byHand": "Pon Imposter en tu pantalla de inicio: toca Compartir y luego «Añadir a pantalla de inicio».",
+    "add": "Añadir",
+    "no": "No, gracias",
+    "gotIt": "Entendido"
+  },
+  "update": {
+    "title": "Hay cartas nuevas",
+    "body": "Hay una versión más nueva del juego. Cambiar lleva un segundo y conservas tu asiento.",
+    "now": "Cambiar ahora",
+    "later": "Más tarde"
   }
 }
