@@ -47,7 +47,7 @@ export async function watchLeaks(page: Page): Promise<CDPSession> {
 
 /** How many of a kind of object survive a clean-up. */
 // `queryObjects` also finds the prototypes themselves, which refuse questions.
-async function alive(cdp: CDPSession, prototype: string, only = 'true'): Promise<number> {
+export async function alive(cdp: CDPSession, prototype: string, only = 'true'): Promise<number> {
   const group = { objectGroup: 'leaks' }
   const { result } = await cdp.send('Runtime.evaluate', { expression: prototype, ...group })
   const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: result.objectId!, ...group })

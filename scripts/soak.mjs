@@ -59,6 +59,28 @@ function report(folder, samples, rounds, problems) {
   return found
 }
 
+/** Whether a stuck page is busy, asleep or fine, and which code it stands in. Answers even when its code never returns. */
+async function whyStuck(page, cdp) {
+  const within = (ms, work) => Promise.race([work.catch((e) => `failed: ${e.message.split('\n')[0]}`), new Promise((r) => setTimeout(r, ms, 'no answer'))])
+  const busy = async () => {
+    const said = await within(3000, cdp.send('Performance.getMetrics'))
+    return said.metrics?.find((m) => m.name === 'TaskDuration')?.value ?? said
+  }
+  const state = await within(3000, page.evaluate(() => JSON.stringify({ seen: document.visibilityState, screen: document.querySelector('#game')?.textContent?.slice(0, 200), moving: document.getAnimations().length })))
+  const frame = await within(3000, page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r('drawing')))))
+  const before = await busy()
+  await new Promise((r) => setTimeout(r, 2000))
+  const after = await busy()
+  let stack = 'not running'
+  const paused = new Promise((r) => cdp.once('Debugger.paused', (e) => r(e.callFrames.map((c) => `${c.functionName || '(no name)'} ${c.url.split('/').pop()}:${c.location.lineNumber + 1}:${c.location.columnNumber}`).join('\n  '))))
+  if (state === 'no answer') {
+    void cdp.send('Debugger.pause').catch(() => {})
+    stack = await within(5000, paused)
+    await within(2000, cdp.send('Debugger.resume'))
+  }
+  return [`state: ${state}`, `next frame: ${frame}`, `busy seconds: ${before} then, 2 seconds later, ${after}`, `standing in: ${stack}`].join('\n')
+}
+
 async function soak(minutes, folder) {
   const { chromium } = await import('@playwright/test')
   const { build, preview } = await import('vite')
@@ -106,6 +128,8 @@ async function soak(minutes, folder) {
       ws.on('close', () => note('closed', ws.url()))
     })
     const cdp = await watchLeaks(page)
+    // On from the start: a page that hangs can still be paused, but no longer be asked to switch this on.
+    await cdp.send('Debugger.enable')
     await page.addInitScript((room) => {
       sessionStorage.setItem('imposter-mock-room', room)
       localStorage.setItem('i18nextLng', 'en')
@@ -148,8 +172,9 @@ async function soak(minutes, folder) {
         rounds += 1
       } catch (e) {
         problems.push(`round ${rounds + 1}: ${String(e.message).split('\n').slice(0, 3).join(' ')}`)
-        await page.screenshot({ path: path.join(folder, `stuck-${problems.length}.png`) }).catch(() => {})
-        writeFileSync(path.join(folder, `stuck-${problems.length}.txt`), line.join('\n'))
+        const why = await whyStuck(page, cdp)
+        writeFileSync(path.join(folder, `stuck-${problems.length}.txt`), `${why}\n\n${line.join('\n')}`)
+        await page.screenshot({ path: path.join(folder, `stuck-${problems.length}.png`), timeout: 10_000 }).catch(() => {})
         await page.reload()
         await toLobby().catch((again) => problems.push(`could not start again: ${String(again.message).split('\n')[0]}`))
       }
