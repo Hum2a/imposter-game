@@ -1,0 +1,31 @@
+---
+description: How it looks and moves: colours, layout, motion, pictures
+globs: "src/**/*.{tsx,css},gallery/**,brand/**"
+alwaysApply: false
+---
+
+# How it looks and moves
+
+Read [ART_DIRECTION.md](../../docs/ART_DIRECTION.md) once. It is a card table at night: felt, wood, cards, stamps.
+
+## Colours and layout
+
+- Only names from `src/index.css`: `bg-card`, `text-good`, `z-bar`. No hex, no Tailwind palette, no loose `z-10`. Lint checks.
+- Both light and dark, and high contrast.
+- Global styles win over some Tailwind classes. Space things with `flex flex-col gap-*`, not with margins.
+- Phone and Discord first: narrow, and sometimes very low. Buttons are at least 44 pixels high.
+- Icons from `lucide-react`, size 16 or `size-4`.
+
+## Movement
+
+- Lengths and springs come from `src/lib/motion.ts`.
+- Every movement has a calm version. Ask `usePlain()` or `useStill()` from `src/lib/comfort.ts`, or use `motion-safe:`. Never read `prefers-reduced-motion` yourself: the player can choose in the game.
+- Shaking and swaying only at Full.
+- One signature effect per screen, and the table in [EFFECTS.md](../../docs/EFFECTS.md) says which. Two things that shout are one too many.
+- New `@keyframes` go in `gallery/motions.tsx`.
+- Decoration is `aria-hidden`. What people press is a real button or link with a visible focus ([ACCESSIBILITY.md](../../docs/ACCESSIBILITY.md)).
+
+## Pictures
+
+- CI photographs every screen. When one changed: look at each, ask the questions in [DESIGN_QA.md](../../docs/DESIGN_QA.md), then accept them ([LOOKS.md](../../docs/LOOKS.md)) and say under "Looks" what is better. GitHub shows before and after.
+- The logo, the mascot, the fonts and the main colours change only with Humza's yes.

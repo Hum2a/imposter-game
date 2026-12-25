@@ -6,7 +6,7 @@ Thanks for helping improve Imposter. This project is a **Discord Activity** plus
 
 1. Read [`README.md`](./README.md) — prerequisites, env vars, and scripts.
 2. For putting it live, use [`docs/DEPLOY.md`](./docs/DEPLOY.md).
-3. Architecture and UI conventions for agents/humans: [`.cursor/rules/`](./.cursor/rules/).
+3. How the code is organised, and the rules for each part, for people and agents alike: [`AGENTS.md`](./AGENTS.md).
 
 ## Local setup
 

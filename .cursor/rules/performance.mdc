@@ -1,0 +1,33 @@
+---
+description: Size, speed, memory and battery limits
+globs: "src/**,server/src/**,vite*.ts,index.html"
+alwaysApply: false
+---
+
+# Speed and memory
+
+The limits are in `scripts/speed-check.mjs` and [SPEED.md](../../docs/SPEED.md). CI fails above them. Raise one only with a reason in the pull request.
+
+## Loading
+
+- What the first screen does not need is fetched when it is needed. `src/lib/later-screens.ts` shows how.
+- Supabase, the Discord kit and `web-vitals` never load at the start. Lint checks.
+- Draw as SVG where you can. A photo is AVIF or WebP. Every picture states its width and height.
+
+## Running
+
+- Animate `transform` and `opacity` only.
+- A list of players must hold 20.
+- Changed something that runs on every message or every frame? Measure before and after, and put both numbers in the pull request. `e2e/speed.spec.ts` counts how much is drawn again.
+
+## Cleaning up
+
+For each effect, ask. [MEMORY.md](../../docs/MEMORY.md) has the reasons.
+
+- [ ] Every listener, interval, timeout, animation frame and observer ends in the effect's return.
+- [ ] Every object URL is revoked.
+- [ ] No second connection, no second sound engine.
+- [ ] Every list and every cache has a largest size.
+- [ ] Decoration stops in a hidden tab and off the screen.
+
+`tests/cleanup.test.ts` and `e2e/memory.spec.ts` check most of this.

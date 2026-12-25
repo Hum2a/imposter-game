@@ -1,0 +1,41 @@
+---
+description: The page: TypeScript, React, shadcn/ui and how data flows
+globs: "src/**/*.{ts,tsx},gallery/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# The page
+
+## TypeScript
+
+- Strict. No `any`: use `unknown` and check it. If there is no other way, switch the lint rule off for that one line and say why.
+- Types of the game are in `src/types/game.ts`. Change them together with the server's.
+- No new package for what a few lines do. A new one needs a reason in the pull request ([DEPENDENCIES.md](../../docs/DEPENDENCIES.md)).
+
+## React
+
+- React Compiler is on. Leave out `useMemo` and `useCallback`. It also remembers what it reads, so anything that changes outside React must come through state or `useSyncExternalStore`.
+- A component file exports components only. Helpers go in `src/lib/`.
+- No state set directly in an effect. Work it out while rendering, or in the event.
+- Screens are in `src/screens/`, shared parts in `src/components/`, one job per file.
+- A new component goes in `gallery/pieces.tsx`, with its different states.
+
+## Which component
+
+| You need | Take |
+|---|---|
+| A field, switch, dialog, menu or alert | shadcn/ui, `src/components/ui/`. Change it with `className` and `cn()` |
+| A small moment that marks something | One of the effects we have: [EFFECTS.md](../../docs/EFFECTS.md) |
+| An effect we do not have | React Bits (`npx shadcn@latest add @react-bits/<Name>-TS-TW`), if it tells the player something. List it in [LICENCES.md](../../docs/LICENCES.md) |
+| An idea from the playground | Remake it as our own: [PLAYGROUND.md](../../docs/PLAYGROUND.md) |
+| Something of this game: a seat, a card, a face | Our own component. Look in the gallery first |
+
+React Bits may not go into a library or a package: their licence forbids it.
+
+## How data flows
+
+- `useDiscord()` says who you are and which table, on the website too. The name is historical.
+- `useParty()` holds the one connection. It sends `JOIN` on every open line, so a reconnect gives the seat back.
+- The server sends the whole table after each change. `shareSame()` keeps the parts that did not change, so only what changed is drawn again.
+- A person is their user id, never their connection.
+- Web tables are `lobby-CODE`. Discord tables are the Activity's instance id, with `__CODE` for a second table.

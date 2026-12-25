@@ -1,0 +1,42 @@
+---
+description: Keys, sign-in, the database, and what a player may know
+globs: "server/**,workers/**,supabase/**,vite-plugin-headers.ts,.github/**,src/lib/{web-session,supabase-client,supabase-open,saved-sign-in,seat-key}.ts,src/hooks/useDiscord.ts"
+alwaysApply: false
+---
+
+# Security
+
+The whole picture: [SECURITY.md](../../docs/SECURITY.md) and [THREATS.md](../../docs/THREATS.md).
+
+## Keys
+
+- Never print, log, paste or commit one, and never put one in a ticket. The commit hook looks for them; do not go around it.
+- Everything that starts with `VITE_` ends up in the page, where everybody can read it.
+- A new key goes in [SECRETS.md](../../docs/SECRETS.md) by name: who holds it and how it is changed.
+- One got out? [INCIDENTS.md](../../docs/INCIDENTS.md), at once.
+
+## Never trust the page
+
+- The server checks who sends, whether they may, and every field. A hidden button is not a rule.
+- Words, roles and votes leave the server only for those who may know. Check with `tests/role-leaks.test.ts`.
+- What people type is shown as text, never as HTML.
+- A new address the page may talk to goes in `vite-plugin-headers.ts`, as narrow as possible.
+
+## The database
+
+- Every table has row level security, and starts with no rights for anybody. Give the least that works.
+- A new table or function goes in `tests/database-access.test.ts`. If it is about people, also in `export_my_data` and `forget_player`.
+- Functions with `security definer` set `search_path = ''`.
+- Never change a migration that has run. Add the next number.
+
+## Who somebody is
+
+| Where | Who they are | Kept in |
+|---|---|---|
+| Discord | The Discord account, through `workers/discord-oauth-token.ts` | Nothing on the device |
+| Website, as a guest (default) | A random id | `localStorage`: `imposter-web-user-id`, `imposter-web-display-name` |
+| Website, signed in | A Supabase account | The Supabase session. `imposter-web-cloud-opt-in` is `1` |
+
+- Guest first. No account is made until somebody asks for one.
+- Never send a Supabase token as a Discord token.
+- A seat belongs to whoever has its key (`src/lib/seat-key.ts`), not to whoever knows the name.

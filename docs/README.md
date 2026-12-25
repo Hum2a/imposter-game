@@ -66,4 +66,4 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [FUNNEL.md](./FUNNEL.md) | The Monday look at how far tables and visits get. |
 | [CAPACITY.md](./CAPACITY.md) | How many tables the free plan holds. |
 
-[PORTFOLIO_HANDOFF.md](./PORTFOLIO_HANDOFF.md) is a project summary for a portfolio. Finished plans are in the [archive](./archive/README.md). Rules for AI agents are in [AGENTS.md](../AGENTS.md) and [`.cursor/rules/`](../.cursor/rules/).
+[PORTFOLIO_HANDOFF.md](./PORTFOLIO_HANDOFF.md) is a project summary for a portfolio. Finished plans are in the [archive](./archive/README.md). Why things are the way they are: [decisions](./decisions/README.md). Rules for AI agents start in [AGENTS.md](../AGENTS.md).
