@@ -8,6 +8,7 @@ Start here when you need depth beyond the root [README](../README.md).
 | [ART_DIRECTION.md](./ART_DIRECTION.md) | The look: colours, fonts, spacing and motion, and what each is for. |
 | [SOUND.md](./SOUND.md) | Music, sound effects and vibration: what plays when, and how to change it. |
 | [EFFECTS.md](./EFFECTS.md) | Which visual effects are used, which were removed, and why. |
+| [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in. |
 | [SPEED.md](./SPEED.md) | Size and speed limits every pull request must meet. |
 | [OFFLINE.md](./OFFLINE.md) | Installing the game, opening it offline, and how updates arrive. |
 | [CAPACITY.md](./CAPACITY.md) | How many tables the free plan holds, and the load test. |

@@ -13,14 +13,14 @@ It opens each page three times in Lighthouse, as a mid-range phone on slow mobil
 
 | | Front page | Limit | Game | Limit |
 |---|---|---|---|---|
-| Scripts | 156 KB | 170 | 384 KB | 410 |
+| Scripts | 169 KB | 180 | 398 KB | 410 |
 | Styles | 20 KB | 22 | 20 KB | 22 |
 | Fonts | 38 KB | 45 | 37 KB | 45 |
 | Images | 0 KB | 30 | 0 KB | 30 |
 | Main content appears | 2.3 s | 3 s | 4.0 s | 5 s |
 | Lighthouse score | 97 | 88 | 83 | 70 |
 
-Measured on 25 December 2026. Download sizes barely change between runs, so those limits are tight. Times depend on the computer, so they have more room.
+Measured on 25 December 2026. React 19.3 added about 11 KB, so the front page limit went from 170 to 180. Download sizes barely change between runs, so those limits are tight. Times depend on the computer, so they have more room.
 
 The game is measured without its server, so what it times is the "can't connect" notice. This is a simulated phone, not a real one.
 

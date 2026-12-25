@@ -9,6 +9,13 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+    groups:
+      # React refuses to start unless these are the same version.
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+      # Small updates arrive together. A major version always gets its own pull request.
+      small-updates:
+        update-types: [minor, patch]
     ignore:
       # Types track the Node major the app runs on (CI uses Node 22), so only take patch/minor updates.
       - dependency-name: '@types/node'
@@ -22,6 +29,10 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - dependencies
+    groups:
+      # Small updates arrive together. A major version always gets its own pull request.
+      small-updates:
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /
