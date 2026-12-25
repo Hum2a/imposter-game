@@ -29,6 +29,7 @@ import { DiscordInvite } from '../components/DiscordInvite'
 import { InviteQr } from '../components/InviteQr'
 import { LobbySection } from '../components/LobbySection'
 import { ConnectionBadge } from '../components/Connection'
+import { SeatedTable } from '@/components/SeatedTable'
 import { RULE_SWITCHES } from '../lib/rules'
 import { ReadyCheck } from '../components/ReadyCheck'
 import { TutorialRound } from '../components/TutorialRound'
@@ -36,7 +37,7 @@ import { PairCheck } from '../components/PairCheck'
 import { canShare, shareInvite } from '../lib/share-invite'
 import { SharedPacksPanel } from '../components/SharedPacksPanel'
 import { cn } from '@/lib/utils'
-import type { GameSettings, ClientMessage, GameState } from '../types/game'
+import type { GameSettings, ClientMessage, GameState, Player } from '../types/game'
 import { TWO_IMPOSTER_MIN_PLAYERS } from '../types/game'
 import { categoryLabel } from '../lib/category-label'
 import { Standings } from '../components/Standings'
@@ -204,6 +205,43 @@ export default function Lobby({
       </GameScreen>
     )
   }
+
+  const seated = players.filter((p) => !p.isSpectator)
+  const watching = players.filter((p) => p.isSpectator)
+  const playerSeat = (p: Player) => (
+    <>
+      <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={36} />
+      <span className="min-w-0 max-w-full truncate font-medium text-foreground">{p.name}</span>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1 @3xl:group-data-[ring]/table:ml-0 @3xl:group-data-[ring]/table:justify-center">
+        <ConnectionBadge player={p} />
+        {p.isSpectator ? (
+          <Badge variant="outline" className="shrink-0">
+            {t('lobby.spectator')}
+          </Badge>
+        ) : null}
+        {p.id === gameState.hostId ? (
+          <Badge className="shrink-0 bg-primary/15 text-primary">{t('lobby.host')}</Badge>
+        ) : null}
+        {p.muted ? <Badge variant="outline">{t('table.muted')}</Badge> : null}
+        {!p.isBot && p.id !== gameState.hostId ? (
+          <Badge variant={p.ready ? 'secondary' : 'outline'} className="shrink-0">
+            {t(p.ready ? 'ready.badge' : 'ready.notYet')}
+          </Badge>
+        ) : null}
+        {p.isBot && isHost ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            aria-label={t('bots.removeAria', { name: p.name })}
+            onClick={() => send({ type: 'REMOVE_BOT', targetId: p.id })}
+          >
+            {t('bots.remove')}
+          </Button>
+        ) : null}
+      </div>
+    </>
+  )
 
   return (
     <Fragment>
@@ -468,7 +506,7 @@ export default function Lobby({
         <Standings title={t('match.lastMatch')} rows={gameState.lastMatch} />
       ) : null}
 
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+      <div className="flex flex-col gap-4">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">{t('lobby.playersTitle', { count: players.length })}</CardTitle>
@@ -478,42 +516,24 @@ export default function Lobby({
             {players.length === 0 ? (
               <p className="px-6 text-sm text-muted-foreground">{t('lobby.noPlayers')}</p>
             ) : (
-              <ul className="divide-y divide-border">
-                {players.map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 px-6 py-3">
-                    <Avatar user={{ id: p.id, name: p.name, avatar: p.avatar }} size={40} />
-                    <span className="font-medium text-foreground">{p.name}</span>
-                    <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
-                      <ConnectionBadge player={p} />
-                      {p.isSpectator ? (
-                        <Badge variant="outline" className="shrink-0">
-                          {t('lobby.spectator')}
-                        </Badge>
-                      ) : null}
-                      {p.id === gameState.hostId ? (
-                        <Badge className="shrink-0 bg-primary/15 text-primary">{t('lobby.host')}</Badge>
-                      ) : null}
-                      {p.muted ? <Badge variant="outline">{t('table.muted')}</Badge> : null}
-                      {!p.isBot && p.id !== gameState.hostId ? (
-                        <Badge variant={p.ready ? 'secondary' : 'outline'} className="shrink-0">
-                          {t(p.ready ? 'ready.badge' : 'ready.notYet')}
-                        </Badge>
-                      ) : null}
-                      {p.isBot && isHost ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="min-h-11"
-                          aria-label={t('bots.removeAria', { name: p.name })}
-                          onClick={() => send({ type: 'REMOVE_BOT', targetId: p.id })}
-                        >
-                          {t('bots.remove')}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-col gap-4 px-4 sm:px-6">
+                <SeatedTable
+                  label={t('seats.seated')}
+                  size="compact"
+                  centre={t('seats.centreLobby')}
+                  meId={gameState.viewerId ?? ''}
+                  seats={seated.map((p) => ({ id: p.id, content: playerSeat(p) }))}
+                />
+                {watching.length ? (
+                  <ul aria-label={t('seats.watching')} className="flex flex-wrap gap-3">
+                    {watching.map((p) => (
+                      <li key={p.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-dashed px-3 py-2">
+                        {playerSeat(p)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             )}
             {isHost && botCount < MAX_BOTS ? (
               <div className="space-y-2 px-6 pt-3">

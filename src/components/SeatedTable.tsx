@@ -1,0 +1,94 @@
+import type { CSSProperties, ReactNode } from 'react'
+
+import { cn } from '@/lib/utils'
+import { RING_WIDTH, pointerPath, ringHeight, seatPosition, seatsInRing, type SeatSize } from '@/lib/table-seats'
+
+export type Seat = {
+  id: string
+  content: ReactNode
+  className?: string
+}
+
+type SeatedTableProps = {
+  seats: Seat[]
+  /** Sits at the bottom of the ring, nearest the viewer. */
+  meId: string
+  label: string
+  centre: ReactNode
+  /** Who is pointing at whom. Decorative: say it in the seat's own text too. */
+  pointing?: Record<string, string>
+  size?: SeatSize
+}
+
+/** Wide enough: seats around a felt table. Narrow, or a big crowd: a plain list of cards. */
+export function SeatedTable({ seats, meId, label, centre, pointing = {}, size = 'full' }: SeatedTableProps) {
+  const count = seats.length
+  const ring = seatsInRing(count)
+  const height = ringHeight(count, size)
+  const nearest = Math.max(0, seats.findIndex((s) => s.id === meId))
+  const spot = new Map(seats.map((s, i) => [s.id, seatPosition(i - nearest, count, size)]))
+
+  return (
+    <div className="@container w-full">
+      <div
+        className={cn(ring && 'relative mx-auto @3xl:h-(--ring-h) @3xl:w-[46rem]')}
+        style={{ '--ring-h': `${height / 16}rem` } as CSSProperties}
+      >
+        {ring ? (
+          <div aria-hidden className="hidden @3xl:block">
+            <div className="absolute inset-x-[15%] inset-y-[17%] rounded-[50%] border-[12px] border-[oklch(0.38_0.07_55)] bg-[oklch(0.42_0.1_158)] shadow-[inset_0_6px_24px_rgb(0_0_0/0.45),0_16px_30px_-12px_rgb(0_0_0/0.5)]" />
+            <svg viewBox={`0 0 ${RING_WIDTH} ${height}`} className="absolute inset-0 size-full">
+              <defs>
+                <marker id="table-pointer" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M0 0L10 5L0 10z" className="fill-[oklch(0.86_0.17_90)]" />
+                </marker>
+              </defs>
+              {Object.entries(pointing).map(([from, to]) => {
+                const a = spot.get(from)
+                const b = spot.get(to)
+                if (!a || !b) return null
+                return (
+                  <path
+                    key={from}
+                    data-pointer={`${from}>${to}`}
+                    d={pointerPath(a, b, height)}
+                    markerEnd="url(#table-pointer)"
+                    className="fill-none stroke-[oklch(0.86_0.17_90)] stroke-[4]"
+                  />
+                )
+              })}
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <p className="max-w-[32%] rounded-full bg-[oklch(0.42_0.1_158)] px-4 py-2 text-center font-display text-2xl leading-tight text-[oklch(0.96_0.03_100)]">
+                {centre}
+              </p>
+            </div>
+          </div>
+        ) : null}
+        <ul
+          aria-label={label}
+          data-ring={ring || undefined}
+          className={cn('group/table grid gap-3 @lg:grid-cols-2', ring ? '@3xl:block' : '@3xl:grid-cols-3')}
+        >
+          {seats.map((seat) => {
+            const { x, y } = spot.get(seat.id)!
+            return (
+              <li
+                key={seat.id}
+                style={{ '--x': `${(x / RING_WIDTH) * 100}%`, '--y': `${(y / height) * 100}%` } as CSSProperties}
+                className={cn(
+                  'relative flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-3 text-card-foreground shadow-[0_4px_0_var(--card-edge)]',
+                  ring &&
+                    '@3xl:absolute @3xl:left-(--x) @3xl:top-(--y) @3xl:w-44 @3xl:-translate-x-1/2 @3xl:-translate-y-1/2 @3xl:flex-col @3xl:flex-nowrap @3xl:gap-1.5 @3xl:px-2 @3xl:text-center',
+                  seat.className
+                )}
+              >
+                {seat.content}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+}

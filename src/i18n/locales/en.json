@@ -127,8 +127,6 @@
     "noClue": "(no clue)",
     "suspicion": "Suspicion",
     "suspicionCount": "{{count}}× suspicion",
-    "reduceSuspicion": "Remove one",
-    "reduceSuspicionAria": "Remove one suspicion mark from this clue",
     "callVote": "Call vote",
     "nextClueRound": "Next clue round",
     "continueToVoting": "Continue to voting",
@@ -1139,5 +1137,14 @@
     "unknown": "We couldn’t check {{code}}.",
     "openAnyway": "Open it anyway",
     "clear": "Clear this list"
+  },
+  "seats": {
+    "seated": "At the table",
+    "watching": "Watching",
+    "centreLobby": "Pull up a chair",
+    "centreClues": "Who smells off?",
+    "pointsAt": "Side-eyeing {{name}}",
+    "suspectAria": "Add suspicion to {{name}}",
+    "unsuspectAria": "Remove one suspicion mark from {{name}}"
   }
 }

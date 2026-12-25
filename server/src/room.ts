@@ -224,6 +224,8 @@ interface GameState {
   clueCycle: number
   revealedClues: Record<string, string>
   suspicion: Record<string, number>
+  /** Who each player last put a mark on: accuser id to target id. */
+  pointing: Record<string, string>
   revealReason: RevealReason
   /** Increments each time voting starts (skip return or call vote); clients can key UI. */
   voteSession: number
@@ -811,6 +813,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       clueCycle: 1,
       revealedClues: {},
       suspicion: {},
+      pointing: {},
       revealReason: null,
       voteSession: 0,
       voteEndsAt: null,
@@ -1258,6 +1261,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.votes = {}
     this.state.wagers = {}
     this.state.suspicion = {}
+    this.state.pointing = {}
     this.logEvent({ kind: 'skip_return', cycle: this.state.clueCycle })
     this.enterClueWrite()
   }
@@ -1271,6 +1275,12 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.finishClueWritePhase()
     void this.persistMeta()
     this.broadcast()
+  }
+
+  private stopPointingAt(targetId: string) {
+    for (const [who, target] of Object.entries(this.state.pointing)) {
+      if (target === targetId) delete this.state.pointing[who]
+    }
   }
 
   private serializeForViewer(viewerId: string | undefined): Record<string, unknown> {
@@ -1691,6 +1701,7 @@ export class ImposterRoom extends Server<PartyEnv> {
         if (!this.state.players[msg.targetId] || this.state.players[msg.targetId]!.isSpectator)
           break
         this.state.suspicion[msg.targetId] = (this.state.suspicion[msg.targetId] ?? 0) + 1
+        this.state.pointing[uid] = msg.targetId
         this.broadcast()
         break
       }
@@ -1706,7 +1717,11 @@ export class ImposterRoom extends Server<PartyEnv> {
         const cur = this.state.suspicion[msg.targetId] ?? 0
         if (cur <= 0) break
         this.state.suspicion[msg.targetId] = cur - 1
-        if (this.state.suspicion[msg.targetId] === 0) delete this.state.suspicion[msg.targetId]
+        if (this.state.pointing[uid] === msg.targetId) delete this.state.pointing[uid]
+        if (this.state.suspicion[msg.targetId] === 0) {
+          delete this.state.suspicion[msg.targetId]
+          this.stopPointingAt(msg.targetId)
+        }
         this.broadcast()
         break
       }
@@ -1717,6 +1732,7 @@ export class ImposterRoom extends Server<PartyEnv> {
           } else {
             this.state.clueCycle += 1
             this.state.suspicion = {}
+            this.state.pointing = {}
             if (this.state.gameSettings.newWordPairEachClueCycle) {
               this.rollNewPairAndImposterForClueCycle()
             }
@@ -1937,6 +1953,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     for (const voter of Object.keys(s.votes)) s.votes[voter] = id(s.votes[voter]!)
     s.revealedClues = renameKey(s.revealedClues, from, to)
     s.suspicion = renameKey(s.suspicion, from, to)
+    s.pointing = renameKey(s.pointing, from, to)
+    for (const who of Object.keys(s.pointing)) s.pointing[who] = id(s.pointing[who]!)
     s.scores = renameKey(s.scores, from, to)
     s.roundPoints = renameKey(s.roundPoints, from, to)
     s.wagers = renameKey(s.wagers, from, to)
@@ -2003,6 +2021,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     for (const [seer, target] of Object.entries(this.predictions)) {
       if (seer === userId || target === userId) delete this.predictions[seer]
     }
+    delete this.state.pointing[userId]
+    this.stopPointingAt(userId)
     delete this.state.players[userId]
     this.stopWatchingReady(userId)
     this.dropSeatCodes(userId)
@@ -2449,6 +2469,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.privateClues = {}
     this.state.revealedClues = {}
     this.state.suspicion = {}
+    this.state.pointing = {}
     this.state.clueCycle = 1
     this.state.departedName = null
     this.voteCalls.clear()
@@ -2836,6 +2857,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.state.clueEndsAt = null
     this.state.revealedClues = {}
     this.state.suspicion = {}
+    this.state.pointing = {}
     this.state.clueCycle = 1
     this.state.revealReason = null
     this.state.voteSession = 0
