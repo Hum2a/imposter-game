@@ -76,6 +76,7 @@ On the paid plan ($5 a month) about 890 table-hours a month are included, and ea
 ## How a table sleeps
 
 - Any pending `later()` in `server/src/room.ts` keeps the table awake. That is right for a clock. For a long wait use `server/src/wakeups.ts`: names and times in storage, and one alarm for whichever comes first.
+- A table nobody has been at for a day deletes everything it stored ([MEMORY.md](./MEMORY.md)).
 - A table that wakes has forgotten everything except its snapshot and the note on each socket (`seat()`). **New memory in the room must go into `snapshotBody()`**, or be fine to lose after ten seconds. `tests/sleep.test.ts` checks the rest.
 - Seen on a local server on 25 December 2026: three players left alone for 16 seconds in the lobby, and for 15 between clue rounds. Both times the table had fallen asleep, and woke on the next press with every seat, clue and setting in place. Not yet seen on the live server.
 

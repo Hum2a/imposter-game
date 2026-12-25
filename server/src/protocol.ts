@@ -5,3 +5,7 @@ export const PROTOCOL = 1
 export const OLDEST_CLIENT = 0
 
 export const protocolOf = (said: unknown): number => (typeof said === 'number' && Number.isInteger(said) && said > 0 ? said : 0)
+
+/** The page knocks to keep the line open; Cloudflare answers without waking the table. */
+export const PING = 'ping'
+export const PONG = 'pong'

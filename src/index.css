@@ -729,6 +729,8 @@ html[data-motion='full'] .shiver {
 /* The banner runs over the change, not under the new cards. */
 ::view-transition-group(banner) {
   z-index: 2;
+  /* It moves by itself. The browser's own movement never ended once the banner was gone, and until it does the page takes no presses. */
+  animation: none;
 }
 ::view-transition-new(banner) {
   animation: none;

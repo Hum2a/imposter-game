@@ -23,12 +23,21 @@ export function slowTwice(): (fps: number) => boolean {
   }
 }
 
-/** Counts frames now and then while the page is in view, and calls `onSlow` once if it keeps stuttering. */
+/** Above this share of what the browser allows, a phone may close the tab. */
+const FULL = 0.75
+
+/** Only Chrome says. Others get the benefit of the doubt. */
+export function shortOfMemory(p: { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } } = performance as never): boolean {
+  return p.memory !== undefined && p.memory.usedJSHeapSize > p.memory.jsHeapSizeLimit * FULL
+}
+
+/** Counts frames now and then while the page is in view, and calls `onSlow` once if it keeps stuttering or runs out of memory. */
 export function watchFrames(onSlow: () => void): () => void {
   const isSlow = slowTwice()
   let frame = 0
   let timer = 0
   const look = () => {
+    if (shortOfMemory()) return onSlow()
     let frames = 0
     let from = 0
     const count = (now: number) => {

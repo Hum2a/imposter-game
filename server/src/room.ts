@@ -19,7 +19,7 @@ import {
   type WordLevel,
 } from './word-packs'
 import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
-import { OLDEST_CLIENT, PROTOCOL, protocolOf } from './protocol'
+import { OLDEST_CLIENT, PING, PONG, PROTOCOL, protocolOf } from './protocol'
 import { makeReplay } from './replay-data'
 import { newReplayId, replayStore, type ReplaysEnv } from './replays'
 import { Wakeups } from './wakeups'
@@ -371,6 +371,8 @@ const QUIET_SLACK_MS = 60_000
 type SocketNote = { userId?: string | null; address?: string | null }
 /** Long enough for any game night, short enough that a reused room code is not haunted. */
 const BAN_MS = 24 * 60 * 60_000
+/** After this long with nobody here, the room deletes all it stored. Bans have ended by then. */
+export const FORGET_MS = BAN_MS
 /** Far above anybody playing, far below a script. */
 const MESSAGES_PER_WINDOW = 120
 /** Far past the point of being ignored: the connection is closed. */
@@ -629,6 +631,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     super(ctx, env)
     this.log = new RoomLog(env)
     this.wakeups = new Wakeups(ctx.storage)
+    // Cloudflare answers for us, so a ping does not wake the room.
+    if (typeof WebSocketRequestResponsePair !== 'undefined') ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG))
     this.state = this.defaultState()
   }
 
@@ -909,6 +913,10 @@ export class ImposterRoom extends Server<PartyEnv> {
     userArr = [...userArr, now]
     this.joinRateByConn.set(sender.id, connArr)
     this.joinRateByUser.set(userId, userArr)
+    // Ids that were turned away leave no seat to clean up after.
+    if (this.joinRateByUser.size > MAX_SOCKETS) {
+      for (const [id, times] of this.joinRateByUser) if (prune(times).length === 0) this.joinRateByUser.delete(id)
+    }
     return true
   }
 
@@ -1572,6 +1580,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.turnAway(conn, 'FULL')
       return
     }
+    this.wakeups.clear('forget')
     if (!this.wakeups.has('quiet')) this.moved()
     const address = ctx?.request.headers.get(FROM_HEADER)
     if (address) this.addresses.set(conn.id, address)
@@ -1588,11 +1597,23 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.wakeups.set('quiet', this.lastMove + QUIET_MS, QUIET_SLACK_MS)
   }
 
-  onAlarm() {
+  async onAlarm() {
     for (const name of this.wakeups.due(Date.now())) {
       if (name === 'list') this.updateListing(true)
       else if (name === 'quiet') this.sendQuietHome()
+      else if (name === 'forget') await this.forgetRoom()
     }
+  }
+
+  /** Without this, every code anybody ever used would stay in storage. */
+  private async forgetRoom() {
+    if ([...this.getConnections()].length > 0) return
+    this.wakeups.reset()
+    this.lastSnapshot = ''
+    this.bans = []
+    this.usedPairs = []
+    this.state = this.defaultState()
+    await this.ctx.storage.deleteAll()
   }
 
   private sendQuietHome() {
@@ -3364,6 +3385,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.messageCounts.delete(connection.id)
     this.strikes.delete(connection.id)
     this.denials.delete(connection.id)
+    if (![...this.getConnections()].some((c) => c.id !== connection.id)) this.wakeups.set('forget', Date.now() + FORGET_MS)
     // Nobody at the table notices somebody at the door leaving.
     if (!userId) return
 

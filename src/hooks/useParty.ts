@@ -5,8 +5,10 @@ import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
 import { noteServerProtocol } from '@/lib/offline'
+import { startHeartbeat } from '@/lib/heartbeat'
 import { shareSame } from '@/lib/share-same'
 import { savePairFeedback } from '../lib/pair-feedback'
+import { PONG } from '../../server/src/protocol'
 import type { Category, ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats, SeatCode } from '../types/game'
 
 const defaultStats = (): RoomStats => ({
@@ -134,7 +136,12 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
       ...(endpoint.protocol ? { protocol: endpoint.protocol } : {}),
       ...(endpoint.prefix ? { prefix: endpoint.prefix } : {}),
       room: roomId,
+      // What was pressed while offline is out of date by the time the line is back.
+      maxEnqueuedMessages: 0,
+      // After a restart everybody comes back, but not in the same second.
+      minReconnectionDelay: 1000 + Math.random() * 3000,
     })
+    const heartbeat = startHeartbeat(ws)
 
     socketRef.current = ws
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- PartySocket lifecycle; must reset phase before async open */
@@ -160,6 +167,8 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
     let knocks = 0
 
     ws.onmessage = (e: MessageEvent<string>) => {
+      heartbeat.heard()
+      if (e.data === PONG) return
       try {
         const raw = JSON.parse(e.data) as Record<string, unknown>
         if (raw.type === 'ERROR') {
@@ -288,6 +297,8 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
     }
 
     return () => {
+      heartbeat.stop()
+      ws.onmessage = null
       ws.removeEventListener('open', onOpen)
       ws.removeEventListener('close', onClose)
       window.removeEventListener('online', onOnline)

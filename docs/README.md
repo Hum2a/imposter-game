@@ -28,6 +28,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [DESIGN_QA.md](./DESIGN_QA.md) | What to look for when a screen changes, and what only Humza can approve. |
 | [LOOKS.md](./LOOKS.md) | Picture tests, and accepting a new look. `npm run gallery` shows every component. |
 | [SPEED.md](./SPEED.md) | Size and speed limits every pull request must meet. |
+| [MEMORY.md](./MEMORY.md) | Nothing piles up over a long evening: what checks it, and the battery rules. |
 | [CACHING.md](./CACHING.md) | What browsers keep, for how long, and how a deploy reaches everybody. |
 | [THREATS.md](./THREATS.md) | What somebody could try against the game, what stops them, and the risks that are left. |
 | [INCIDENTS.md](./INCIDENTS.md) | A leak, a break-in or a security report: what to do, in order, and what to say. |
