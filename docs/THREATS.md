@@ -46,7 +46,7 @@ The letters are STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nform
 
 | | What they try | What stops it | Checked by |
 |---|---|---|---|
-| S, E | Read or change another person's rows | Row rules on every table | `database-privacy.test` |
+| S, E | Read or change another person's rows | Row rules on every table, and a list of who may call what | `database-access.test` |
 | T | Invent wins | A round only counts with a receipt signed by the game server, once | `verified-rounds.test` |
 | I | Look somebody up by email | Emails stay in Supabase's own sign-in table, which the site cannot list | `database-privacy.test` |
 | D | Fill the 500 MB | Limits on what one account can add; the daily usage check warns at 80 % | [USAGE.md](./USAGE.md) |

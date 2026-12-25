@@ -48,7 +48,7 @@ Make the new one, put it everywhere it is kept, check, then remove the old one.
 
 1. **Change it now**, with the steps above. Deleting the commit is not enough: copies exist within seconds.
 2. Look at what it could do, and whether somebody used it: Cloudflare's audit log, Supabase's logs, Discord's portal.
-3. Take it out of the file. Write down what happened ([SECURITY.md](../SECURITY.md)).
+3. Take it out of the file. Write down what happened ([INCIDENTS.md](./INCIDENTS.md)).
 
 ## Tried
 

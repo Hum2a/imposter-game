@@ -28,12 +28,15 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 | [SPEED.md](./SPEED.md) | Size and speed limits every pull request must meet. |
 | [CACHING.md](./CACHING.md) | What browsers keep, for how long, and how a deploy reaches everybody. |
 | [THREATS.md](./THREATS.md) | What somebody could try against the game, what stops them, and the risks that are left. |
+| [INCIDENTS.md](./INCIDENTS.md) | A leak, a break-in or a security report: what to do, in order, and what to say. |
+| [REVIEW_SCOPE.md](./REVIEW_SCOPE.md) | Where somebody with fresh eyes should look. |
 | [OUTAGES.md](./OUTAGES.md) | What players see when a part is down, what to do, and what to tell them. |
 | [DOMAIN.md](./DOMAIN.md) | The address: records, certificate, email protection and renewal. |
 | [OFFLINE.md](./OFFLINE.md) | Installing the game, opening it offline, and how updates arrive. |
 | [DEPENDENCIES.md](./DEPENDENCIES.md) | How and when package updates go in, and what checks them. |
 | [LICENCES.md](./LICENCES.md) | Other people's work in the game, and what we may do with it. |
 | [PLAYGROUND.md](./PLAYGROUND.md) | The one piece from Humza's archive, and which version works. |
+| [DATA.md](./DATA.md) | What is kept about players, for how long, and how it is deleted. |
 | [SECURITY.md](./SECURITY.md) | Joining, secrets, rate limits and what players may see. |
 | [SECURITY_HEADERS.md](./SECURITY_HEADERS.md) | What browsers may load, and how to add something. |
 

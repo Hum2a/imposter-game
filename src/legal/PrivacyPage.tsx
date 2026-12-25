@@ -32,8 +32,9 @@ export function PrivacyPage() {
           <li>
             <strong className="text-foreground">Optional online profile.</strong> If you enable
             cloud features, we may use Supabase (or similar) to store an account identifier, display
-            name, optional email (if you sign up with email), round history you choose to save, and
-            related gameplay metadata you submit.
+            name, optional email (if you sign up with email), the rounds you finish, daily puzzle
+            results, word lists and packs you save, friends, blocks and invites, and when you were
+            last online so friends can see it.
           </li>
           <li>
             <strong className="text-foreground">Table totals.</strong> The game server adds one to a
@@ -118,10 +119,11 @@ export function PrivacyPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-foreground">5. Retention</h2>
         <p className="text-muted-foreground">
-          Session data on the game server is transient. Account-related data is kept while your
-          account exists or as needed for backups and legal obligations. You may delete cloud data
-          by using in-app options where available or by contacting the operator. Encrypted backups of
-          the database are deleted after 30 days, so what you delete is gone from those by then too.
+          Session data on the game server is transient. What belongs to your account is kept until
+          you delete the account. An online guest profile that nobody uses for a year is deleted by
+          itself. Notes about which features were used and friend requests go after 90 days, when
+          you were last online after 30 days, and invites after a day. Encrypted backups of the
+          database are deleted after 30 days, so what you delete is gone from those by then too.
         </p>
       </section>
 
@@ -137,8 +139,11 @@ export function PrivacyPage() {
         <h2 className="text-lg font-semibold text-foreground">7. Your rights</h2>
         <p className="text-muted-foreground">
           Depending on where you live, you may have rights to access, correct, delete, or export
-          certain data, or to object to some processing. Contact the operator to exercise these
-          rights. You may also lodge a complaint with a data protection authority.
+          certain data, or to object to some processing. You can do the main ones yourself: open your
+          profile on the website and choose “Download my data” or “Delete my account”. Deleting is
+          immediate and cannot be undone. In other players’ round history you then have no name and
+          no id, except where one name was written together with others. For anything else, contact
+          the operator. You may also lodge a complaint with a data protection authority.
         </p>
       </section>
 

@@ -1465,5 +1465,20 @@
       "replays": "Replays compartilhados",
       "special_modes": "Papéis especiais e reviravoltas"
     }
+  },
+  "data": {
+    "title": "Seus dados",
+    "online": "Suas rodadas, nome, amigos e listas de palavras ficam guardados na sua conta.",
+    "guest": "Seu nome, suas rodadas e seus ajustes ficam só neste navegador.",
+    "more": "O que guardamos e por quê",
+    "download": "Baixar meus dados",
+    "deleteAccount": "Apagar minha conta",
+    "deleteBrowser": "Apagar meus dados",
+    "failed": "Não funcionou, e nada foi apagado. Tente de novo em um minuto.",
+    "sure": "Apagar tudo?",
+    "sureOnline": "Sua conta some para sempre: rodadas, medalhas, amigos, listas de palavras e os pacotes que você compartilhou. Tudo neste navegador também. Você sai da mesa. Ninguém consegue trazer de volta, nem a gente.",
+    "sureGuest": "Seu nome, rodadas, medalhas e ajustes neste navegador somem para sempre, e você sai da mesa.",
+    "yes": "Apagar tudo",
+    "no": "Manter"
   }
 }

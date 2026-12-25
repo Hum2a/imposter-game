@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronUp, Dices, LogIn, LogOut, User, Users } from 'lucide-react'
 
@@ -6,9 +6,6 @@ import type { Phase } from '@/types/game'
 
 import { Avatar } from '@/components/Avatar'
 import { AvatarPresetPicker } from '@/components/AvatarPresetPicker'
-import { WebAccountSettingsSection } from '@/components/WebAccountSettingsSection'
-import { MyRecord } from '@/components/MyRecord'
-import { WebGameHistoryCard } from '@/components/WebGameHistoryCard'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,6 +21,12 @@ import { SuspectCreator } from '@/components/SuspectCreator'
 import { isGuestName, makeGuestName } from '@/lib/guest-names'
 import type { WebIdentityMode } from '@/lib/web-session'
 import { cn } from '@/lib/utils'
+
+// Only seen once the panel is open, so the game does not wait for them.
+const YourData = lazy(() => import('@/components/YourData'))
+const WebAccountSettingsSection = lazy(() => import('@/components/WebAccountSettingsSection').then((m) => ({ default: m.WebAccountSettingsSection })))
+const MyRecord = lazy(() => import('@/components/MyRecord').then((m) => ({ default: m.MyRecord })))
+const WebGameHistoryCard = lazy(() => import('@/components/WebGameHistoryCard').then((m) => ({ default: m.WebGameHistoryCard })))
 
 type WebProfileControlsProps = {
   displayName: string
@@ -371,6 +374,11 @@ export function WebProfileControls({
                 ) : null}
               </div>
             ) : null}
+            {panelOpen ? (
+              <Suspense fallback={null}>
+                <YourData online={supabaseConfigured && !isGuest} />
+              </Suspense>
+            ) : null}
           </div>
 
           {supabaseConfigured ? (
@@ -535,6 +543,7 @@ export function WebProfileControls({
             <p className="px-6 pb-4 text-xs text-muted-foreground">{t('profile.footerHint')}</p>
           </Card>
 
+        {panelOpen ? <Suspense fallback={null}>
         {supabaseConfigured && !isGuest ? (
           <WebAccountSettingsSection
             accountEmail={accountEmail}
@@ -555,6 +564,7 @@ export function WebProfileControls({
         />
 
         {supabaseConfigured && !isGuest ? <WebGameHistoryCard /> : null}
+        </Suspense> : null}
             </div>
           ) : null}
         </div>

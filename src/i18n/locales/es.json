@@ -1465,5 +1465,20 @@
       "replays": "Repeticiones compartidas",
       "special_modes": "Roles especiales y giros"
     }
+  },
+  "data": {
+    "title": "Tus datos",
+    "online": "Tus rondas, nombre, amigos y listas de palabras se guardan con tu cuenta.",
+    "guest": "Tu nombre, tus rondas y tus ajustes se guardan solo en este navegador.",
+    "more": "Qué guardamos y por qué",
+    "download": "Descargar mis datos",
+    "deleteAccount": "Borrar mi cuenta",
+    "deleteBrowser": "Borrar mis datos",
+    "failed": "No ha funcionado y no se ha borrado nada. Prueba otra vez en un minuto.",
+    "sure": "¿Borrarlo todo?",
+    "sureOnline": "Tu cuenta desaparece para siempre: rondas, insignias, amigos, listas de palabras y los packs que compartiste. También todo lo de este navegador. Dejas la mesa. Nadie puede recuperarlo, ni siquiera nosotros.",
+    "sureGuest": "Tu nombre, rondas, insignias y ajustes de este navegador desaparecen para siempre, y dejas la mesa.",
+    "yes": "Borrarlo todo",
+    "no": "Conservarlo"
   }
 }

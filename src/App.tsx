@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   AppConfigWarning,
   AppErrorState,
   AppLoadingState,
 } from './components/layout/AppStates'
-import { PasswordRecoveryOverlay } from './components/PasswordRecoveryOverlay'
 import { ComfortControls } from './components/ComfortControls'
 import { Announcer } from './components/Announcer'
 import { PhaseBanner } from './components/PhaseBanner'
@@ -51,6 +50,9 @@ import FinalGuess from './screens/FinalGuess'
 import Reveal from './screens/Reveal'
 import { useDiscordPresence } from './hooks/useDiscordPresence'
 import type { Phase } from './types/game'
+
+// Only after somebody opens the link from a reset email.
+const PasswordRecoveryOverlay = lazy(() => import('./components/PasswordRecoveryOverlay').then((m) => ({ default: m.PasswordRecoveryOverlay })))
 
 function InlineCode({ children }: { children?: ReactNode }) {
   return (
@@ -503,14 +505,14 @@ export default function App() {
         ) : null}
         {webMode ? (
           <>
-            <PasswordRecoveryOverlay
-              open={passwordRecoveryOpen}
+            {passwordRecoveryOpen ? <Suspense fallback={null}><PasswordRecoveryOverlay
+              open
               busy={webAuthBusy}
               apiError={webProfileError}
               onDismissApiError={clearWebProfileError}
               onSubmit={completePasswordRecoveryOnWeb}
               onCancel={cancelPasswordRecoveryOnWeb}
-            />
+            /></Suspense> : null}
             <WebProfileControls
               displayName={myName}
               profileUserId={auth.user.id}
