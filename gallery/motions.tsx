@@ -39,6 +39,7 @@ const MOVEMENTS: Movement[] = [
   { name: 'Typed clue', from: ['typed'], where: 'A clue as it turns over', calm: 'The card only turns', show: <span className="evidence-tag"><span className="typed">marmalade</span></span> },
   { name: 'Between phases', from: ['phase-away', 'phase-dealt', 'phase-fade'], where: 'Every change of phase. Faces travel to their next place', calm: 'The screens fade, and faces stay put', show: null },
   { name: 'Felt banner', from: ['phase-banner'], where: 'Names the next phase', calm: 'Nothing: the title says it', show: null },
+  { name: 'Empty table', from: ['breathe'], where: 'While you wait for a seat', calm: 'It keeps still', show: <div className="empty-table !w-32 !border-4" /> },
   { name: 'Clock beat', from: ['timer-beat'], where: 'The last ten seconds', calm: 'The same: it is a warning', show: <span className="timer-urgent font-display text-3xl">7</span> },
   { name: 'Confetti', from: ['confetti-fall'], where: 'You won', calm: 'Nothing', show: <Confetti /> },
   { name: 'Shatter', from: [], where: 'You lost', calm: 'Nothing', show: <Shatter /> },

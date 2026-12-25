@@ -76,7 +76,7 @@ function toFriendsError(error: { message?: string } | null): FriendsError {
 }
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new FriendsError('FRIENDS_UNAVAILABLE')
   const { data, error } = await supabase.rpc(fn, args)
   if (error) throw toFriendsError(error)

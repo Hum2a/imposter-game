@@ -13,6 +13,9 @@ const { ImposterRoom } = (await import('../../server/src/room.ts')) as any
 export interface FakeConnection {
   id: string
   sent: string[]
+  /** What the server wrote on the socket. It outlives a sleep. */
+  state: unknown
+  setState(state: unknown): void
   send(message: string): void
   close(code?: number, reason?: string): void
   /** Every parsed state snapshot this connection has received. */
@@ -32,14 +35,21 @@ export function makeRoom(
       put: async (key: string, value: string) => {
         storage.set(key, value)
       },
+      setAlarm: async (at: number) => {
+        clearTimeout(room._alarm)
+        room._alarmAt = at
+        room._alarm = setTimeout(() => room.onAlarm(), at - Date.now())
+        room._alarm.unref?.()
+      },
+      deleteAlarm: async () => clearTimeout(room._alarm),
     },
   }
-  const room = new ImposterRoom(ctx, env)
-  // The half-hour watch for quiet tables must not keep the test run alive.
+  const room: Room = new ImposterRoom(ctx, env)
+  // Long waits must not keep the test run alive.
   const later = room.later.bind(room)
   room.later = (work: () => void, ms: number) => {
     const timer = later(work, ms)
-    if (ms > 10 * 60_000) timer.unref?.()
+    if (ms > 4 * 60_000) timer.unref?.()
     return timer
   }
   return room
@@ -59,6 +69,10 @@ export function connect(room: Room): FakeConnection {
   const conn: FakeConnection = {
     id: `conn-${connSeq}`,
     sent: [],
+    state: null,
+    setState(state: unknown) {
+      conn.state = state
+    },
     send(message: string) {
       conn.sent.push(message)
     },
@@ -115,6 +129,18 @@ export async function restartRoom(storage: Map<string, string>): Promise<Room> {
   const room = makeRoom({}, storage)
   await room.onStart()
   return room
+}
+
+/** The room falls asleep and wakes: its memory is gone, its sockets are not. */
+export async function sleepAndWake(room: Room, storage: Map<string, string>, env: Record<string, string> = {}): Promise<Room> {
+  await new Promise((done) => setImmediate(done))
+  const woken = makeRoom(env, storage)
+  woken.name = room.name
+  woken._conns = room._conns
+  clearTimeout(room._alarm)
+  if (room._alarmAt) void woken.ctx.storage.setAlarm(room._alarmAt)
+  await woken.onStart()
+  return woken
 }
 
 /** Drop a connection the way the runtime does (starts the 45s grace). */

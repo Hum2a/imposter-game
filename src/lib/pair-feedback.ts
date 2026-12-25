@@ -5,7 +5,7 @@ import type { RoundReceipt } from '@/types/game'
 export async function savePairFeedback(receipt: RoundReceipt): Promise<void> {
   try {
     const { error } =
-      (await getSupabase()?.rpc('record_pair_feedback', {
+      (await (await getSupabase())?.rpc('record_pair_feedback', {
         p_payload: receipt.payload,
         p_signature: receipt.signature,
       })) ?? {}

@@ -16,7 +16,8 @@ import {
   webAvatarTokenForStoredPreset,
 } from './web-avatar'
 import { makeGuestName } from './guest-names'
-import { getSupabase } from './supabase-client'
+import { getSignedInSupabase, getSupabase, isSupabaseConfigured } from './supabase-client'
+import { hasSignIn } from './saved-sign-in'
 import { withPatience } from './patience'
 
 const LOCAL_USER_ID = 'imposter-web-user-id'
@@ -185,7 +186,7 @@ export async function upsertWebProfileRow(
   displayName: string,
   options?: { linkedDiscordUserId?: string | null }
 ) {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return
   const name = displayName.trim().slice(0, 40) || 'Guest'
   const row: Record<string, unknown> = {
@@ -309,16 +310,25 @@ async function buildGuestSession(roomId: string): Promise<WebSessionInit> {
  */
 export async function initWebSession(): Promise<WebSessionInit> {
   const roomId = resolveWebPartyRoomId()
-  if (!getSupabase()) return buildGuestSession(roomId)
+  if (!isSupabaseConfigured() || !mayHaveProfile()) return buildGuestSession(roomId)
   // The game does not need the database, so a silent one costs the profile for this visit, not the table.
   return withPatience(savedProfileSession(roomId), PROFILE_MS, () => buildGuestSession(roomId))
 }
 
 const PROFILE_MS = 8000
 
+/** Guests play without fetching the database kit at all. */
+export function mayHaveProfile(): boolean {
+  try {
+    return readCloudOptIn() === '1' || hasSignIn(window.localStorage, window.location)
+  } catch {
+    return false
+  }
+}
+
 async function savedProfileSession(roomId: string): Promise<WebSessionInit> {
   const displayName = readWebDisplayName()
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) return buildGuestSession(roomId)
 
   const {
@@ -383,7 +393,7 @@ async function savedProfileSession(roomId: string): Promise<WebSessionInit> {
 /** Turn on cloud profile (anonymous). Caller should re-run `initWebSession` and replace auth state. */
 export async function enableWebCloudProfile(): Promise<void> {
   setCloudOptIn(true)
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) return
   const {
     data: { session },
@@ -396,7 +406,7 @@ export async function enableWebCloudProfile(): Promise<void> {
 
 /** Guest-only: sign out of Supabase and clear opt-in. Caller should re-run `initWebSession`. */
 export async function disableWebCloudProfile(everywhere = false): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (everywhere) {
     // Offline or refused: say so and stay signed in, rather than pretend.
     const { error } = (await supabase?.auth.signOut({ scope: 'global' })) ?? {}
@@ -413,7 +423,7 @@ export async function disableWebCloudProfile(everywhere = false): Promise<void> 
  * After redirect back, `initWebSession` picks up the session (`detectSessionInUrl` on the client).
  */
 export async function signInWebWithDiscord(): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new Error('Supabase is not configured')
   setCloudOptIn(true)
   const redirectTo = `${window.location.origin}${window.location.pathname}`
@@ -435,7 +445,7 @@ export async function signUpWebWithEmail(
   email: string,
   password: string
 ): Promise<{ needsEmailConfirmation: boolean }> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new Error('Supabase is not configured')
   const trimmed = email.trim()
   if (!trimmed) throw new Error('Enter your email address')
@@ -453,7 +463,7 @@ export async function signUpWebWithEmail(
 }
 
 export async function signInWebWithEmail(email: string, password: string): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new Error('Supabase is not configured')
   const trimmed = email.trim()
   if (!trimmed) throw new Error('Enter your email address')
@@ -466,7 +476,7 @@ export async function signInWebWithEmail(email: string, password: string): Promi
 }
 
 export async function sendWebPasswordResetEmail(email: string): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new Error('Supabase is not configured')
   const trimmed = email.trim()
   if (!trimmed) throw new Error('Enter your email address')
@@ -488,7 +498,7 @@ export function stripAuthHashFromBrowserUrl(): void {
  * After following the reset link, the client has a recovery session. Set the new password here.
  */
 export async function completeWebPasswordRecovery(newPassword: string): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new Error('Supabase is not configured')
   const { error } = await supabase.auth.updateUser({ password: newPassword })
   if (error) throw error
@@ -499,7 +509,7 @@ export async function completeWebPasswordRecovery(newPassword: string): Promise<
 }
 
 export async function cancelWebPasswordRecovery(): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   stripAuthHashFromBrowserUrl()
   if (supabase) {
     await supabase.auth.signOut({ scope: 'local' })
@@ -514,7 +524,7 @@ export async function changeWebAccountPassword(
   currentPassword: string,
   newPassword: string
 ): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new Error('Supabase is not configured')
   const { data: sessionData } = await supabase.auth.getSession()
   const email = sessionData.session?.user?.email?.trim()
@@ -536,7 +546,7 @@ export async function changeWebAccountPassword(
  * Starts an email change; Supabase sends confirmation per your project settings (secure change, etc.).
  */
 export async function requestWebEmailAddressChange(newEmail: string): Promise<void> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) throw new Error('Supabase is not configured')
   const trimmed = newEmail.trim()
   if (!trimmed || !trimmed.includes('@')) {

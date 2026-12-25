@@ -1,6 +1,6 @@
 import { factFromRow, readFacts, type RoundFact } from './player-record'
 import type { PlayerRoundRow } from './record-player-round'
-import { getSupabase } from './supabase-client'
+import { getSignedInSupabase, getSupabase } from './supabase-client'
 
 export type SharedProfile = { name: string; avatar: string; rounds: RoundFact[] }
 
@@ -14,7 +14,7 @@ export function shareIdFromPath(pathname: string): string | null {
 
 /** This account's rounds, oldest first. Null when nobody is signed in or they cannot be read. */
 export async function cloudRounds(): Promise<RoundFact[] | null> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return null
   const { data: session } = await supabase.auth.getSession()
   const uid = session.session?.user?.id
@@ -33,21 +33,21 @@ export async function cloudRounds(): Promise<RoundFact[] | null> {
 
 /** The link this account shares, or null while it is private. Also freshens its picture. Throws when it cannot be read. */
 export async function mySharedProfile(avatar: string): Promise<string | null> {
-  const { data, error } = await getSupabase()!.rpc('my_shared_profile', { p_avatar: avatar })
+  const { data, error } = await (await getSupabase())!.rpc('my_shared_profile', { p_avatar: avatar })
   if (error) throw error
   return (data as string | null) ?? null
 }
 
 /** Turning it off kills the old link for good. */
 export async function setProfileShared(on: boolean, avatar: string): Promise<string | null> {
-  const { data, error } = await getSupabase()!.rpc('set_profile_shared', { p_on: on, p_avatar: avatar })
+  const { data, error } = await (await getSupabase())!.rpc('set_profile_shared', { p_on: on, p_avatar: avatar })
   if (error) throw error
   return (data as string | null) ?? null
 }
 
 /** Null when there is no such profile, or it is private again. */
 export async function fetchSharedProfile(shareId: string): Promise<SharedProfile | null> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) return null
   const { data, error } = await supabase.rpc('get_shared_profile', { p_share: shareId })
   if (error) throw error

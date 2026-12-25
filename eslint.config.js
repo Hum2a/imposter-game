@@ -31,6 +31,29 @@ export default defineConfig([
     },
   },
   {
+    // What may be fetched, and how. docs/SPEED.md
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: '@supabase/supabase-js', message: 'Use getSupabase() from src/lib/supabase-client.ts, which fetches it when needed.', allowTypeImports: true },
+            { name: '@discord/embedded-app-sdk', message: 'Fetch it with import(), and only in Discord.', allowTypeImports: true },
+            { name: 'framer-motion', message: "Use 'motion/react', or two copies ship." },
+            { name: 'web-vitals', message: 'Fetch it with import() in src/lib/page-speed.ts.', allowTypeImports: true },
+          ],
+          patterns: [
+            { group: ['@radix-ui/*'], message: "Use 'radix-ui', or two copies ship." },
+            { group: ['lodash', 'lodash/*', 'lodash-es'], message: 'Plain JavaScript does this now.' },
+            { group: ['lucide-react/*'], message: "Name the icons you use: import { Crown } from 'lucide-react'." },
+          ],
+        },
+      ],
+    },
+  },
+  { files: ['src/lib/supabase-open.ts'], rules: { '@typescript-eslint/no-restricted-imports': 'off' } },
+  {
     // Colours and layers have names in src/index.css, so every theme can change them. See docs/ART_DIRECTION.md.
     files: ['src/**/*.tsx'],
     ignores: [

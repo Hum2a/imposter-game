@@ -8,6 +8,7 @@ import { initAnalytics, trackEvent } from './lib/analytics'
 import { initComfort } from './lib/comfort'
 import { initInstall } from './lib/install'
 import { startOffline } from './lib/offline'
+import { startSpeed } from './lib/page-speed'
 import { reportError } from './lib/report-error'
 import { initTheme } from './lib/theme'
 
@@ -51,6 +52,7 @@ initTheme()
 initComfort()
 initInstall()
 startOffline()
+startSpeed()
 
 void languageReady.then(() =>
   createRoot(document.getElementById('root')!).render(

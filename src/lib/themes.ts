@@ -26,5 +26,5 @@ export const LEGACY_STORAGE_KEY = 'imposter-theme-preference'
 export const DARK = '(prefers-color-scheme: dark)'
 export const CONTRAST = '(prefers-contrast: more)'
 
-/** Runs in the page's head, before anything is painted, so no other theme flashes by. It must agree with `applyUiTheme`: tests/start.test.ts. */
-export const START_SCRIPT = `(()=>{const d=${JSON.stringify(Object.fromEntries(THEMES.map((x) => [x.id, x.dark])))},h=document.documentElement,q=s=>matchMedia(s).matches;let i;try{i=localStorage.getItem('${STORAGE_KEY}')||localStorage.getItem('${LEGACY_STORAGE_KEY}')}catch{}if(!(i in d)||i==='system'){const s=q('${DARK}')?'dark':'light';i=q('${CONTRAST}')?'contrast-'+s:s}if(i!=='light'&&i!=='dark')h.setAttribute('data-ui-theme',i);h.classList.toggle('dark',d[i])})()`
+/** Runs in the page's head, before anything is painted, so no other theme flashes by. On the way to the game it lays an empty table (`dealing`). It must agree with `applyUiTheme`: tests/start.test.ts. */
+export const START_SCRIPT = `(()=>{const d=${JSON.stringify(Object.fromEntries(THEMES.map((x) => [x.id, x.dark])))},h=document.documentElement,q=s=>matchMedia(s).matches;let i;try{i=localStorage.getItem('${STORAGE_KEY}')||localStorage.getItem('${LEGACY_STORAGE_KEY}')}catch{}if(!(i in d)||i==='system'){const s=q('${DARK}')?'dark':'light';i=q('${CONTRAST}')?'contrast-'+s:s}if(i!=='light'&&i!=='dark')h.setAttribute('data-ui-theme',i);h.classList.toggle('dark',d[i]);h.classList.toggle('dealing',location.pathname==='/play'||/[?&](frame_id|room)=/.test(location.search))})()`

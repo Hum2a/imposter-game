@@ -11,10 +11,10 @@ function page(saved: string | null, dark: boolean, contrast: boolean) {
   const documentElement = {
     setAttribute: (_: string, value: string) => void (seen.theme = value),
     removeAttribute: () => void (seen.theme = null),
-    classList: { toggle: (_: string, on: boolean) => void (seen.dark = on) },
+    classList: { toggle: (name: string, on: boolean) => void (name === 'dark' && (seen.dark = on)) },
   }
   const matchMedia = (query: string) => ({ matches: query.includes('contrast') ? contrast : dark })
-  const world = { document: { documentElement }, matchMedia, window: { matchMedia }, localStorage: { getItem: (key: string) => (key === 'imposter-ui-theme' ? saved : null) } }
+  const world = { location: { pathname: '/', search: '' }, document: { documentElement }, matchMedia, window: { matchMedia }, localStorage: { getItem: (key: string) => (key === 'imposter-ui-theme' ? saved : null) } }
   return { seen, world }
 }
 

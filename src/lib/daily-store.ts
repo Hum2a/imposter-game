@@ -1,4 +1,4 @@
-import { getSupabase } from './supabase-client'
+import { getSignedInSupabase } from './supabase-client'
 import { dailyDate, TABLES_PER_DAY } from './daily'
 
 const KEY = 'imposter-daily'
@@ -38,7 +38,7 @@ export function saveDaily(save: DailySave): void {
  * reached; the browser's own days still count then.
  */
 export async function syncDaily(result?: { date: string; score: number }): Promise<string[] | null> {
-  const supabase = getSupabase()
+  const supabase = await getSignedInSupabase()
   if (!supabase) return null
   const { data: session } = await supabase.auth.getSession()
   const uid = session.session?.user?.id

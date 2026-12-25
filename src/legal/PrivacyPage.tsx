@@ -57,9 +57,11 @@ export function PrivacyPage() {
           <li>
             <strong className="text-foreground">Visit totals.</strong> On the website we add one to a
             daily total when a tab opens the site, sits down, starts a round, finishes one or plays
-            again, along with how it arrived (for example an invite link or a QR code). Nothing
-            about you, your device, the table or the words is sent. We do not count browsers that
-            ask not to be tracked.
+            again, along with how it arrived (for example an invite link or a QR code). We also
+            count, here and in Discord, whether pages felt good, fair or poor in speed, and whether
+            that was on a computer, a phone or a slower device. Nothing about you, the table or the
+            words is sent, and no device is recognised. We do not count browsers that ask not to be
+            tracked.
           </li>
           <li>
             <strong className="text-foreground">Shared replays.</strong> Anyone who played a round

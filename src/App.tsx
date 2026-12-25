@@ -24,6 +24,7 @@ import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
 import { SWAPPED_NAME } from '../server/src/word-profanity'
 import { setMidRound, useOnline } from './lib/offline'
+import { noteSeat, setSpeedScreen } from './lib/page-speed'
 import { PROTOCOL } from './lib/protocol'
 import { reportError } from './lib/report-error'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
@@ -41,13 +42,7 @@ import { ThemeToggle } from './components/ThemeToggle'
 import { PhaseSounds, SoundControls } from './sfx'
 import { GameAtmosphere } from './components/fun/GameAtmosphere'
 import Lobby from './screens/Lobby'
-import Game from './screens/Game'
-import ClueReveal from './screens/ClueReveal'
-import Discussion from './screens/Discussion'
-import Voting from './screens/Voting'
-import Defence from './screens/Defence'
-import FinalGuess from './screens/FinalGuess'
-import Reveal from './screens/Reveal'
+import { screens, useReadyPhase } from './hooks/usePhaseScreens'
 import { useDiscordPresence } from './hooks/useDiscordPresence'
 import type { Phase } from './types/game'
 
@@ -148,12 +143,19 @@ export default function App() {
     if (joinLobbyError) trackEvent('JoinLobbyError', { reason: 'invalid_code' })
   }, [joinLobbyError])
 
+  const shownPhase = useReadyPhase(gameState?.phase)
   const online = useOnline()
   const inRound = Boolean(gameState && gameState.phase !== 'lobby')
   useEffect(() => {
     setMidRound(inRound)
     return () => setMidRound(false)
   }, [inRound])
+
+  const seated = Boolean(gameState?.viewerId)
+  useEffect(() => {
+    setSpeedScreen(inRound ? 'game' : 'lobby')
+    if (seated) noteSeat()
+  }, [inRound, seated])
 
   const [linkedSeat] = useState(takeSeatCodeFromUrl)
   const seatToClaim = useRef(linkedSeat)
@@ -386,6 +388,8 @@ export default function App() {
     return <AppLoadingState label={t('app.joiningRoom')} />
   }
 
+  if (!shownPhase) return <AppLoadingState label={t('app.joiningRound')} />
+
   const isHost = gameState.hostId === auth.user.id
   const props = { gameState, send, me, isHost, auth }
 
@@ -506,6 +510,8 @@ export default function App() {
   )
 
   const phaseBody = (p: Phase) => {
+    // useReadyPhase never shows a phase before its screen is here.
+    const { round, reveal } = screens
     switch (p) {
       case 'lobby':
         return (
@@ -537,7 +543,7 @@ export default function App() {
         )
       case 'clue_write':
         return (
-          <Game
+          round && <round.Game
             key={`clue-${gameState.round}-${gameState.clueCycle}`}
             partyRoomId={partyRoomId ?? ''}
             {...props}
@@ -547,19 +553,19 @@ export default function App() {
         )
       case 'clue_reveal':
         return (
-          <ClueReveal
+          round && <round.ClueReveal
             {...props}
             partyErrorCode={partyErrorCode}
             onDismissPartyError={clearPartyError}
           />
         )
       case 'voting':
-        return <Voting key={gameState.voteSession} {...props} />
+        return round && <round.Voting key={gameState.voteSession} {...props} />
       case 'discussion':
-        return <Discussion {...props} />
+        return round && <round.Discussion {...props} />
       case 'defence':
         return (
-          <Defence
+          round && <round.Defence
             key={gameState.voteSession}
             {...props}
             partyErrorCode={partyErrorCode}
@@ -567,9 +573,9 @@ export default function App() {
           />
         )
       case 'final_guess':
-        return <FinalGuess {...props} />
+        return round && <round.FinalGuess {...props} />
       case 'reveal':
-        return <Reveal {...props} partyRoomId={partyRoomId ?? ''} roundReceipt={roundReceipt} />
+        return reveal && <reveal.default {...props} partyRoomId={partyRoomId ?? ''} roundReceipt={roundReceipt} />
       default:
         return (
           <div className="flex flex-1 items-center justify-center text-muted-foreground">
@@ -583,7 +589,7 @@ export default function App() {
     <>
     <Announcer gameState={gameState} myId={me.id} />
     <PhaseBanner phase={gameState.phase} />
-    <PhaseScreenTransition phase={gameState.phase}>
+    <PhaseScreenTransition phase={shownPhase}>
       {(p) => (
         <>
           <TableClock gameState={gameState} isHost={isHost} send={send} />

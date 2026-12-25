@@ -25,7 +25,7 @@ In the Supabase database. Playing as a guest puts nothing here.
 
 An **online guest** profile unused for a year is deleted whole: nobody can get back into it.
 
-`funnel_daily`, `table_funnel_daily`, `pair_feedback`, `error_daily` and `feature_flags` are counts and settings, with nobody in them.
+`funnel_daily`, `table_funnel_daily`, `pair_feedback`, `error_daily`, `speed_daily` and `feature_flags` are counts and settings, with nobody in them.
 
 ## Elsewhere
 

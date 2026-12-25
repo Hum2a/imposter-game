@@ -1,6 +1,6 @@
 # How many tables can we hold?
 
-**Short answer:** many at once, but not for long on the free plan. It pays for about **29 hours of open tables a day**, added up over all of them. That is the limit we would meet first.
+**Short answer:** many at once. The free plan pays for about **29 hours of awake tables a day**, added up over all of them. A table is awake while a clock runs and for ten seconds after each move. That is the limit we would meet first.
 
 ## Measured
 
@@ -63,15 +63,21 @@ A round with 6 players: 18 messages in, 120 out (284 KB), about 20 saves. With 1
 | Rows written | 100,000 | about 20 a round, more if one save counts as several rows | up to 5,000 rounds |
 | Requests | 100,000 | about 7 a round (20 messages count as one) | about 14,000 rounds |
 
-The allowance is shared by everything on the Cloudflare account and starts again at 00:00 UTC. Other apps on it hardly touch the first two rows, but they do use up to 35,000 of the 100,000 requests a day that all workers share ([USAGE.md](./USAGE.md)). When it runs out, tables stop working until then. An open table counts even while nobody does anything. So after half an hour without a move everybody is sent home and the table goes to sleep: a forgotten tab costs about 225 GB-s, not a whole night. The code still works afterwards.
+The allowance is shared by everything on the Cloudflare account and starts again at 00:00 UTC. Other apps on it hardly touch the first two rows, but they do use up to 35,000 of the 100,000 requests a day that all workers share ([USAGE.md](./USAGE.md)). When it runs out, tables stop working until then. **A table only counts while it is awake.** By Cloudflare's rules it falls asleep ten seconds after the last move, unless a clock is running: in the lobby, between clue rounds and on the result. Everybody stays connected, and the next press wakes it. So the 29 hours are hours of clocks and pressing, not of open tabs. After half an hour without a move everybody is sent home. The code still works afterwards.
 
 On the paid plan ($5 a month) about 890 table-hours a month are included, and each further one costs about half a cent. Prices: [Cloudflare's page](https://developers.cloudflare.com/durable-objects/platform/pricing/), read on 25 December 2026.
 
 ## What to do about it
 
 1. Watch it: the Usage workflow warns at 50, 80 and 95 percent ([USAGE.md](./USAGE.md)).
-2. Next improvement: sleep between moves too. The room already saves itself and can come back from a restart, so it could use Cloudflare's hibernation, which stops the clock while people think.
-3. Going over 29 table-hours a day regularly means either that improvement or the paid plan, which is the owner's decision.
+2. Next improvement: sleep while clocks run too, by keeping every clock as an alarm. Alarms may ring late, so this would cost some exactness.
+3. Going over the allowance regularly means either that improvement or the paid plan, which is the owner's decision.
+
+## How a table sleeps
+
+- Any pending `later()` in `server/src/room.ts` keeps the table awake. That is right for a clock. For a long wait use `server/src/wakeups.ts`: names and times in storage, and one alarm for whichever comes first.
+- A table that wakes has forgotten everything except its snapshot and the note on each socket (`seat()`). **New memory in the room must go into `snapshotBody()`**, or be fine to lose after ten seconds. `tests/sleep.test.ts` checks the rest.
+- Seen on a local server on 25 December 2026: three players left alone for 16 seconds in the lobby, and for 15 between clue rounds. Both times the table had fallen asleep, and woke on the next press with every seat, clue and setting in place. Not yet seen on the live server.
 
 ## Limits on one visitor
 

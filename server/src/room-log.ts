@@ -45,12 +45,13 @@ export class RoomLog {
 
   memory = (): LogMemory => ({ trace: this.trace, people: [...this.people] })
 
-  restore(kept: LogMemory | undefined, phase: string) {
+  /** `woke`: the table only slept, which is nothing to write down. */
+  restore(kept: LogMemory | undefined, phase: string, woke = false) {
     if (kept) {
       this.trace = kept.trace
       this.people = new Map(kept.people)
     }
-    this.write('restart', { phase })
+    if (!woke) this.write('restart', { phase })
   }
 
   /** p1 for the first person this table saw, p2 for the next. */

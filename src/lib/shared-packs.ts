@@ -52,7 +52,7 @@ export function shareProblem(name: string, pairs: WordPair[]): ShareError | null
 type Reply<T> = { ok: true; value: T } | { ok: false; error: ShareError }
 
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<Reply<T>> {
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   if (!supabase) return { ok: false, error: 'unavailable' }
   try {
     const { data, error } = await supabase.rpc(fn, args)
@@ -69,7 +69,7 @@ async function call<T>(fn: string, args: Record<string, unknown>): Promise<Reply
 export async function sharePack(name: string, pairs: WordPair[]): Promise<Reply<string>> {
   const problem = shareProblem(name, pairs)
   if (problem) return { ok: false, error: problem }
-  const supabase = getSupabase()
+  const supabase = await getSupabase()
   const { data } = (await supabase?.auth.getSession()) ?? {}
   if (supabase && !data?.session) return { ok: false, error: 'signIn' }
   return call<string>('share_word_pack', { p_name: name.trim(), p_pairs: pairs })

@@ -14,8 +14,8 @@ import { preview } from 'vite'
 const LIGHTHOUSE = 'lighthouse@12.8.2'
 // The game runs without its server here, so its main content is the "can't connect" notice. Real tables show sooner.
 const PAGES = [
-  { name: 'Front page', path: '/', kb: { script: 180, stylesheet: 22, font: 70, image: 30 }, score: 88, lcp: 3000, tbt: 300, cls: 0.05 },
-  { name: 'Game', path: '/play', kb: { script: 410, stylesheet: 22, font: 70, image: 30 }, score: 70, lcp: 5000, tbt: 400, cls: 0.05 },
+  { name: 'Front page', path: '/', kb: { script: 172, stylesheet: 22, font: 70, image: 30 }, score: 88, lcp: 3000, tbt: 300, cls: 0.05 },
+  { name: 'Game', path: '/play', kb: { script: 295, stylesheet: 22, font: 70, image: 30 }, score: 75, lcp: 4500, tbt: 400, cls: 0.05 },
 ]
 const RUNS = 3
 // Green is 90 and up. These pages have full marks today.

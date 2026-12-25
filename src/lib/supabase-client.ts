@@ -1,7 +1,7 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { AUTH_OPTIONS } from './auth-options'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { hasSignIn } from './saved-sign-in'
 
-let client: SupabaseClient | null = null
+let client: Promise<SupabaseClient> | null = null
 
 function normalizedSupabaseUrl(): string {
   const raw = import.meta.env.VITE_SUPABASE_URL
@@ -25,15 +25,24 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(url && key)
 }
 
-export function getSupabase(): SupabaseClient | null {
+/** Fetches the database kit the first time somebody needs it. Most players never do. */
+export async function getSupabase(): Promise<SupabaseClient | null> {
   if (!isSupabaseConfigured()) return null
-  if (client) return client
-  const url = normalizedSupabaseUrl()
-  const key = getSupabasePublishableKey()!
-  client = createClient(url, key, {
-    // Without this, a database that hangs keeps a screen waiting for ever.
-    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(15_000) }) },
-    auth: AUTH_OPTIONS,
-  })
-  return client
+  client ??= import('./supabase-open').then((m) => m.openSupabase(normalizedSupabaseUrl(), getSupabasePublishableKey()!))
+  try {
+    return await client
+  } catch (e) {
+    // The file did not arrive. The next try may work.
+    client = null
+    throw e
+  }
+}
+
+/** For anything that only concerns signed-in players: null for guests, without fetching the kit. */
+export async function getSignedInSupabase(): Promise<SupabaseClient | null> {
+  try {
+    return hasSignIn(window.localStorage, window.location) ? await getSupabase() : null
+  } catch {
+    return null
+  }
 }

@@ -112,7 +112,7 @@ async function publicRoom(t: { after: (f: () => void) => void }, name = 'lobby-A
   const dir = directory()
   const room: Room = makeRoom(dir.env)
   room.name = name
-  t.after(() => clearTimeout(room.listTimer))
+
   const conns = new Map()
   for (const id of ['ada', 'bob', 'cat']) conns.set(id, await join(room, id))
   return { dir, room, conns, list: async () => (await settle(), dir.stub.list()) }
@@ -153,7 +153,7 @@ test('a reported table goes private, and an empty one is forgotten', async (t) =
   const other = await publicRoom(t, 'lobby-WXYZ23')
   await send(other.room, other.conns.get('ada'), { type: 'SET_PUBLIC_TABLE', on: true })
   assert.equal((await other.list()).length, 1)
-  clearTimeout(other.room.listTimer)
+  
   t.mock.timers.enable({ apis: ['setTimeout'] })
   for (const conn of other.conns.values()) disconnect(other.room, conn)
   t.mock.timers.tick(60_000)

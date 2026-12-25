@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertCircle, Loader2, ServerCrash } from 'lucide-react'
+import { AlertCircle, ServerCrash } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,6 +20,7 @@ export function AppErrorState({ message, hint }: { message: string; hint: ReactN
   )
 }
 
+/** An empty table while the players are on their way. It looks the same as the one drawn before any script has run. */
 export function AppLoadingState({
   label,
   description,
@@ -28,12 +29,14 @@ export function AppLoadingState({
   description?: ReactNode
 }) {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-background px-6 text-center text-muted-foreground">
-      <Loader2 className="size-8 animate-spin text-primary" aria-hidden />
-      <p className="text-sm font-medium text-foreground">{label}</p>
-      {description ? (
-        <p className="max-w-sm text-pretty text-sm text-muted-foreground">{description}</p>
-      ) : null}
+    <div className="grid min-h-svh grid-rows-[1fr_auto_1fr] justify-items-center bg-background px-6 text-center text-muted-foreground">
+      <div className="empty-table row-start-2" aria-hidden />
+      <div className="row-start-3 flex flex-col gap-3 py-6">
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        {description ? (
+          <p className="max-w-sm text-pretty text-sm text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
     </div>
   )
 }
