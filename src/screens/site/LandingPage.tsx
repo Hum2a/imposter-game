@@ -3,9 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import BlurText from '@/components/BlurText'
 import CountUp from '@/components/CountUp'
-import GradientText from '@/components/GradientText'
 import Magnet from '@/components/Magnet'
-import ShinyText from '@/components/ShinyText'
 import SpotlightCard from '@/components/SpotlightCard'
 import StarBorder from '@/components/StarBorder'
 import TrueFocus from '@/components/TrueFocus'
@@ -42,8 +40,8 @@ export function LandingPage() {
       </a>
       <header className="relative z-10 border-b border-border/60 bg-background/50 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <a href="/" className="text-base font-semibold tracking-tight">
-            <ShinyText className="text-base font-semibold">{t('site.brand')}</ShinyText>
+          <a href="/" className="font-display text-lg text-foreground">
+            {t('site.brand')}
           </a>
           <nav aria-label={t('site.navLabel')} className="flex flex-wrap items-center gap-3 text-sm">
             <a className="underline-offset-4 hover:underline" href="/play">{t('site.navPlay')}</a>
@@ -56,15 +54,15 @@ export function LandingPage() {
       <main id="site-main" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10">
         <TrueFocus
           sentence="Trust nobody tonight"
-          borderColor="#c4b5fd"
+          borderColor="var(--stamp)"
           animationDuration={0.6}
           pauseBetweenAnimations={0.8}
         />
-        <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">
-          <BlurText text={t('site.landingTitle')} animateBy="words" className="text-4xl font-semibold sm:text-6xl" />
+        <h1 className="mt-6 max-w-3xl">
+          <BlurText text={t('site.landingTitle')} animateBy="words" className="text-4xl sm:text-6xl" />
         </h1>
         <p className="mt-4 max-w-xl text-base">
-          <GradientText className="text-base">{t('site.landingLead')}</GradientText>
+          {t('site.landingLead')}
         </p>
         <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
           <Magnet padding={40} magnetStrength={3}>

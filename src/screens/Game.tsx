@@ -246,7 +246,7 @@ export default function Game({
         </CardHeader>
         <CardContent className="pb-8">
           <SpotlightCard className="rounded-xl border border-primary/30 bg-primary/10 px-6 py-10">
-            <p className="text-center text-4xl font-bold tracking-tight text-primary sm:text-5xl">{word || '—'}</p>
+            <p className="text-center font-display text-4xl leading-tight text-primary [overflow-wrap:anywhere] sm:text-5xl">{word || '—'}</p>
           </SpotlightCard>
           {me.role ? (
             <div className="mt-4 rounded-xl border border-border bg-background/70 p-4 text-center">

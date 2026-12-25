@@ -35,7 +35,7 @@ export function GameAtmosphere({
   return (
     <ClickSpark
       className="flex min-h-svh flex-1 flex-col"
-      sparkColor={dark ? ['#f5d0fe', '#67e8f9', '#fde68a'] : ['#7c3aed', '#0f766e', '#db2777']}
+      sparkColor={dark ? ['#f2c838', '#f87171', '#fef9c3'] : ['#0f6b45', '#b91c1c', '#b7860b']}
       shape="star"
       sparkCount={10}
     >
@@ -43,7 +43,7 @@ export function GameAtmosphere({
         <Aurora
           className="absolute inset-0"
           lightMode={!dark}
-          colorStops={dark ? ['#1e1033', '#312e81', '#0f766e'] : ['#fde68a', '#c4b5fd', '#99f6e4']}
+          colorStops={dark ? ['#0b3b28', '#8a6a12', '#14532d'] : ['#9fd8b4', '#fdf3c4', '#b7e4c7']}
           mouseInteraction
           speed={0.6}
           brightness={dark ? 1 : 1.15}
@@ -52,7 +52,7 @@ export function GameAtmosphere({
           <Particles
             className="absolute inset-0 opacity-70"
             particleCount={48}
-            particleColors={dark ? ['#f5d0fe', '#67e8f9', '#fde68a'] : ['#7c3aed', '#0f766e', '#db2777']}
+            particleColors={dark ? ['#f2c838', '#f87171', '#fef9c3'] : ['#0f6b45', '#b91c1c', '#b7860b']}
             shape="sparkle"
             speed={0.35}
             moveParticlesOnHover={false}
