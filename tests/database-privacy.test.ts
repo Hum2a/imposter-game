@@ -4,6 +4,7 @@ import { before, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 
+import { SOURCES } from '../src/lib/funnel.ts'
 import { factFromRow } from '../src/lib/player-record.ts'
 
 const ADA = '00000000-0000-4000-8000-00000000000a'
@@ -52,6 +53,22 @@ test('usage counts show a player their own rows only, and a visitor none', async
     assert.deepEqual(rows, [{ user_id: ADA }])
     await assert.rejects(as('anon', '', `select user_id from ${view}`), /permission denied/)
   }
+})
+
+test('visits are only ever counted, never read back or made up', async () => {
+  await as('anon', '', `select count_step('visit', 'qr')`)
+  await as('anon', '', `select count_step('visit', 'qr')`)
+  await as('authenticated', ADA, `select count_step('finish', 'qr')`)
+  await assert.rejects(as('anon', '', `select count_step('lighthouse', 'qr')`), /check constraint/)
+  await assert.rejects(as('anon', '', `select count_step('visit', 'ABCD')`), /check constraint/)
+  for (const role of ['anon', 'authenticated'] as const) {
+    await assert.rejects(as(role, ADA, 'select * from funnel_daily'), /permission denied/)
+    await assert.rejects(as(role, ADA, 'select * from v_funnel_weekly'), /permission denied/)
+    await assert.rejects(as(role, ADA, `insert into funnel_daily (step, source) values ('visit', 'qr')`), /permission denied/)
+  }
+  const { rows } = await db.query<Record<string, unknown>>('select source, visits, finished, played_again, finished_per_100_visits from v_funnel_weekly')
+  assert.deepEqual(rows, [{ source: 'qr', visits: 2, finished: 1, played_again: 0, finished_per_100_visits: 50 }])
+  for (const source of SOURCES) await as('anon', '', `select count_step('return', '${source}')`)
 })
 
 test('nobody can ask who is friends with, or has blocked, whom', async () => {

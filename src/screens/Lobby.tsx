@@ -217,7 +217,7 @@ export default function Lobby({
   const shareLink = async () => {
     const count = players.filter((p) => !p.isBot).length
     const text = t('invite.shareText', { code: webShareCode, count })
-    if ((await shareInvite(text, inviteUrl)) === 'failed') void copyText('link', inviteUrl)
+    if (webShareCode && (await shareInvite(text, buildWebInviteUrl(webShareCode, 'share'))) === 'failed') void copyText('link', inviteUrl)
   }
   const inviteSomebody = onDiscordInvite
     ? () => {
@@ -381,7 +381,7 @@ export default function Lobby({
                       {copied === 'code' ? t('lobby.copied') : t('lobby.copyCode')}
                     </Button>
                   </div>
-                  <InviteQr url={inviteUrl} code={webShareCode} />
+                  <InviteQr url={buildWebInviteUrl(webShareCode, 'qr')} code={webShareCode} />
                   {isHost ? (
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-muted-foreground">
                       <input

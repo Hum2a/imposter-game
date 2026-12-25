@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { trackEvent } from '../lib/analytics'
+import { countRound, countStep } from '../lib/funnel'
 import type { GameState } from '../types/game'
 
 /**
@@ -15,13 +16,16 @@ export function useGameAnalytics(gameState: GameState | null, userId: string | u
 
     const p = gameState.phase
     const prev = prevPhase.current
+    const real = !gameState.players[userId].isSpectator && !Object.values(gameState.players).some((x) => x.isBot)
 
     if (p === 'lobby' && prev !== 'lobby') {
       trackEvent('LobbyJoin')
+      countStep('lobby')
     }
     if (p === 'clue_write' && prev !== 'clue_write') {
       if (prev === 'lobby' || prev === 'reveal') {
         trackEvent('RoundStart', { round: gameState.round })
+        if (real) countRound('start')
       }
       if (prev === 'voting' || prev === 'defence') {
         trackEvent('VoteSkipMajority', { round: gameState.round })
@@ -38,6 +42,8 @@ export function useGameAnalytics(gameState: GameState | null, userId: string | u
     }
     if (p === 'reveal' && prev !== 'reveal') {
       trackEvent('RoundEnd', { outcome: gameState.winner ?? 'none' })
+      // An abandoned round is not a finished one.
+      if (real && gameState.winner) countRound('finish')
     }
 
     prevPhase.current = p

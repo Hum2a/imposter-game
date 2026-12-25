@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { isDiscordActivity } from './lib/discord-context'
+import { countVisit } from './lib/funnel'
 import { resolveSiteRoute } from './lib/site-routes'
 import { LandingPage } from './screens/site/LandingPage'
 import { NotFoundPage } from './screens/site/NotFoundPage'
@@ -49,15 +50,17 @@ const TutorialPage = lazy(() =>
   import('./screens/site/TutorialPage').then((m) => ({ default: m.TutorialPage }))
 )
 
-export function Root() {
-  const route =
-    typeof window === 'undefined'
-      ? 'play'
-      : resolveSiteRoute(window.location.pathname, window.location.search, {
-          discordActivity: isDiscordActivity(),
-          mock: import.meta.env.VITE_DISCORD_MOCK === '1',
-        })
+const route =
+  typeof window === 'undefined'
+    ? 'play'
+    : resolveSiteRoute(window.location.pathname, window.location.search, {
+        discordActivity: isDiscordActivity(),
+        mock: import.meta.env.VITE_DISCORD_MOCK === '1',
+      })
+// Discord blocks requests to other sites, so only the website is counted.
+if (typeof window !== 'undefined' && !isDiscordActivity()) countVisit(route, window.location.search)
 
+export function Root() {
   let page
   switch (route) {
     case 'play':
