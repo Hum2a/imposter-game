@@ -5,6 +5,7 @@ import {
   parseAllowedWebOrigins,
 } from './allowed-origins'
 import { knocksTooOften, withAddress } from './door'
+import { handleErrors, reportServerError } from './errors'
 import { normalizePartyPathname } from './party-path'
 import { ImposterRoom, type PartyEnv } from './room'
 import { handleTables, TableDirectory } from './tables'
@@ -32,25 +33,34 @@ function rejectForbiddenOrigin(request: Request, env: PartyEnv): Response | Requ
   return request
 }
 
+async function answer(request: Request, env: PartyEnv): Promise<Response> {
+  const allowed = rejectForbiddenOrigin(request, env)
+  if (!(allowed instanceof Response) && (await knocksTooOften(request, env.Door))) {
+    return new Response('Too many requests', { status: 429, headers: { 'Access-Control-Allow-Origin': '*', 'Retry-After': '60' } })
+  }
+  const tables = allowed instanceof Response ? null : ((await handleTables(request, env)) ?? (await handleReplays(request, env)) ?? (await handleErrors(request, env)))
+  if (tables) return tables
+  // Only rooms: the table list and replays are not for the open web to call.
+  const routed = await routePartykitRequest(withAddress(rewritePartyPath(request)), { Main: env.Main }, {
+    onBeforeConnect(req) {
+      return rejectForbiddenOrigin(req, env)
+    },
+    onBeforeRequest(req) {
+      return rejectForbiddenOrigin(req, env)
+    },
+    // Invite previews: read-only, and nothing here depends on cookies.
+    cors: true,
+  })
+  return routed ?? new Response('Not Found', { status: 404 })
+}
+
 export default {
-  async fetch(request: Request, env: PartyEnv): Promise<Response> {
-    const allowed = rejectForbiddenOrigin(request, env)
-    if (!(allowed instanceof Response) && (await knocksTooOften(request, env.Door))) {
-      return new Response('Too many requests', { status: 429, headers: { 'Access-Control-Allow-Origin': '*', 'Retry-After': '60' } })
+  async fetch(request: Request, env: PartyEnv, ctx: ExecutionContext): Promise<Response> {
+    try {
+      return await answer(request, env)
+    } catch (error) {
+      ctx.waitUntil(reportServerError(env, 'request', error))
+      return new Response('Something broke', { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } })
     }
-    const tables = allowed instanceof Response ? null : ((await handleTables(request, env)) ?? (await handleReplays(request, env)))
-    if (tables) return tables
-    // Only rooms: the table list and replays are not for the open web to call.
-    const routed = await routePartykitRequest(withAddress(rewritePartyPath(request)), { Main: env.Main }, {
-      onBeforeConnect(req) {
-        return rejectForbiddenOrigin(req, env)
-      },
-      onBeforeRequest(req) {
-        return rejectForbiddenOrigin(req, env)
-      },
-      // Invite previews: read-only, and nothing here depends on cookies.
-      cors: true,
-    })
-    return routed ?? new Response('Not Found', { status: 404 })
   },
 }

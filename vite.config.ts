@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
@@ -16,6 +17,17 @@ function normalizePartyKitHostInput(raw: string | undefined): string {
     t = t.slice(1, -1).trim()
   }
   return t.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+}
+
+/** The commit, so an error can be tied to a release. */
+function releaseId(): string {
+  const given = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA
+  if (given) return given.slice(0, 7)
+  try {
+    return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return 'unknown'
+  }
 }
 
 /**
@@ -64,6 +76,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     define: {
+      __RELEASE__: JSON.stringify(releaseId()),
       'import.meta.env.VITE_PARTYKIT_HOST': JSON.stringify(embeddedPartyKitHost),
     },
     resolve: {

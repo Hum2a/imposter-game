@@ -24,6 +24,7 @@ import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
 import { SWAPPED_NAME } from '../server/src/word-profanity'
+import { reportError } from './lib/report-error'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
 import { ConnectionNotices } from './components/Connection'
 import { TableClock } from './components/TableClock'
@@ -130,7 +131,9 @@ export default function App() {
   })
 
   useEffect(() => {
-    if (error) trackEvent('ClientError', { area: 'discord_setup' })
+    if (!error) return
+    trackEvent('ClientError', { area: 'discord_setup' })
+    reportError('discord', new Error(error))
   }, [error])
 
   useEffect(() => {

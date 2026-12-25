@@ -42,6 +42,12 @@ export function PrivacyPage() {
             which built-in word pack.
           </li>
           <li>
+            <strong className="text-foreground">Error reports.</strong> When something breaks we keep
+            a technical message, where in our code it happened and which version, for 90 days. Names,
+            words, room codes and addresses are taken out first. Browsers that ask not to be tracked
+            send none.
+          </li>
+          <li>
             <strong className="text-foreground">Visit totals.</strong> On the website we add one to a
             daily total when a tab opens the site, sits down, starts a round, finishes one or plays
             again, along with how it arrived (for example an invite link or a QR code). Nothing

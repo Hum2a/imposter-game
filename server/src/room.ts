@@ -23,6 +23,7 @@ import { makeReplay } from './replay-data'
 import { newReplayId, replayStore, type ReplaysEnv } from './replays'
 import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
 import { tableDirectory, type TablesEnv } from './tables'
+import { reportServerError, type ErrorEnv } from './errors'
 import { FROM_HEADER, type RateLimiter } from './door'
 import { newSteps, newTableCount, sendSteps, type CountEnv, type TableCount } from './table-count'
 import { pairFailsProfanityFilter, SWAPPED_NAME, textFailsProfanityFilter } from './word-profanity'
@@ -439,7 +440,7 @@ function roundResultSecret(env: PartyEnv): string | null {
   return s.length >= 32 ? s : null
 }
 
-export type PartyEnv = TablesEnv & ReplaysEnv & CountEnv & {
+export type PartyEnv = TablesEnv & ReplaysEnv & CountEnv & ErrorEnv & {
   /** Durable Object binding. Kebab-case `main` is the PartySocket party name. */
   Main: DurableObjectNamespace<ImposterRoom>
   JOIN_VERIFY?: string
@@ -720,7 +721,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     // Nobody loses their seat while the table waits.
     for (const timer of this.disconnectGrace.values()) clearTimeout(timer)
     this.disconnectGrace.clear()
-    this.pauseTimer = setTimeout(() => this.resume(), left)
+    this.pauseTimer = this.later(() => this.resume(), left)
     this.broadcast()
   }
 
@@ -1010,7 +1011,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       const wait = BOT_MIN_WAIT_MS + Math.random() * BOT_EXTRA_WAIT_MS
       this.botTimers.set(
         id,
-        setTimeout(() => {
+        this.later(() => {
           this.botTimers.delete(id)
           this.playBot(id)
         }, wait)
@@ -1059,7 +1060,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.onClueDeadline()
       return
     }
-    this.clueTimer = setTimeout(() => {
+    this.clueTimer = this.later(() => {
       this.clueTimer = null
       if (this.clueResync) {
         clearInterval(this.clueResync)
@@ -1142,7 +1143,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       this.applyVoteDeadline()
       return
     }
-    this.voteEndTimer = setTimeout(() => {
+    this.voteEndTimer = this.later(() => {
       this.voteEndTimer = null
       this.applyVoteDeadline()
     }, ms)
@@ -1305,7 +1306,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private scheduleTalkEnd() {
     if (this.voteEndTimer) clearTimeout(this.voteEndTimer)
     const ms = Math.max(0, (this.state.talkEndsAt ?? 0) - Date.now())
-    this.voteEndTimer = setTimeout(() => {
+    this.voteEndTimer = this.later(() => {
       this.voteEndTimer = null
       if (this.state.phase === 'discussion') this.startVotingPhase()
       else if (this.state.phase === 'defence') this.resolveVotes()
@@ -1497,11 +1498,44 @@ export class ImposterRoom extends Server<PartyEnv> {
     return seen.count > MESSAGES_PER_WINDOW
   }
 
+  /** A timer that breaks is reported, and leaves the room standing. */
+  private later(work: () => void, ms: number): ReturnType<typeof setTimeout> {
+    return setTimeout(() => {
+      try {
+        work()
+      } catch (error) {
+        void reportServerError(this.env, 'timer', error)
+      }
+    }, ms)
+  }
+
+  onException(error: unknown) {
+    void reportServerError(this.env, 'room', error)
+  }
+
+  onError(_conn: unknown, error?: unknown) {
+    void reportServerError(this.env, 'room', error)
+  }
+
   async onMessage(sender: Connection, message: string | ArrayBuffer | ArrayBufferView) {
     if (this.isFlooding(sender.id)) return
+    try {
+      await this.handleMessage(sender, message)
+    } catch (error) {
+      void reportServerError(this.env, 'message', error)
+    }
+  }
+
+  private async handleMessage(sender: Connection, message: string | ArrayBuffer | ArrayBufferView) {
     const text = typeof message === 'string' ? message : new TextDecoder().decode(message)
     if (text.length > MAX_MESSAGE_LENGTH) return
-    const parsed: unknown = JSON.parse(text)
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      return
+    }
+    if (typeof parsed !== 'object' || parsed === null) return
     const msg = parsed as {
       type: string
       userId?: string
@@ -1957,7 +1991,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     this.stopWatchingReady(userId)
     this.readyTimers.set(
       userId,
-      setTimeout(() => this.setReady(userId, false), READY_IDLE_MS)
+      this.later(() => this.setReady(userId, false), READY_IDLE_MS)
     )
   }
 
@@ -2338,7 +2372,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (this.state.pausedAt !== null) return
     this.disconnectGrace.set(
       userId,
-      setTimeout(() => {
+      this.later(() => {
         this.disconnectGrace.delete(userId)
         const { phase, players } = this.state
         const leaving = players[userId]
@@ -2898,7 +2932,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   private scheduleGuessEnd() {
     if (this.guessTimer) clearTimeout(this.guessTimer)
     const ms = Math.max(0, (this.state.guessEndsAt ?? 0) - Date.now())
-    this.guessTimer = setTimeout(() => this.settleGuess(null), ms)
+    this.guessTimer = this.later(() => this.settleGuess(null), ms)
   }
 
   private handleGuess(userId: string | undefined, raw: string) {
@@ -3181,7 +3215,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (next === this.listed && !checkIn) return
     this.listed = next
     if (this.listTimer) clearTimeout(this.listTimer)
-    this.listTimer = table ? setTimeout(() => this.updateListing(true), REFRESH_MS) : null
+    this.listTimer = table ? this.later(() => this.updateListing(true), REFRESH_MS) : null
     // Without the list the game goes on; the next check-in tries again.
     Promise.resolve(tables.put(code, table))
       .then((kept) => {
