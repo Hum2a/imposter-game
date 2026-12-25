@@ -33,7 +33,10 @@
     "skipToGame": "Saltar al juego"
   },
   "states": {
-    "quickFix": "Arreglo rápido"
+    "quickFix": "Arreglo rápido",
+    "stuck": "Se ha atascado",
+    "stuckDesc": "No hemos podido cargarlo. Puede ser tu conexión, o la nuestra.",
+    "retry": "Probar otra vez"
   },
   "common": {
     "cancel": "Cancelar",
@@ -60,7 +63,10 @@
     "noir": "Cine negro",
     "neonCasino": "Casino de neón",
     "cosyPub": "Pub acogedor",
-    "spaceStation": "Estación espacial"
+    "spaceStation": "Estación espacial",
+    "groupContrast": "Alto contraste",
+    "contrastLight": "Alto contraste, claro",
+    "contrastDark": "Alto contraste, oscuro"
   },
   "sfx": {
     "soundLabel": "Sonido",

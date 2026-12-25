@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { GameAtmosphere } from '@/components/fun/GameAtmosphere'
+import { LoadFailed } from '@/components/LoadFailed'
 import { ReportTable } from '@/components/ReportTable'
 import StarBorder from '@/components/StarBorder'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { LANGUAGES } from '@/i18n/languages'
 import { playPath } from '@/lib/party-room'
@@ -58,7 +60,7 @@ export function TablesPage() {
 
   return (
     <GameAtmosphere>
-      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
+      <main className="relative z-raised mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
         <a href="/" className="self-start">
           <img src="/logo.svg" alt="Imposter" width={600} height={300} className="h-auto w-40" />
         </a>
@@ -100,7 +102,7 @@ export function TablesPage() {
               return (
                 <li
                   key={x.code}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 shadow-[0_3px_0_var(--card-edge)]"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 shadow-piece"
                 >
                   <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
                     <h2 className="!m-0 !text-lg [overflow-wrap:anywhere]">{name}</h2>
@@ -125,9 +127,25 @@ export function TablesPage() {
               )
             })}
           </ul>
+        ) : listing === null ? (
+          <div className="flex flex-col gap-3">
+            <p role="status" className="sr-only">{t('tables.loading')}</p>
+            {[1, 2, 3].map((n) => (
+              <Skeleton key={n} className="h-20 rounded-xl" />
+            ))}
+          </div>
+        ) : listing.status === 'failed' ? (
+          <LoadFailed
+            onRetry={() => {
+              setListing(null)
+              void fetchTables().then(setListing)
+            }}
+          >
+            {t('tables.failed')}
+          </LoadFailed>
         ) : (
           <p role="status" className="rounded-xl border-2 border-dashed border-border px-4 py-8 text-center text-base text-foreground">
-            {t(listing === null ? 'tables.loading' : listing.status === 'ok' ? 'tables.empty' : `tables.${listing.status}`)}
+            {t(listing.status === 'ok' ? 'tables.empty' : 'tables.off')}
           </p>
         )}
       </main>

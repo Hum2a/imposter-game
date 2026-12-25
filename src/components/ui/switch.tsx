@@ -19,6 +19,8 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       onClick={() => !disabled && onCheckedChange(!checked)}
       className={cn(
         'peer relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full p-0.5',
+        // The part that can be tapped is 44 pixels high.
+        'after:absolute after:-inset-y-1.5 after:inset-x-0',
         'transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'disabled:cursor-not-allowed disabled:opacity-40',

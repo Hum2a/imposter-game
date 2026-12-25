@@ -53,6 +53,10 @@ const PAIRS: [string, string, number][] = [
   ['chalk', 'felt', 3],
   ['ring', 'background', 3],
   ['ring', 'card', 3],
+  ['good', 'background', 4.5],
+  ['good', 'card', 4.5],
+  ['warn', 'background', 4.5],
+  ['warn', 'card', 4.5],
 ]
 
 test('black on white is 21 to 1', () => {
@@ -67,7 +71,7 @@ for (const { id, group, dark } of THEMES) {
       ...(dark ? tokens('.dark') : {}),
       ...(group === 'classic' ? {} : tokens(`html[data-ui-theme='${id}']`)),
     }
-    const weak = PAIRS.map(([ink, paper, least]) => ({ pair: `${ink} on ${paper}`, got: ratio(theme[ink]!, theme[paper]!), least }))
+    const weak = PAIRS.map(([ink, paper, least]) => ({ pair: `${ink} on ${paper}`, got: ratio(theme[ink]!, theme[paper]!), least: group === 'contrast' && least === 4.5 ? 7 : least }))
       .filter(({ got, least }) => got < least)
       .map(({ pair, got, least }) => `${pair}: ${got.toFixed(2)}, needs ${least}`)
     assert.deepEqual(weak, [])

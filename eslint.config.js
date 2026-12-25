@@ -8,6 +8,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   globalIgnores([
     'dist',
+    'test-results',
+    'playwright-report',
     'server/node_modules',
     'server/public/dist',
     '.wrangler',
@@ -26,6 +28,31 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+    },
+  },
+  {
+    // Colours and layers have names in src/index.css, so every theme can change them. See docs/ART_DIRECTION.md.
+    files: ['src/**/*.tsx'],
+    ignores: [
+      // Drawings: the same in every theme, like a photograph.
+      'src/components/SuspectAvatar.tsx',
+      'src/components/RuleWheel.tsx',
+      'src/components/InviteQr.tsx',
+      // Canvas sparks cannot read a token.
+      'src/components/fun/GameAtmosphere.tsx',
+      // Copied components, with their own defaults.
+      'src/components/{ClickSpark,FuzzyText,SpotlightCard,StarBorder}.tsx',
+      'src/components/ui/border-beam.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal[value', 'TemplateElement[value.raw'].flatMap((node) => [
+          { selector: `${node}=/(^|[^\\w&])#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\\b/i]`, message: 'Use a colour name from src/index.css, not a hex value.' },
+          { selector: `${node}=/-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}\\b/]`, message: 'Use a colour name such as text-good, text-warn or text-stamp.' },
+          { selector: `${node}=/(^|\\s)-?z-(\\d|\\[)/]`, message: 'Use z-raised, z-lifted, z-bar, z-dialog or z-cover.' },
+        ]),
+      ],
     },
   },
   {

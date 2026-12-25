@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, History } from 'lucide-react'
 
+import { LoadFailed } from '@/components/LoadFailed'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,6 +11,7 @@ import {
   fetchPlayerRoundsPage,
   type PlayerRoundRow,
 } from '@/lib/record-player-round'
+import { Skeleton } from '@/components/ui/skeleton'
 import { wordPackLabel } from '@/lib/word-pack-i18n'
 
 const PAGE_SIZE = 15
@@ -46,8 +48,10 @@ export function WebGameHistoryCard() {
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const loadPage = useCallback(async (start: number, append: boolean) => {
+    setFailed(false)
     if (append) setLoadingMore(true)
     else setLoading(true)
     try {
@@ -58,6 +62,8 @@ export function WebGameHistoryCard() {
       setHasMore(more)
       setOffset(start + next.length)
       setRows((prev) => (append && prev ? [...prev, ...next] : next))
+    } catch {
+      setFailed(true)
     } finally {
       setLoading(false)
       setLoadingMore(false)
@@ -76,6 +82,8 @@ export function WebGameHistoryCard() {
         setHasMore(more)
         setOffset(next.length)
         setRows(next)
+      } catch {
+        if (!cancelled) setFailed(true)
       } finally {
         if (!cancelled) {
           setLoading(false)
@@ -111,8 +119,15 @@ export function WebGameHistoryCard() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {loading || rows === null ? (
-          <p className="text-sm text-muted-foreground">{t('profile.roundHistoryLoading')}</p>
+        {failed && rows === null && !loading ? (
+          <LoadFailed onRetry={() => void loadPage(0, false)}>{t('states.stuckDesc')}</LoadFailed>
+        ) : loading || rows === null ? (
+          <div className="flex flex-col gap-2">
+            <p role="status" className="sr-only">{t('profile.roundHistoryLoading')}</p>
+            {[1, 2, 3].map((n) => (
+              <Skeleton key={n} className="h-12 rounded-md" />
+            ))}
+          </div>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('profile.roundHistoryEmpty')}</p>
         ) : (
@@ -250,10 +265,10 @@ export function WebGameHistoryCard() {
               type="button"
               variant="outline"
               size="sm"
-              disabled={loadingMore}
+              busy={loadingMore}
               onClick={loadMore}
             >
-              {loadingMore ? t('profile.roundHistoryLoading') : t('profile.historyLoadMore')}
+              {t(failed ? 'states.retry' : 'profile.historyLoadMore')}
             </Button>
           </div>
         ) : null}

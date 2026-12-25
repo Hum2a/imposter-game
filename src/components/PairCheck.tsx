@@ -19,7 +19,7 @@ export function PairCheck({ text }: { text: string }) {
             <li
               key={r.line}
               className={
-                isSkipped(r.issue) ? 'text-destructive' : 'text-amber-700 dark:text-amber-400'
+                isSkipped(r.issue) ? 'text-destructive' : 'text-warn'
               }
             >
               {t('pairCheck.line', { line: r.line, text: r.text })} {t(`pairCheck.${r.issue}`)}

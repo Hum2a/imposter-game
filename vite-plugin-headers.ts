@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
+import { START_SCRIPT } from './src/lib/themes.ts'
 import { toy } from './vite-plugin-toy.ts'
 
 const LOCAL = /^(localhost|127\.0\.0\.1)(:|$)/
@@ -49,11 +50,11 @@ export const CACHING: Record<string, string> = {
   '/sw.js': 'no-cache',
 }
 
-/** The About page's little toy runs in its own sandboxed frame, which follows this page's rules. */
-async function toyScripts(): Promise<string[]> {
+/** The theme, set before the first paint, and the About page's little toy, whose sandboxed frame follows this page's rules. */
+async function inlineScripts(): Promise<string[]> {
   // Browsers turn Windows line endings into plain ones before they check a script.
   const { frame, still } = await toy()
-  return [...`${frame.srcDoc}${still}`.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!.replace(/\r\n?/g, '\n')).filter((code, i, all) => all.indexOf(code) === i)
+  return [START_SCRIPT, ...[...`${frame.srcDoc}${still}`.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!.replace(/\r\n?/g, '\n'))].filter((code, i, all) => all.indexOf(code) === i)
 }
 
 /** Writes dist/_headers for Cloudflare Pages, and sends the same from `vite preview` so the browser tests run under it. */
@@ -61,13 +62,13 @@ export function headersPlugin(to: Addresses): Plugin {
   return {
     name: 'security-headers',
     async generateBundle() {
-      const lines = Object.entries(securityHeaders(to, await toyScripts())).map(([name, value]) => `  ${name}: ${value}`)
+      const lines = Object.entries(securityHeaders(to, await inlineScripts())).map(([name, value]) => `  ${name}: ${value}`)
       this.emitFile({ type: 'asset', fileName: '_headers', source: ['/*', ...lines, ...Object.entries(CACHING).flatMap(([path, value]) => [path, `  Cache-Control: ${value}`]), ''].join('\n') })
       // Without this, a file that is gone comes back as the front page, and gets kept as if it were a script.
       this.emitFile({ type: 'asset', fileName: 'assets/404.html', source: '<!doctype html><title>Gone</title><p>This file is gone. Reload the page.' })
     },
     async configurePreviewServer(server) {
-      const headers = securityHeaders(to, await toyScripts())
+      const headers = securityHeaders(to, await inlineScripts())
       server.middlewares.use((_req, res, next) => {
         for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
         next()

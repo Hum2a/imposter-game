@@ -434,10 +434,10 @@ export default function App() {
 
   const shell = (body: ReactNode, phase: Phase) => (
     <GameAtmosphere>
-    <div className="relative z-10 flex min-h-svh flex-col text-foreground">
+    <div className="relative z-raised flex min-h-svh flex-col text-foreground">
       <a
         href="#game"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-semibold focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-dialog focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-semibold focus:text-primary-foreground"
         onClick={(e) => {
           // The address stays an invite link.
           e.preventDefault()
@@ -448,7 +448,7 @@ export default function App() {
       </a>
       {DISCORD_MOCK_ENABLED && !isDiscordActivity ? (
         <div
-          className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-100"
+          className="border-b border-warn/40 bg-warn/10 px-4 py-2 text-center text-sm text-foreground"
           role="note"
         >
           <Trans
@@ -462,7 +462,7 @@ export default function App() {
       ) : null}
       {connection === 'closed' || !online ? (
         <div
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-500 bg-amber-100 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-sm font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+          className="fixed inset-x-0 bottom-0 z-bar border-t-2 border-warn bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-sm font-semibold text-foreground"
           role="status"
           aria-live="polite"
         >

@@ -21,13 +21,13 @@ export function BadgeToast({ badges }: { badges: readonly BadgeId[] }) {
   }, [show])
 
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4">
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-bar flex justify-center p-4">
       {show ? (
         <motion.div
           initial={still ? false : { y: 80, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-          className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border-2 border-primary bg-card p-4 shadow-[0_6px_0_var(--card-edge)]"
+          className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border-2 border-primary bg-card p-4 shadow-piece"
         >
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <p className="font-display text-lg text-foreground">{t('badges.new', { count: badges.length })}</p>

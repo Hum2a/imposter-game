@@ -92,7 +92,7 @@ const EXTRAS: ReactNode[] = [
 export function SuspectAvatar({ suspect, size = 40, className }: { suspect: Suspect; size?: number; className?: string }) {
   const [coat, backdrop] = COATS[suspect.coat]!
   return (
-    <svg aria-hidden viewBox="0 0 64 64" width={size} height={size} className={cn('shrink-0 rounded-full', className)}>
+    <svg aria-hidden viewBox="0 0 64 64" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} className={cn('shrink-0 rounded-full', className)}>
       <rect width="64" height="64" fill={backdrop} />
       <path d="M6 66q2-15 18-16h16q16 1 18 16z" fill={coat} {...solid} />
       <path d="M24 50l8 9 8-9" fill="#fff" {...solid} />

@@ -173,7 +173,7 @@ export function WebProfileControls({
 
   return (
     <header
-      className="sticky top-0 z-20 border-b border-border/80 bg-card/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-sm"
+      className="sticky top-0 z-lifted border-b border-border/80 bg-card/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-sm"
       aria-label={t('profile.collapsedBarAria')}
     >
       <div className="flex w-full items-center gap-3 px-4 py-2 sm:px-6 lg:px-10 xl:px-12 2xl:px-16">
@@ -243,7 +243,7 @@ export function WebProfileControls({
             aria-hidden={!panelOpen}
           >
         {profileInfoKey ? (
-          <Alert className="relative border-emerald-600/35 bg-emerald-500/10 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/25 dark:text-emerald-50">
+          <Alert className="relative border-good/40 bg-good/10 text-foreground">
             <AlertTitle>{t('profile.title')}</AlertTitle>
             <AlertDescription className="pr-8">{t(profileInfoKey)}</AlertDescription>
             <Button

@@ -1,5 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LoadFailed } from '@/components/LoadFailed'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,6 +35,7 @@ export function SavedWordListsPanel({
   const { t } = useTranslation()
   const [lists, setLists] = useState<SavedWordListRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [selectedId, setSelectedId] = useState('')
   const [saveName, setSaveName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,6 +44,7 @@ export function SavedWordListsPanel({
 
   const refresh = useCallback(async () => {
     setLoading(true)
+    setFailed(false)
     try {
       const next = await fetchSavedWordLists()
       setLists(next)
@@ -48,6 +52,8 @@ export function SavedWordListsPanel({
         if (prev && next.some((l) => l.id === prev)) return prev
         return ''
       })
+    } catch {
+      setFailed(true)
     } finally {
       setLoading(false)
     }
@@ -64,6 +70,8 @@ export function SavedWordListsPanel({
           if (prev && next.some((l) => l.id === prev)) return prev
           return ''
         })
+      } catch {
+        if (!cancelled) setFailed(true)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -154,7 +162,13 @@ export function SavedWordListsPanel({
       <p className="text-sm text-muted-foreground">{t('lobby.savedListsHelp')}</p>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">{t('lobby.savedListsLoading')}</p>
+        <>
+          <p role="status" className="sr-only">{t('lobby.savedListsLoading')}</p>
+          <Skeleton className="h-16" />
+          <Skeleton className="h-24" />
+        </>
+      ) : failed ? (
+        <LoadFailed onRetry={() => void refresh()}>{t('states.stuckDesc')}</LoadFailed>
       ) : (
         <>
           <div className="space-y-1.5">
@@ -239,7 +253,7 @@ export function SavedWordListsPanel({
         <p
           className={cn(
             'text-sm',
-            feedback.tone === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
+            feedback.tone === 'ok' ? 'text-good' : 'text-destructive'
           )}
           role="status"
         >

@@ -53,7 +53,7 @@ export function AppConfigWarning({
       <Card className="w-full max-w-md shadow-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <ServerCrash className="size-5 text-amber-500" aria-hidden />
+            <ServerCrash className="size-5 text-warn" aria-hidden />
             {title}
           </CardTitle>
           <CardDescription className="text-pretty text-base">{body}</CardDescription>

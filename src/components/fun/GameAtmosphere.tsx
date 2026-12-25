@@ -31,7 +31,7 @@ export function GameAtmosphere({ children }: { children: ReactNode }) {
       sparkCount={10}
       disabled={plain}
     >
-      <div className="table-lamp pointer-events-none fixed inset-0 -z-10" aria-hidden />
+      <div className="table-lamp pointer-events-none fixed inset-0 -z-raised" aria-hidden />
       {children}
     </ClickSpark>
   )

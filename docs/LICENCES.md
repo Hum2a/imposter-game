@@ -8,7 +8,7 @@ The game's own code is [MIT](../LICENSE). Some pieces are other people's, and ke
 |---|---|---|
 | [React Bits](https://reactbits.dev) | `StarBorder`, `ClickSpark`, `SpotlightCard`, `Magnet`, `DecryptedText`, `FuzzyText` in `src/components/` | [MIT + Commons Clause](../licences/react-bits.txt) |
 | [Magic UI](https://magicui.design) | `border-beam` in `src/components/ui/` | [MIT](../licences/magic-ui.txt) |
-| [shadcn/ui](https://ui.shadcn.com) | `alert-dialog`, `alert`, `badge`, `button`, `card`, `input`, `label`, `separator`, `switch` in `src/components/ui/` | [MIT](../licences/shadcn-ui.txt) |
+| [shadcn/ui](https://ui.shadcn.com) | `alert-dialog`, `alert`, `badge`, `button`, `card`, `input`, `label`, `separator`, `skeleton`, `switch` in `src/components/ui/` | [MIT](../licences/shadcn-ui.txt) |
 
 **React Bits is not plain MIT.** Using it in the game is fine, also if the game ever earns money. Selling or handing out the components themselves is not, changed or not. So never put these six into a component library, a template or an npm package.
 
@@ -16,7 +16,7 @@ The game's own code is [MIT](../LICENSE). Some pieces are other people's, and ke
 
 | What | Licence |
 |---|---|
-| Alfa Slab One, Courier Prime, OpenDyslexic | SIL Open Font License 1.1. Free to use and ship, not to sell on their own |
+| Alfa Slab One, Public Sans, Courier Prime, OpenDyslexic | SIL Open Font License 1.1. Free to use and ship, not to sell on their own |
 | `@hum2a/playground` | MIT, Humza's own ([PLAYGROUND.md](./PLAYGROUND.md)) |
 | Everything else that reaches players | MIT, ISC, Apache 2.0, 0BSD or Unlicense |
 

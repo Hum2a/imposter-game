@@ -15,10 +15,15 @@ The values live in `src/index.css`. Use the names below, not raw colours.
 | `stamp` | red ink | lighter red ink | verdicts and the imposter only |
 | `tag` | evidence yellow | the same | clues, with `tag-foreground` on top |
 
-Red means guilt. Do not use `stamp` for decoration, and use `destructive` for buttons that delete or remove.
-
+| `good`, `warn` | green, brown | light green, amber | "it worked" and "take care", as words |
 | `felt`, `felt-dark`, `felt-ink` | green baize | the same | the table, card backs, and words on them |
 | `rail`, `chalk` | wood, yellow | the same | the table's edge, and pointing arrows |
+
+Red means guilt. Do not use `stamp` for decoration, and use `destructive` for buttons that delete or remove.
+
+Lint refuses hex colours, Tailwind's own palette (`red-500`) and numbered layers (`z-50`) in components. Drawings and copied components are let off, in `eslint.config.js`.
+
+Two **high-contrast** themes have at least 7 to 1 for every word. "System" follows the device: light or dark, and high contrast when it asks for more. In Discord that is what Discord's window reports. Its kit has no theme to read. The theme is set before the first paint, so none flashes by.
 
 ## Table themes
 
@@ -32,18 +37,55 @@ The other themes in the menu keep the green table with their own palettes. Type,
 | --- | --- | --- |
 | Display | Alfa Slab One | `h1`, `h2`, `CardTitle`, or `font-display` |
 | Evidence | Courier Prime | `font-mono`: room codes, clues, stamps |
-| Everything else | the system font | default |
+| Everything else | Public Sans | default |
 
-Both fonts come from our own server through `@fontsource`, so no outside font host is needed. That matters inside Discord, which blocks them. Both are under the SIL Open Font License. Each has one job: never set body text in either.
+The fonts come from our own server through `@fontsource`, so no outside font host is needed. That matters inside Discord, which blocks them. All are under the SIL Open Font License. Never set body text in the first two.
 
 Alfa Slab One has a single weight, so do not add `font-bold` to it.
+
+Letters are 16 pixels on a phone, 18 on a computer and grow with the window from there, up to 28 on a big television. `h1` and `h2` have their own sliding sizes (`--step-title`, `--step-heading`). Sizes in `rem` follow along; sizes in pixels do not.
+
+Numbers that change get `tabular-nums`, so they do not jiggle.
+
+The two fonts on every screen are fetched first. Until they arrive a stand-in of the same width and height is shown, so nothing moves.
+
+## Icons
+
+- Lucide, and our own in `src/components/icons.tsx`: imposter, clue, vote, suspicion. Same grid, 2 wide lines, one colour.
+- `size-4` beside words, `size-5` or `size-6` alone. Leave the line width.
+- Every icon is `aria-hidden`: the words say it, or the button has a label.
+- Emoji only for what people feel or share: reactions, pair ratings, emoji faces, medals and copied results. Not for buttons or rules, because every device draws them differently.
+- Import icons one by one. They count towards the script limit in [SPEED.md](./SPEED.md).
+
+## Four kinds of screen
+
+| Screen | Size in the tests | Rule |
+| --- | --- | --- |
+| Phone | 390 by 844 | One column. The table becomes a list. |
+| Discord's panel | 820 by 480 | Low: the main action must not need scrolling far. |
+| Computer | 1280 by 800 | Seats around the table. |
+| Television | 1920 by 1080 | The same, bigger. |
+
+Use `sm:` and `lg:` for the page, and `@container` for a piece that can be narrow on a wide page, such as `SeatedTable`. `e2e/surfaces.spec.ts` checks that nothing sticks out and that a finger can hit everything.
+
+## States
+
+Every piece has: normal, hover, focus (a thick ring in `ring`), off, and where it fits busy (`<Button busy>`), loading, empty and failed.
+
+- **Loading:** `Skeleton` in the size of the real thing, and hidden words for screen readers.
+- **Empty:** say so, and what to do next.
+- **Failed:** `LoadFailed`, with a retry. Never show "empty" when it failed.
+
+`npm run gallery` shows all of them on one page. It is not part of the game. A new component must be added to `gallery/pieces.tsx`.
 
 ## Spacing and shape
 
 - Steps of 4px. `gap-2` inside a control, `gap-4` between things in a card, `gap-6` between cards.
 - Lay out with `flex flex-col gap-*`. The base styles for headings and paragraphs override `space-y-*`.
 - Cards have a solid bottom edge (`--card-edge`) so they look like objects.
-- Touch targets are at least 44px high.
+- Shadows: `shadow-dealt` for cards, `shadow-piece` for smaller things.
+- Layers: `z-raised`, `z-lifted`, `z-bar`, `z-dialog`, `z-cover`.
+- With a finger, buttons, boxes and menus are at least 44 pixels, from `src/index.css`.
 
 ## Motion
 

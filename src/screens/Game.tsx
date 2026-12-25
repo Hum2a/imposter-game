@@ -368,7 +368,7 @@ export default function Game({
       ) : null}
 
       {tabHidden ? (
-        <p className="text-center text-xs text-amber-700 dark:text-amber-400" role="status">
+        <p className="text-center text-xs text-warn" role="status">
           {t('game.tabHidden')}
         </p>
       ) : null}

@@ -44,7 +44,7 @@ export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
     return (
       <div
         className={`grid shrink-0 place-items-center rounded-full bg-primary/15 text-lg leading-none ${className}`}
-        style={{ width: size, height: size, fontSize: Math.max(14, size * 0.45) }}
+        style={{ width: `${size / 16}rem`, height: `${size / 16}rem`, fontSize: `${Math.max(14, size * 0.45) / 16}rem` }}
         aria-hidden
       >
         {presetEmoji}
@@ -62,6 +62,8 @@ export function Avatar({ user, size = 40, className = '' }: AvatarProps) {
       alt=""
       width={size}
       height={size}
+      // Grows with the letters: bigger on a television, or when the player asked for bigger text.
+      style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }}
       className={`shrink-0 rounded-full object-cover ${className}`}
       onError={() => setErrored(true)}
     />

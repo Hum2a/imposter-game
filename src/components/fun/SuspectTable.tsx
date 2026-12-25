@@ -51,7 +51,7 @@ export function SuspectTable({ className }: { className?: string }) {
             <div
               key={seat.key}
               className={cn(
-                'absolute flex w-[38%] flex-col items-center gap-1 rounded-lg border bg-card px-2 py-2 text-card-foreground shadow-[0_4px_0_var(--card-edge)] transition-colors duration-150 motion-reduce:transition-none',
+                'absolute flex w-[38%] flex-col items-center gap-1 rounded-lg border bg-card px-2 py-2 text-card-foreground shadow-piece transition-colors duration-150 motion-reduce:transition-none',
                 seat.place,
                 suspect && marks > 0 && 'border-stamp'
               )}

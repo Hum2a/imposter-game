@@ -8,6 +8,7 @@ import { discordTokenDevPlugin } from './vite-plugin-discord-token.ts'
 import { headersPlugin } from './vite-plugin-headers.ts'
 import { noticesPlugin } from './vite-plugin-notices.ts'
 import { offlinePlugin } from './vite-plugin-offline.ts'
+import { startPlugin } from './vite-plugin-start.ts'
 import { toyPlugin } from './vite-plugin-toy.ts'
 
 /** Trim, strip wrapping quotes, strip scheme/slashes — same intent as `normalizedPartyKitHost()`. */
@@ -109,6 +110,7 @@ export default defineConfig(({ mode }) => {
       discordTokenDevPlugin(env),
       react(),
       babel({ presets: [reactCompilerPreset()] }),
+      startPlugin(),
       toyPlugin(),
       noticesPlugin(),
       offlinePlugin(release),

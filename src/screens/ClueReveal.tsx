@@ -2,7 +2,9 @@ import { ClueMutatorRule } from '../components/ClueMutatorRule'
 import { Fragment, useCallback, useState } from 'react'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { FastForward, Flame, Minus, ThumbsDown } from 'lucide-react'
+import { FastForward, Minus, ThumbsDown } from 'lucide-react'
+
+import { SuspicionIcon } from '@/components/icons'
 
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { ConnectionBadge } from '../components/Connection'
@@ -167,7 +169,7 @@ export default function ClueReveal({
                     <div className="flex w-full flex-wrap items-center justify-end gap-2 empty:hidden @3xl:group-data-[ring]/table:justify-center">
                       {marks > 0 ? (
                         <Badge variant="outline" className="mr-auto gap-1 bg-card tabular-nums @3xl:group-data-[ring]/table:absolute @3xl:group-data-[ring]/table:-top-3 @3xl:group-data-[ring]/table:right-2 @3xl:group-data-[ring]/table:mr-0 @3xl:group-data-[ring]/table:border-stamp">
-                          <Flame className="size-3.5 text-stamp" aria-hidden />
+                          <SuspicionIcon className="text-stamp" />
                           {t('clueReveal.suspicionCount', { count: marks })}
                         </Badge>
                       ) : null}

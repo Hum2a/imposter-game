@@ -28,7 +28,7 @@ export function InvitePage() {
 
   return (
     <GameAtmosphere>
-      <main className="relative z-10 mx-auto flex min-h-svh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
+      <main className="relative z-raised mx-auto flex min-h-svh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
         <a href="/" className="self-start">
           <img src="/logo.svg" alt="Imposter" width={600} height={300} className="h-auto w-40" />
         </a>

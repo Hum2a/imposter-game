@@ -43,7 +43,8 @@ export async function fetchSavedWordLists(): Promise<SavedWordListRow[]> {
 
   if (error) {
     console.warn('[saved_word_lists]', error.message)
-    return []
+    // Not "no lists": the player would think theirs are gone.
+    throw error
   }
 
   return (data ?? []).map((row) => ({

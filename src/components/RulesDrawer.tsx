@@ -18,8 +18,8 @@ export function RulesDrawer({ gameState }: { gameState: GameState }) {
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 motion-safe:animate-in motion-safe:fade-in-0" />
-        <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-border bg-background p-6 text-foreground shadow-xl motion-safe:animate-in motion-safe:slide-in-from-right">
+        <Dialog.Overlay className="fixed inset-0 z-dialog bg-black/40 motion-safe:animate-in motion-safe:fade-in-0" />
+        <Dialog.Content className="fixed inset-y-0 right-0 z-dialog flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-border bg-background p-6 text-foreground shadow-xl motion-safe:animate-in motion-safe:slide-in-from-right">
           <div className="flex items-start justify-between gap-3">
             <div>
               <Dialog.Title className="text-xl font-semibold">{t('rules.title')}</Dialog.Title>
