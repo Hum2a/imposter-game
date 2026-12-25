@@ -402,7 +402,12 @@
     "switchRoom": "Entrar em outra sala ou criar uma",
     "gameSettingsDescGuest": "O que o anfitrião escolheu.",
     "roundsBadge_one": "{{count}} rodada",
-    "roundsBadge_other": "{{count}} rodadas"
+    "roundsBadge_other": "{{count}} rodadas",
+    "chaosTooSmall": "Precisa de três jogadores. Até lá, as rodadas são normais.",
+    "rolesTooSmall": "Precisa de quatro jogadores. Até lá, ninguém recebe um papel.",
+    "rolesSome_one": "Na sua mesa cabe um papel. Escolhemos ao acaso.",
+    "rolesSome_other": "Na sua mesa cabem {{count}} papéis. Escolhemos ao acaso.",
+    "newPairOneRound": "Com uma só rodada de pistas não há um segundo par para sortear."
   },
   "profile": {
     "title": "Perfil",
