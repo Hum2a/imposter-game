@@ -42,7 +42,7 @@ test('the host sees who is ready and is warned before starting without them', as
   await linus.getByRole('button', { name: 'I’m ready' }).click()
   await expect(host.getByText('Everyone’s ready!')).toBeVisible()
   await start.click()
-  await expect(host.getByText(/Write your clue/i)).toBeVisible()
+  await expect(host.locator('#game').getByText(/Write your clue/i)).toBeVisible()
   await Promise.all([host, grace, linus].map((p) => p.context().close()))
 })
 

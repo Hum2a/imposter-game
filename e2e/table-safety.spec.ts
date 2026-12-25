@@ -12,7 +12,7 @@ test('end game returns the host to a working lobby without a refresh', async ({ 
   await page.getByRole('alertdialog').getByRole('button', { name: /^End game$/i }).click()
   await expect(start).toBeVisible()
   await start.click()
-  await expect(page.getByText(/Write your clue/i)).toBeVisible()
+  await expect(page.locator('#game').getByText(/Write your clue/i)).toBeVisible()
 })
 
 test('a second browser using the same player id is refused, a refresh is not', async ({
@@ -36,9 +36,9 @@ test('a second browser using the same player id is refused, a refresh is not', a
   await expect(intruder.getByText('That seat is taken')).toBeVisible()
   // A later broadcast must not let the refused browser see the seat.
   await start.click()
-  await expect(owner.getByText(/Write your clue/i)).toBeVisible()
+  await expect(owner.locator('#game').getByText(/Write your clue/i)).toBeVisible()
   await expect(intruder.getByText('That seat is taken')).toBeVisible()
   await owner.reload()
-  await expect(owner.getByText(/Write your clue/i)).toBeVisible()
+  await expect(owner.locator('#game').getByText(/Write your clue/i)).toBeVisible()
   await Promise.all([owner.context().close(), intruder.context().close()])
 })

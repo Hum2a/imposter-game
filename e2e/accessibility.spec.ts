@@ -147,7 +147,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.getByRole('alertdialog')).toBeVisible()
         await expectNoSeriousViolations(page, `start warning (${theme})`)
         await page.getByRole('button', { name: 'Start anyway' }).click()
-        await expect(page.getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
+        await expect(page.locator('#game').getByText(/Write your clue/i)).toBeVisible({ timeout: 30_000 })
         await expectNoSeriousViolations(page, `clue_write (${theme})`)
 
         await waitGuestPhase('clue_write')
@@ -238,7 +238,7 @@ test('keyboard only: a whole round against a bot, read out as it goes', async ({
   await page.locator('#game').focus()
   await tabUntil(/Start game/i)
   await page.keyboard.press('Enter')
-  await expect(page.getByText(/Write your clue/i).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('#game').getByText(/Write your clue/i).first()).toBeVisible({ timeout: 30_000 })
   await expect(announcer).toContainText('Round 1. Write your clue.')
 
   await tabUntil(/clue-input/i, 12)
