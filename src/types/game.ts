@@ -303,6 +303,8 @@ export interface GameState {
   finalGuess?: { name: string; text: string | null } | null
   /** Name of the player whose exit voided the round. */
   departedName?: string | null
+  /** What the server speaks. Higher than ours means this page is out of date. */
+  protocol?: number
 }
 
 export type ClientMessage =
@@ -319,6 +321,8 @@ export type ClientMessage =
       seatKey?: string
       /** Takes over the seat that made this code. */
       seatCode?: string
+      /** `PROTOCOL` in `src/lib/protocol.ts`. */
+      protocol: number
     }
   /** Host only, in phases with a clock. Restarts by itself after five minutes a round. */
   | { type: 'PAUSE' }

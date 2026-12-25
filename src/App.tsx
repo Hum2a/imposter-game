@@ -25,6 +25,7 @@ import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
 import { SWAPPED_NAME } from '../server/src/word-profanity'
 import { setMidRound, useOnline } from './lib/offline'
+import { PROTOCOL } from './lib/protocol'
 import { reportError } from './lib/report-error'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
 import { ConnectionNotices } from './components/Connection'
@@ -200,6 +201,7 @@ export default function App() {
         name: auth.user.global_name ?? auth.user.username,
         avatar: auth.user.avatar ?? '',
         seatKey: readSeatKey(),
+        protocol: PROTOCOL,
         ...(claim ? { seatCode: claim } : {}),
         ...(partyJwt ? { partyJwt } : {}),
         ...(isDiscordActivity &&
@@ -278,6 +280,22 @@ export default function App() {
               code3: <InlineCode />,
             }}
           />
+        }
+      />
+    )
+  }
+
+  if (partyErrorCode === 'OLD_CLIENT') {
+    return (
+      <AppConfigWarning
+        title={t('update.oldTitle')}
+        body={
+          <>
+            <span className="block">{t('update.oldBody')}</span>
+            <Button type="button" className="mt-4 min-h-11" onClick={() => window.location.reload()}>
+              {t('update.now')}
+            </Button>
+          </>
         }
       />
     )

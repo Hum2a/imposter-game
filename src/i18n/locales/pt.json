@@ -1435,6 +1435,8 @@
     "title": "Chegaram cartas novas",
     "body": "Há uma versão mais nova do jogo. Trocar leva um segundo, e seu lugar continua guardado.",
     "now": "Trocar agora",
-    "later": "Depois"
+    "later": "Depois",
+    "oldTitle": "Esta página é de um baralho antigo",
+    "oldBody": "A mesa já usa uma versão mais nova. Recarregue a página para se sentar. Se isto continuar aparecendo, espere um minuto."
   }
 }

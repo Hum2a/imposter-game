@@ -4,6 +4,7 @@ import { isReaction, showReaction } from '@/lib/reactions'
 import { DEFAULT_WORD_PACK_ID } from '../data/word-pack-options'
 import { isDiscordActivity } from '@/lib/discord-context'
 import { normalizedPartyKitHost, partySocketConnectOptions } from '@/lib/partykit-host'
+import { noteServerProtocol } from '@/lib/offline'
 import { savePairFeedback } from '../lib/pair-feedback'
 import type { Category, ClientMessage, GameSettings, GameState, RoundReceipt, RoomStats, SeatCode } from '../types/game'
 
@@ -83,7 +84,7 @@ function mergeGameSettings(raw: unknown): GameSettings {
 }
 
 /** The server has taken this socket off the table for good. */
-const REMOVED = ['KICKED', 'BANNED', 'BLOCKED', 'SEAT_MOVED']
+const REMOVED = ['KICKED', 'BANNED', 'BLOCKED', 'SEAT_MOVED', 'OLD_CLIENT']
 
 export type SeatClaim = { ok: true; name: string; avatar: string } | { ok: false }
 
@@ -191,6 +192,7 @@ export function useParty(roomId: string | undefined, userId: string | undefined)
         }
         const g = raw as Partial<GameState>
         if (typeof g.phase !== 'string') return
+        noteServerProtocol(g.protocol)
         if (g.phase !== 'reveal') setRoundReceipt(null)
         // Refused sockets still receive table broadcasts; stay refused until seated.
         setPartyErrorCode((prev) =>

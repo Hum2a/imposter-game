@@ -261,7 +261,7 @@ const KNOWN = {
     roundPoints wagers talkEndsAt speakingOrder phrases defendantId defenceText voteTied pairPackId
     pairRatings wheelNext wheelNow ownSettings matchWinners roundsScored tally lastMatch innocentId
     accusedId guessEndsAt finalGuess modLog pausedAt pauseEndsAt pauseUsedMs extendedIn gone nextPackId
-    invitePreview publicTable replayLink seers viewerId canExtend canPause earlierClues cluesSubmitted
+    invitePreview publicTable replayLink seers viewerId protocol canExtend canPause earlierClues cluesSubmitted
     myClue clueStrictWord myPrediction
   `.trim().split(/\s+/),
   player: `

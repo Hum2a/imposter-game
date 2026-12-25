@@ -37,6 +37,7 @@ New here? The [README](../README.md) gets the game running on your computer. [CO
 |---|---|
 | [DEPLOY.md](./DEPLOY.md) | Putting it live, checking it, and common problems. |
 | [INFRA.md](./INFRA.md) | Every service, setting and secret, by name. |
+| [RELEASES.md](./RELEASES.md) | Versions, the changelog, and old pages meeting new servers. |
 | [CI.md](./CI.md) | What must pass before merging, shaky tests, and the merge rules. |
 | [PREVIEWS.md](./PREVIEWS.md) | Trying a pull request at its own address. |
 | [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) | Deploys and database changes from GitHub, and the secrets they need. |

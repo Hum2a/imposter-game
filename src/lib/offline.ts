@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { isDiscordActivity } from './discord-context'
 import { thisDevice } from './device'
+import { PROTOCOL } from './protocol'
 
 declare const __RELEASE__: string
 
@@ -9,6 +10,9 @@ const HOUR = 60 * 60_000
 const listeners = new Set<() => void>()
 let waiting: ServiceWorker | null = null
 let midRound = false
+/** The server's protocol, when it is newer than this page. */
+let serverAhead = 0
+const RELOADED_FOR = 'imposter-reloaded-for-protocol'
 
 const changed = () => listeners.forEach((l) => l())
 const subscribe = (l: () => void) => {
@@ -16,8 +20,8 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l)
 }
 
-/** A newer version is saved and ready, and nobody is in the middle of a round. */
-export const useUpdateReady = () => useSyncExternalStore(subscribe, () => waiting !== null && !midRound, () => false)
+/** A newer version is saved and ready, or the server has moved on, and nobody is in the middle of a round. */
+export const useUpdateReady = () => useSyncExternalStore(subscribe, () => (waiting !== null || serverAhead > 0) && !midRound, () => false)
 
 /** The game says when a round is on, so an update never interrupts one. */
 export function setMidRound(on: boolean): void {
@@ -25,8 +29,24 @@ export function setMidRound(on: boolean): void {
   changed()
 }
 
+/** Asks once per server version: the website can be a few minutes behind the server. */
+export function noteServerProtocol(said: unknown): void {
+  if (typeof said !== 'number' || said <= PROTOCOL || said === serverAhead) return
+  try {
+    if (sessionStorage.getItem(RELOADED_FOR) === String(said)) return
+  } catch {
+    return
+  }
+  serverAhead = said
+  changed()
+}
+
 export function takeUpdate(): void {
-  if (!waiting) return
+  if (serverAhead) sessionStorage.setItem(RELOADED_FOR, String(serverAhead))
+  if (!waiting) {
+    if (serverAhead) window.location.reload()
+    return
+  }
   navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
   waiting.postMessage({ type: 'TAKE_OVER' })
 }
