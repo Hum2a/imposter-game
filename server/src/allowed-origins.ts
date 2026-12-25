@@ -1,6 +1,8 @@
 /** Discord Activity proxy: page origin is `https://<CLIENT_ID>.discordsays.com`. */
 const DISCORD_ACTIVITY_PROXY = /^https:\/\/[0-9]+\.discordsays\.com$/i
 
+export const isDiscordActivityOrigin = (origin: string | null) => DISCORD_ACTIVITY_PROXY.test(origin ?? '')
+
 export function parseAllowedWebOrigins(raw: string | undefined): string[] {
   if (raw === undefined || typeof raw !== 'string' || !raw.trim()) return []
   return raw
@@ -24,6 +26,6 @@ export function isWebSocketOriginAllowed(
   const o = origin ?? ''
   if (!o) return false
   if (allowedList.includes(o)) return true
-  if (allowDiscordActivityProxy && DISCORD_ACTIVITY_PROXY.test(o)) return true
+  if (allowDiscordActivityProxy && isDiscordActivityOrigin(o)) return true
   return false
 }

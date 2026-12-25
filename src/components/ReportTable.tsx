@@ -17,13 +17,33 @@ import { REPORT_REASONS, reportPublicTable, type ReportReason } from '@/lib/publ
 /** Report a public table, with a reason. */
 export function ReportTable({ code, name }: { code: string; name: string }) {
   const { t } = useTranslation()
+  return (
+    <ReportButton
+      name={name}
+      title={t('tables.reportTitle')}
+      body={t('tables.reportBody')}
+      send={(reason) => reportPublicTable(code, reason)}
+    />
+  )
+}
+
+type ReportButtonProps = {
+  name: string
+  title: string
+  body: string
+  /** False when it did not arrive. */
+  send: (reason: ReportReason) => Promise<boolean>
+}
+
+export function ReportButton({ name, title, body, send }: ReportButtonProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<'reported' | 'reportFailed' | null>(null)
 
   const report = async (reason: ReportReason) => {
     setBusy(true)
-    const ok = await reportPublicTable(code, reason)
+    const ok = await send(reason)
     setBusy(false)
     setResult(ok ? 'reported' : 'reportFailed')
     if (ok) setOpen(false)
@@ -41,8 +61,8 @@ export function ReportTable({ code, name }: { code: string; name: string }) {
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{t('tables.reportTitle')}</AlertDialogTitle>
-              <AlertDialogDescription>{t('tables.reportBody')}</AlertDialogDescription>
+              <AlertDialogTitle>{title}</AlertDialogTitle>
+              <AlertDialogDescription>{body}</AlertDialogDescription>
             </AlertDialogHeader>
             <div className="grid gap-2">
               {REPORT_REASONS.map((reason) => (

@@ -333,6 +333,7 @@ export type ClientMessage =
   | { type: 'SET_INVITE_PREVIEW'; on: boolean }
   /** Host, lobby: put the table on the public list. Taking it off works in any phase. */
   | { type: 'SET_PUBLIC_TABLE'; on: boolean; language?: Language }
+  | { type: 'REPORT_PLAYER'; targetId: string; reason: 'names' | 'chat' | 'other' }
   /** Spectators only, before anyone is caught. Can be changed. */
   | { type: 'PREDICT'; targetId: string }
   /** Take your vote back while voting is open. */

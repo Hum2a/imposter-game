@@ -21,9 +21,10 @@ import {
 import { makeSeatCode, renameKey, SEAT_CODE_MS } from './seats'
 import { makeReplay } from './replay-data'
 import { newReplayId, replayStore, type ReplaysEnv } from './replays'
-import { REFRESH_MS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
+import { REFRESH_MS, REPORT_REASONS, TABLE_LANGUAGES, type PublicTable, type TableLanguage } from './table-list'
 import { tableDirectory, type TablesEnv } from './tables'
-import { pairFailsProfanityFilter, textFailsProfanityFilter } from './word-profanity'
+import { FROM_HEADER, type RateLimiter } from './door'
+import { pairFailsProfanityFilter, SWAPPED_NAME, textFailsProfanityFilter } from './word-profanity'
 import {
   clueTurnOrder,
   nextClueTurnId,
@@ -347,6 +348,11 @@ const RESTORE_MIN_REMAINING_MS = 20_000
 const READY_IDLE_MS = 2 * 60_000
 /** Long enough for any game night, short enough that a reused room code is not haunted. */
 const BAN_MS = 24 * 60 * 60_000
+/** Far above anybody playing, far below a script. */
+const MESSAGES_PER_WINDOW = 120
+const MESSAGE_WINDOW_MS = 10_000
+/** The longest real message is a JOIN with a Discord token. */
+const MAX_MESSAGE_LENGTH = 16_000
 const MAX_BANS = 100
 const MOD_LOG_SIZE = 20
 const MAX_SEERS = 50
@@ -439,6 +445,8 @@ export type PartyEnv = TablesEnv & ReplaysEnv & {
   JOIN_JWT_SECRET?: string
   /** Signs round results for the cloud history; must match Supabase Vault `round_result_secret`. */
   ROUND_RESULT_SECRET?: string
+  /** Cloudflare's rate limiter for the front door (`server/src/door.ts`). */
+  Door?: RateLimiter
   JOIN_RATE_LIMIT?: string
   JOIN_RATE_WINDOW_MS?: string
   JOIN_MAX_PER_CONN?: string
@@ -556,6 +564,9 @@ export class ImposterRoom extends Server<PartyEnv> {
   private predictions: Record<string, string> = {}
   /** Banned players. Never sent to anyone. */
   private bans: Ban[] = []
+  /** Network address per socket, only while it is open. Never in room state. */
+  private addresses = new Map<string, string>()
+  private messageCounts = new Map<string, { since: number; count: number }>()
   private readonly readyTimers = new Map<string, ReturnType<typeof setTimeout>>()
   /** Codes that move a seat to another device. One per player, used once, never saved. */
   private readonly seatCodes = new Map<string, { userId: string; expiresAt: number }>()
@@ -1461,13 +1472,29 @@ export class ImposterRoom extends Server<PartyEnv> {
     }
   }
 
-  onConnect(conn: Connection) {
+  onConnect(conn: Connection, ctx?: { request: Request }) {
+    const address = ctx?.request.headers.get(FROM_HEADER)
+    if (address) this.addresses.set(conn.id, address)
     const uid = this.connToUser.get(conn.id)
     conn.send(JSON.stringify(this.serializeForViewer(uid)))
   }
 
+  /** A socket sending far more than anybody could play is ignored until it slows down. */
+  private isFlooding(connId: string): boolean {
+    const now = Date.now()
+    const seen = this.messageCounts.get(connId)
+    if (!seen || now - seen.since >= MESSAGE_WINDOW_MS) {
+      this.messageCounts.set(connId, { since: now, count: 1 })
+      return false
+    }
+    seen.count += 1
+    return seen.count > MESSAGES_PER_WINDOW
+  }
+
   async onMessage(sender: Connection, message: string | ArrayBuffer | ArrayBufferView) {
+    if (this.isFlooding(sender.id)) return
     const text = typeof message === 'string' ? message : new TextDecoder().decode(message)
+    if (text.length > MAX_MESSAGE_LENGTH) return
     const parsed: unknown = JSON.parse(text)
     const msg = parsed as {
       type: string
@@ -1475,6 +1502,7 @@ export class ImposterRoom extends Server<PartyEnv> {
       name?: string
       avatar?: string
       targetId?: string
+      reason?: unknown
       on?: unknown
       language?: unknown
       wager?: unknown
@@ -1546,11 +1574,21 @@ export class ImposterRoom extends Server<PartyEnv> {
         } else {
           // Listing starts in the lobby, so nobody is surprised by strangers mid-round.
           if (this.state.phase !== 'lobby' || !this.publicCode() || !tableDirectory(this.env)) break
+          if (await this.keptFromPublic(this.idsOf(this.state.hostId))) {
+            sender.send(JSON.stringify({ type: 'ERROR', code: 'PUBLIC_BLOCKED' }))
+            break
+          }
+          // Asking takes a moment, and the table may have moved on.
+          if (this.userForConn(sender) !== this.state.hostId || this.state.phase !== 'lobby') break
           this.state.publicTable = { language: TABLE_LANGUAGES.find((l) => l === msg.language) ?? 'en' }
+          this.swapRudeNames()
         }
         this.broadcast()
         break
       }
+      case 'REPORT_PLAYER':
+        await this.reportPlayer(sender, msg.targetId, msg.reason)
+        break
       case 'SET_INVITE_PREVIEW':
         if (this.userForConn(sender) === this.state.hostId) {
           this.state.invitePreview = msg.on === true
@@ -1693,6 +1731,7 @@ export class ImposterRoom extends Server<PartyEnv> {
               this.state.hasCustomNextRound = false
               sender.send(JSON.stringify({ type: 'ERROR', code: 'WORDS_PROFANITY' }))
             }
+            this.swapRudeNames()
             this.broadcast()
           }
         }
@@ -1975,7 +2014,7 @@ export class ImposterRoom extends Server<PartyEnv> {
   }
 
   /** Take every socket off a seat and tell it why. */
-  private unseat(userId: string, code: 'KICKED' | 'BANNED' | 'SEAT_MOVED') {
+  private unseat(userId: string, code: 'KICKED' | 'BANNED' | 'BLOCKED' | 'SEAT_MOVED') {
     for (const conn of this.getConnections()) {
       if (this.connToUser.get(conn.id) !== userId) continue
       this.connToUser.delete(conn.id)
@@ -1998,6 +2037,65 @@ export class ImposterRoom extends Server<PartyEnv> {
     return this.bans.some(
       (b) => b.until > now && (b.id === userId || (seatKey !== null && b.seatKey === seatKey))
     )
+  }
+
+  /** What a report or a block recognises somebody by. */
+  private idsFor(connId: string, seatKey: string | null | undefined): string[] {
+    const address = this.addresses.get(connId)
+    return [...(address ? [`address:${address}`] : []), ...(seatKey ? [`seat:${seatKey}`] : [])]
+  }
+
+  private idsOf(userId: string): string[] {
+    const seatKey = this.seatKeys.get(userId)
+    const conns = [...this.connToUser].filter(([, id]) => id === userId).map(([connId]) => connId)
+    return [...new Set([...this.idsFor('', seatKey), ...conns.flatMap((c) => this.idsFor(c, null))])]
+  }
+
+  /** Repeat offenders cannot sit at public tables for a while. Without the list, nobody is turned away. */
+  private async keptFromPublic(ids: string[]): Promise<boolean> {
+    const tables = tableDirectory(this.env)
+    if (!tables || ids.length === 0) return false
+    try {
+      return await tables.isBlocked(ids)
+    } catch {
+      return false
+    }
+  }
+
+  /** Public tables only: friends sort it out themselves, and the host has Remove and Ban. */
+  private async reportPlayer(sender: Connection, targetId: unknown, rawReason: unknown) {
+    const { players } = this.state
+    const uid = this.userForConn(sender)
+    const code = this.publicCode()
+    const tables = tableDirectory(this.env)
+    const reason = REPORT_REASONS.find((r) => r === rawReason)
+    if (!uid || !players[uid] || !code || !tables || !reason || !this.state.publicTable) return
+    if (typeof targetId !== 'string' || targetId === uid || !Object.hasOwn(players, targetId)) return
+    const target = players[targetId]!
+    if (target.isBot) return
+    const who = this.idsOf(uid)[0]
+    if (!who) return
+    // The address, when there is one, says who is reporting: a second browser is not a second person.
+    const reporter = this.addresses.get(sender.id) ? `address:${this.addresses.get(sender.id)}` : who
+    const said = this.roundEvents.flatMap((e) => (e.playerId === targetId && e.clue ? [e.clue] : []))
+    try {
+      const blocked = await tables.reportPlayer({ code, who: reporter, target: this.idsOf(targetId), reason, seen: { name: target.name, said } })
+      if (!blocked || !this.state.players[targetId] || !this.state.publicTable) return
+      this.unseat(targetId, 'BLOCKED')
+      this.cancelGraceForUser(targetId)
+      this.finalizePlayerDisconnect(targetId)
+    } catch {
+      /* the list is away; the host can still remove them */
+    }
+  }
+
+  private seatName(name: string): string {
+    return name && this.blocksRudeWords() && textFailsProfanityFilter(name) ? SWAPPED_NAME : name
+  }
+
+  /** For when a table starts minding its language with people already seated. */
+  private swapRudeNames() {
+    for (const p of Object.values(this.state.players)) p.name = this.seatName(p.name)
   }
 
   private sendSeatCode(conn: Connection) {
@@ -2258,7 +2356,7 @@ export class ImposterRoom extends Server<PartyEnv> {
     sender: Connection
   ) {
     const userId = msg.userId.trim().slice(0, 64)
-    const name = msg.name.trim().slice(0, 40)
+    const name = this.seatName(msg.name.trim().slice(0, 40))
     const avatar = msg.avatar.trim().slice(0, 64)
     // Bot seats have no key, so nobody may claim one.
     if (!userId || !name || userId.startsWith(BOT_ID_PREFIX)) return
@@ -2311,6 +2409,14 @@ export class ImposterRoom extends Server<PartyEnv> {
     if (this.isBanned(userId, seatKey)) {
       sender.send(JSON.stringify({ type: 'ERROR', code: 'BANNED' }))
       return
+    }
+    if (this.state.publicTable) {
+      if (await this.keptFromPublic(this.idsFor(sender.id, seatKey))) {
+        sender.send(JSON.stringify({ type: 'ERROR', code: 'BLOCKED' }))
+        return
+      }
+      // Gone while we asked: do not seat an empty chair.
+      if (![...this.getConnections()].some((c) => c.id === sender.id)) return
     }
 
     const moving = typeof msg.seatCode === 'string' ? this.seatCodes.get(msg.seatCode) : undefined
@@ -3012,6 +3118,8 @@ export class ImposterRoom extends Server<PartyEnv> {
     const userId = this.connToUser.get(connection.id)
     this.connToUser.delete(connection.id)
     this.joinRateByConn.delete(connection.id)
+    this.addresses.delete(connection.id)
+    this.messageCounts.delete(connection.id)
 
     if (userId) {
       let stillConnected = false

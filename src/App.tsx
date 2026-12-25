@@ -23,6 +23,7 @@ import { isSupabaseConfigured } from './lib/supabase-client'
 import { useParty } from './hooks/useParty'
 import { useRecordLobbyJoin } from './hooks/useRecordLobbyJoin'
 import { normalizedPartyKitHost } from './lib/partykit-host'
+import { SWAPPED_NAME } from '../server/src/word-profanity'
 import { fetchPartyJoinJwt, usePartyJoinJwtEnabled } from './lib/party-jwt-mint'
 import { ConnectionNotices } from './components/Connection'
 import { TableClock } from './components/TableClock'
@@ -271,14 +272,14 @@ export default function App() {
     )
   }
 
-  if (partyErrorCode === 'KICKED' || partyErrorCode === 'BANNED' || partyErrorCode === 'SEAT_MOVED') {
+  if (partyErrorCode === 'KICKED' || partyErrorCode === 'BANNED' || partyErrorCode === 'BLOCKED' || partyErrorCode === 'SEAT_MOVED') {
     return (
       <AppConfigWarning
         title={t(`table.${partyErrorCode}`)}
         body={
           <>
             <span className="block">{t(`table.${partyErrorCode}_help`)}</span>
-            {partyErrorCode === 'BANNED' ? null : (
+            {partyErrorCode === 'BANNED' || partyErrorCode === 'BLOCKED' ? null : (
               <Button type="button" className="mt-4 min-h-11" onClick={() => window.location.reload()}>
                 {t(partyErrorCode === 'KICKED' ? 'table.rejoin' : 'table.joinAsNew')}
               </Button>
@@ -303,6 +304,7 @@ export default function App() {
 
   // `null` means the server refused or has not seated this socket, even if the id is in play.
   const me = gameState.viewerId === null ? undefined : gameState.players[auth.user.id]
+  const myName = auth.user.global_name ?? auth.user.username
   if (!me) {
     if (partyErrorCode === 'JOIN_VERIFY_FAILED') {
       return (
@@ -423,6 +425,11 @@ export default function App() {
             </Button>
           </div>
         ) : null}
+        {me.name === SWAPPED_NAME && myName !== SWAPPED_NAME ? (
+          <p role="status" className="border-b border-border bg-muted px-4 py-2 text-center text-sm text-foreground">
+            {t('table.nameSwapped', { name: SWAPPED_NAME })}
+          </p>
+        ) : null}
         {webMode ? (
           <>
             <PasswordRecoveryOverlay
@@ -434,7 +441,7 @@ export default function App() {
               onCancel={cancelPasswordRecoveryOnWeb}
             />
             <WebProfileControls
-              displayName={auth.user.global_name ?? auth.user.username}
+              displayName={myName}
               profileUserId={auth.user.id}
               profileAvatarWire={auth.user.avatar ?? null}
               onSave={setWebDisplayName}

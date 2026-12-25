@@ -1024,7 +1024,13 @@
     "moveStart": "Get a link",
     "moveQr": "QR code that moves your seat",
     "claimed": "You’re in your old seat, score and all.",
-    "claimFailed": "That link has expired or been used, so you’ve joined as a new player."
+    "claimFailed": "That link has expired or been used, so you’ve joined as a new player.",
+    "BLOCKED": "You can’t sit at public tables right now",
+    "BLOCKED_help": "Several people at different tables reported you. Tables your friends open privately still work, and this wears off by itself.",
+    "reportHeading": "Report somebody",
+    "reportTitle": "What did {{name}} do?",
+    "reportBody": "We keep their name and what they wrote for a few days so we can look. Someone reported by three people at different tables can’t sit at public tables for a while.",
+    "nameSwapped": "Your name has a rude word in it, so this table calls you {{name}}."
   },
   "rules": {
     "open": "Rules",
@@ -1314,7 +1320,8 @@
     "switchHint": "Anyone can find it and sit down. Rude words are blocked while it’s listed, and you can remove or ban people from the Table menu.",
     "listed": "This table is public: anyone can find it and join.",
     "delist": "Take it off the list",
-    "pt": "Portuguese"
+    "pt": "Portuguese",
+    "blockedHost": "You can’t open a public table right now, because several people reported you. Private tables still work."
   },
   "presence": {
     "lobby": "Waiting for players",

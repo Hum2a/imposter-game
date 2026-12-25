@@ -11,10 +11,12 @@ type PublicTableSwitchProps = {
   isHost: boolean
   code: string
   send: (msg: ClientMessage) => void
+  /** This host has been reported too often to open one. */
+  blocked?: boolean
 }
 
 /** The host's switch for the public list. Everybody else is told when strangers can join. */
-export function PublicTableSwitch({ publicTable, isHost, code, send }: PublicTableSwitchProps) {
+export function PublicTableSwitch({ publicTable, isHost, code, send, blocked }: PublicTableSwitchProps) {
   const { t, i18n } = useTranslation()
   const language: TableLanguage = asLanguage(i18n.language) ?? 'en'
   const asked = useRef(false)
@@ -50,6 +52,11 @@ export function PublicTableSwitch({ publicTable, isHost, code, send }: PublicTab
         {t('tables.switch')}
       </label>
       <p>{t('tables.switchHint')}</p>
+      {blocked ? (
+        <p role="alert" className="text-foreground">
+          {t('tables.blockedHost')}
+        </p>
+      ) : null}
     </div>
   )
 }

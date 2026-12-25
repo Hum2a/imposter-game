@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { before, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { checkPastedPairs, pairIssue } from '../src/lib/paste-word-pairs.ts'
-import { BASE_BLOCK } from '../server/src/word-profanity.ts'
+import { BASE_BLOCK, STEMS } from '../server/src/word-profanity.ts'
 
 test('pasted lines are checked one by one, and each problem names its line', () => {
   const { pairs, reports } = checkPastedPairs(
@@ -61,7 +61,9 @@ before(async () => {
     alter default privileges in schema public grant all on tables to authenticated, anon;
     insert into auth.users values ${ids.map((id) => `('${id}')`).join(',')};
   `)
-  const sql = readFileSync(new URL('../supabase/migrations/014_shared_word_packs.sql', import.meta.url), 'utf8')
+  const sql = ['014_shared_word_packs', '019_rude_words']
+    .map((name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8'))
+    .join('\n')
   await db.exec(sql)
   await db.exec(sql) // safe to run twice
 })
@@ -110,10 +112,11 @@ test('bad packs are refused by the database itself', async () => {
   await assert.rejects(share(ADA, 'Same', [...PAIRS, { crew: 'A', imposter: 'a' }]), /share:tooFew/)
   await assert.rejects(share(ADA, 'Long', [...PAIRS, { crew: 'x'.repeat(41), imposter: 'a' }]), /share:tooFew/)
   await assert.rejects(share(ADA, 'Many', Array(201).fill(PAIRS[0])), /share:tooMany/)
-  for (const word of BASE_BLOCK) {
+  for (const word of [...BASE_BLOCK, ...STEMS, 'fucking', 'dicks']) {
     await assert.rejects(share(ADA, 'Rude', [...PAIRS, { crew: `Oh ${word.toUpperCase()}!`, imposter: 'a' }]), /share:rude/, word)
   }
   await assert.rejects(share(ADA, 'what a bastard'), /share:rude/)
+  assert.ok(await share(ADA, 'Cono, peacock & Scunthorpe'))
   for (const role of ['anon', 'authenticated']) {
     await db.exec(`set role ${role}`)
     await assert.rejects(db.query('select * from shared_word_packs'), /permission denied/)
