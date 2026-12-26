@@ -44,7 +44,7 @@ export function frameAt(replay: Replay, step: number): ReplayFrame {
 export function eventLabel(
   event: ReplayEvent,
   replay: Replay,
-  t: (key: string, opts?: Record<string, unknown>) => string
+  t: { (key: string): string; (key: string, opts: Record<string, unknown>): string }
 ): string {
   const nameOf = (place: number | typeof SKIP | undefined) =>
     (typeof place === 'number' && replay.players[place]?.name) || t('replay.someone')
