@@ -42,6 +42,8 @@ npm run dev         # the website
 
 Open the address the second one prints, usually `http://localhost:5173`. To play against yourself, open the table's link in a private window, or add bots in the lobby.
 
+**What is live:** the website, tables, accounts and saved records, at [imposter-game.site](https://imposter-game.site). The Discord Activity is built and waits for its portal settings ([what is left](./docs/DEPLOY.md#what-is-live)).
+
 Discord sign-in, accounts and friends need keys of your own. `.env.example` explains each one.
 
 ## How it fits together

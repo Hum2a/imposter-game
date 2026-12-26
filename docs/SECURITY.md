@@ -48,7 +48,8 @@ A password reset or confirmation link has to be opened in the browser that asked
 - [x] A code copied out of the address into another browser: useless
 - [x] A pass changed, unsigned, too old, for somebody else, for another table, or used twice: refused (`join-jwt.test`)
 - [x] An ended sign-in: dropped at the next renewal
-- [ ] The same against the live site, after the final deploy
+- [x] The same against the live site, 26 December 2026, with guests: a session renews, "sign out everywhere" ends it, an account deletes itself, and one guest cannot read, change or delete another's rows or invent a verified round
+- [ ] Discord login on the live site, once it is switched on
 
 ## Other websites
 
@@ -64,8 +65,8 @@ If confirmation, magic-link, or password-reset emails contain links to `http://l
 
 **Fix**
 
-1. In Supabase Dashboard → **Authentication** → **URL configuration**, set **Site URL** to your production origin (e.g. `https://yourgame.example`).
-2. Add the same origin (and any preview deploy URLs) to **Redirect URLs**.
+1. In Supabase Dashboard → **Authentication** → **URL configuration**, set **Site URL** to your production origin. Ours has been `https://imposter-game.site` since 26 December 2026.
+2. Only other origins, such as previews, need a line under **Redirect URLs**. The site's own addresses are allowed already.
 3. Use matching `VITE_*` / deployment env vars so the client’s OAuth and email flows target the same host.
 
 ## Who is the imposter

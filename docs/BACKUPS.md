@@ -18,6 +18,8 @@ The restore was rehearsed on GitHub with made-up people, not yet between two hos
 
 ## Switch it on
 
+**Still off** on 26 December 2026: nothing is backed up until these steps are done.
+
 1. Set the database address: `SUPABASE_DB_URL` in [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md).
 2. Make a passphrase of 32 or more random characters in your password manager and **keep it there**. GitHub cannot show it to you again, and without it every backup is useless. Then paste it here:
 

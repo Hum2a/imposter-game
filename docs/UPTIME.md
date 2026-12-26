@@ -13,7 +13,7 @@ One bad try is not an outage: the probe tries three times, 20 seconds apart. On 
 
 ## Switch it on
 
-It is off until the game is live, so it does not report an outage nobody can fix:
+**On since 25 December 2026.** On a copy of the project, leave it off until that is live:
 
 ```bash
 gh variable set UPTIME --body on --repo Hum2a/imposter-game

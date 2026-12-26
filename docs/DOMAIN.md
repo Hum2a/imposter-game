@@ -1,6 +1,6 @@
 # The address
 
-`imposter-game.site`, looked at on 25 December 2026.
+`imposter-game.site`, looked at on 25 December 2026, after the game went live.
 
 | What | Found |
 |---|---|
@@ -11,7 +11,7 @@
 | Certificate | Google Trust Services, until 27 February 2027. Cloudflare renews it. |
 | Encryption | TLS 1.2 and 1.3 work. 1.1 is refused. |
 | `http://` | Sent to `https://` |
-| HSTS | Missing on the live site. Comes with the next deploy (`vite-plugin-headers.ts`). |
+| HSTS | On, for a year (`vite-plugin-headers.ts`) |
 | Email records | None: no MX, SPF or DMARC |
 | DNSSEC | Off |
 

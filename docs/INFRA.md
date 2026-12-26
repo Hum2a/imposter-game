@@ -9,14 +9,26 @@ Humza owns all the accounts. Everything is on free plans.
 | What | Name | Set up in | Goes live by |
 |---|---|---|---|
 | Website | Cloudflare Pages `imposter-game`, address `imposter-game.site` | `wrangler.toml` | Push to `master`, or `npm run deploy:pages` |
-| Game server | Cloudflare Worker `imposter-party` | `wrangler.party.toml` | `npm run deploy:party` |
-| Sign-in | Cloudflare Worker `imposter-discord-oauth` | `wrangler.worker.toml` | `npm run deploy:worker` |
+| Game server | Cloudflare Worker `imposter-party`, address `imposter-party.humzab.workers.dev` | `wrangler.party.toml` | `npm run deploy:party` |
+| Sign-in | Cloudflare Worker `imposter-discord-oauth`, address `imposter-discord-oauth.humzab.workers.dev` | `wrangler.worker.toml` | `npm run deploy:worker` |
 | Accounts, history, friends, totals | Supabase project `imposter-game` (London) | `supabase/migrations/` | **Migrate database** workflow |
 | Sign-in and Activity | One Discord application | Developer portal, [DISCORD_SETUP.md](./DISCORD_SETUP.md) | By hand |
 | Tests, deploys, alerts | GitHub Actions | `.github/workflows/` | [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md) |
 | Page views (off) | Plausible | `VITE_PLAUSIBLE_DOMAIN` | |
 
 `imposter-game.pages.dev` belongs to somebody else. Ours is `imposter-game-f3k.pages.dev`.
+
+## Set by hand in Supabase
+
+Under Authentication. Nothing in the repository sets these, so a new project needs them again.
+
+| Setting | Value |
+|---|---|
+| Site URL | `https://imposter-game.site`. Addresses on the same site need no entry of their own |
+| Anonymous sign-ins | On, for guests who keep a record |
+| Email, confirm email | On |
+| Discord | Off until its secret is entered |
+| Captcha | Off. The game has no captcha box, so switching it on would lock guests out |
 
 ## What the game server is connected to
 
