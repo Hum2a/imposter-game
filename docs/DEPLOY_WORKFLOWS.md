@@ -13,7 +13,7 @@ Migrate first, then deploy.
 
 | Secret | Where it comes from |
 |--------|---------------------|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → "Edit Cloudflare Workers" template, plus **Cloudflare Pages: Edit**, limited to one account |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → Manage account → Account API tokens. Only **Workers Scripts: Edit** and **Cloudflare Pages: Edit** |
 | `CLOUDFLARE_ACCOUNT_ID` | `npx wrangler whoami` |
 | `SUPABASE_DB_URL` | Supabase → Connect → **Session pooler** address with the database password filled in (percent-encode any symbols in it). The direct address needs IPv6, which GitHub's runners lack. |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API keys. Both end up in the public bundle. |

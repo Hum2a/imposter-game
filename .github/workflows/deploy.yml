@@ -58,4 +58,6 @@ jobs:
 
       - name: Check what visitors get now
         if: inputs.target == 'all' || inputs.target == 'pages'
+        env:
+          SITE_COPY: https://imposter-game-f3k.pages.dev
         run: npm run site:check -- --dist

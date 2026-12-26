@@ -3,6 +3,7 @@
  *   npm run site:check                 everything
  *   npm run site:check -- --dist       also that the build in dist/ is the one being served
  *   npm run site:check -- --domain     only the address
+ * SITE_COPY is a second address of the same build, for machines that Cloudflare's bot protection turns away.
  * Reads only. See docs/CACHING.md and docs/DOMAIN.md.
  */
 import { resolveTxt } from 'node:dns/promises'
@@ -41,6 +42,9 @@ export function domainProblems({ paidUntil, certificateUntil, redirects, hsts, n
   ].filter(Boolean)
 }
 
+/** Did Cloudflare ask whether we are a person, in place of an answer? */
+export const turnedAway = (res) => res.status === 403 && res.headers.get('cf-mitigated') === 'challenge'
+
 const get = (url, options) => fetch(url, { ...options, signal: AbortSignal.timeout(15_000) })
 const answer = async (url) => {
   const res = await get(url)
@@ -73,7 +77,10 @@ async function paidUntilDate() {
 const txt = (name) => resolveTxt(name).then((rows) => rows.map((r) => r.join('')), () => [])
 
 async function main() {
-  const site = `https://${DOMAIN}`
+  const front = await get(`https://${DOMAIN}/`)
+  const copy = turnedAway(front) && process.env.SITE_COPY
+  const site = copy || `https://${DOMAIN}`
+  if (copy) console.log(`Note: bot protection turned this machine away, so it looked at ${copy}. Not checked: that http:// leads to https://`)
   const problems = []
   if (!process.argv.includes('--domain')) {
     const page = await answer(`${site}/`)
@@ -94,7 +101,7 @@ async function main() {
   ])
   const paidUntil = paid ? new Date(paid) : null
   problems.push(
-    ...domainProblems({ paidUntil, certificateUntil: certificate, redirects: (plain.headers.get('location') ?? '').startsWith('https://'), hsts: secure.headers.get('strict-transport-security') ?? '', now: new Date() })
+    ...domainProblems({ paidUntil, certificateUntil: certificate, redirects: (Boolean(copy) && turnedAway(plain)) || (plain.headers.get('location') ?? '').startsWith('https://'), hsts: secure.headers.get('strict-transport-security') ?? '', now: new Date() })
   )
   console.log(`Address paid until ${paidUntil?.toISOString().slice(0, 10) ?? 'unknown'}, certificate until ${certificate.toISOString().slice(0, 10)}`)
   if (!spf.some((r) => r.startsWith('v=spf1')) || !dmarc.some((r) => /p=reject/.test(r))) console.log('Note: anybody can send email that seems to come from this address (docs/DOMAIN.md)')
