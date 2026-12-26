@@ -54,6 +54,11 @@ case ${1:-} in
   fresh)
     mkdir -p "$2"
     (cd "$2" && { [ -d supabase ] || supabase init --force > /dev/null; } && supabase stop --no-backup > /dev/null 2>&1 || true)
+    # Hosted Supabase updates its sign-in service, and its tables, before this tool does. AUTH_VERSION asks for the same one.
+    if [ -n "${AUTH_VERSION:-}" ]; then
+      mkdir -p "$2/supabase/.temp"
+      printf '%s' "$AUTH_VERSION" > "$2/supabase/.temp/gotrue-version"
+    fi
     (cd "$2" && supabase db start)
     ;;
   *)

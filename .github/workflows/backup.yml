@@ -33,7 +33,12 @@ jobs:
       - name: Put it into a new database and compare
         env:
           MAY_CHANGE: 1
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
+          AUTH_VERSION=$(curl -fsS --retry 3 "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_KEY" | jq -er .version)
+          export AUTH_VERSION
+          echo "Sign-in service: $AUTH_VERSION"
           LOCAL_DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
           scripts/backup/backup.sh fresh "$RUNNER_TEMP/new"
           scripts/backup/backup.sh restore "$LOCAL_DB" "$RUNNER_TEMP/backup"
