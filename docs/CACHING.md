@@ -21,6 +21,6 @@ Languages and the list of word packs are part of `/assets/`, so they are fetched
 
 ## Check it live
 
-`npm run site:check` looks at a page, a script, a missing script and `/sw.js`. The Deploy workflow runs it with `--dist`, which also checks that visitors get the build just made. Cloudflare's bot protection turns GitHub's machines away, so there it looks at the `pages.dev` address of the same build.
+`npm run site:check` looks at a page, a script, a missing script and `/sw.js`. The Deploy workflow runs it with `--dist`, which also checks that visitors get the build just made. Cloudflare needs a moment to switch, so it looks for up to a minute. Cloudflare's bot protection turns GitHub's machines away, so there it looks at the `pages.dev` address of the same build.
 
 If it says `/sw.js` or a page is kept, open Cloudflare → `imposter-game.site` → Caching → Configuration and set **Browser Cache TTL** to **Respect Existing Headers**. The default of 4 hours overrules shorter times.

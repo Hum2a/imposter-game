@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 // @ts-expect-error plain JavaScript
-import { cacheProblems, domainProblems, turnedAway } from '../scripts/site-check.mjs'
+import { cacheProblems, domainProblems, pageWith, turnedAway } from '../scripts/site-check.mjs'
 
 const good = {
   page: { status: 200, type: 'text/html', cache: 'public, max-age=0, must-revalidate' },
@@ -37,4 +37,21 @@ test('only a question from the bot protection counts as turned away', () => {
   assert.equal(said(403), false)
   assert.equal(said(200), false)
   assert.equal(said(503, { 'cf-mitigated': 'challenge' }), false)
+})
+
+test('waits for the new build, but not for ever', async () => {
+  const page = (name: string) => ({ text: `<script src="/assets/${name}.js">` })
+  const visits = (...names: string[]) => {
+    let seen = 0
+    return { look: async () => page(names[Math.min(seen++, names.length - 1)]!), count: () => seen }
+  }
+  const late = visits('old', 'old', 'new')
+  assert.deepEqual(await pageWith('/assets/new.js', late.look, 5, 0), page('new'))
+  assert.equal(late.count(), 3)
+  const never = visits('old')
+  assert.deepEqual(await pageWith('/assets/new.js', never.look, 5, 0), page('old'))
+  assert.equal(never.count(), 5)
+  const any = visits('old')
+  await pageWith(false, any.look, 5, 0)
+  assert.equal(any.count(), 1)
 })
