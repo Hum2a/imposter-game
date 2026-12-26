@@ -21,8 +21,9 @@ Checked on 26 December 2026.
 | Sign-in worker | `imposter-discord-oauth.humzab.workers.dev` | Running, but nobody reaches it yet: see below |
 | Discord Activity | | **Waiting** for the two address mappings in the portal ([DISCORD_SETUP.md](./DISCORD_SETUP.md)) |
 | Discord login on the website | | **Waiting**: off in Supabase |
-| Backups | GitHub Actions | **Off** until `SUPABASE_DB_URL` and a passphrase exist ([BACKUPS.md](./BACKUPS.md)) |
-| Deploys and migrations from GitHub | GitHub Actions | **Waiting** for `CLOUDFLARE_API_TOKEN` and `SUPABASE_DB_URL`. Until then: `npm run deploy` |
+| Backups | GitHub Actions | On, every night ([BACKUPS.md](./BACKUPS.md)) |
+| Migrations from GitHub | GitHub Actions | Working |
+| Deploys from GitHub | GitHub Actions | **Waiting** for `CLOUDFLARE_API_TOKEN`. Until then: `npm run deploy` |
 
 ## The first time
 

@@ -14,11 +14,13 @@ If any step fails, GitHub emails you. So a backup that exists has been restored 
 | **Time to put it back** | **Not timed yet by hand; allow an hour.** The machine's part is short: measured on 25 December 2026 with 20,000 rows, the copy took 9 seconds, a new local database 22 and the restore under 1. |
 | **Owner** | Humza |
 
-The restore was rehearsed on GitHub with made-up people, not yet between two hosted Supabase projects. That is the next rehearsal, once the live database has players in it.
+The live database is put back into a new local one every night. It has not yet been put into a second hosted Supabase project. That is the next rehearsal, once it has players in it.
+
+Hosted Supabase changes on its own. Two things in the test follow it: the restore skips its `pg_attver` marks, and the new database uses the same version of the sign-in service as the live one. If a night fails with "unrecognized parameter" or "column does not exist", look there first.
 
 ## Switch it on
 
-**Still off** on 26 December 2026: nothing is backed up until these steps are done.
+**On since 26 December 2026.** The first backup of the live database was made and restored that day. These are the steps for a new project.
 
 1. Set the database address: `SUPABASE_DB_URL` in [DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md).
 2. Make a passphrase of 32 or more random characters in your password manager and **keep it there**. GitHub cannot show it to you again, and without it every backup is useless. Then paste it here:

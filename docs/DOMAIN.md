@@ -12,18 +12,19 @@
 | Encryption | TLS 1.2 and 1.3 work. 1.1 is refused. |
 | `http://` | Sent to `https://` |
 | HSTS | On, for a year (`vite-plugin-headers.ts`) |
-| Email records | None: no MX, SPF or DMARC |
+| Email records | SPF, DMARC and an empty MX since 26 December 2026: this address sends and receives no email |
+| Browser cache | "Respect Existing Headers" in Cloudflare, so `sw.js` is never kept |
 | DNSSEC | Off |
 
 ## Forgotten addresses
 
-An address that points to a service we no longer use can be taken over by a stranger. `www` and `_dmarc` do not exist. The full list is only visible in Cloudflare → `imposter-game.site` → DNS → Records: anything there besides the website should go, unless you know what it is for.
+An address that points to a service we no longer use can be taken over by a stranger. The whole list on 26 December 2026: the website, and the three email records below. Anything else in Cloudflare → `imposter-game.site` → DNS → Records should go, unless you know what it is for.
 
 `imposter-game.pages.dev` belongs to somebody else. Ours is `imposter-game-f3k.pages.dev`.
 
 ## Email
 
-The game sends no email from this address. Sign-in emails come from Supabase's own. But without records saying so, anybody can send email that seems to come from us. Three records in Cloudflare → DNS → Records stop that:
+The game sends no email from this address. Sign-in emails come from Supabase's own. But without records saying so, anybody can send email that seems to come from us. Three records stop that. They are in place:
 
 | Type | Name | Content |
 |---|---|---|

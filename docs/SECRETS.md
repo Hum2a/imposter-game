@@ -13,8 +13,8 @@ Humza owns all of them.
 | `DISCORD_BOT_TOKEN` | Discord developer portal, Bot | Humza's computer | Not known | 2027-06-30 |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare, API tokens | GitHub | Not made yet | A year after it is made |
 | `CLOUDFLARE_ANALYTICS_TOKEN` | Cloudflare, API tokens, read only | GitHub | Not made yet | A year after it is made |
-| `SUPABASE_DB_URL` | Supabase, Database, password | GitHub | Not made yet | A year after it is made |
-| `BACKUP_PASSPHRASE` | Random, 32 characters or more | GitHub, password manager | Not made yet | Only after a leak. Old backups need the old one. |
+| `SUPABASE_DB_URL` | Supabase, Database, password | GitHub | 2026-12-26 | 2027-12-26 |
+| `BACKUP_PASSPHRASE` | Random, 32 characters or more | GitHub, password manager | 2026-12-26 | Only after a leak. Old backups need the old one. |
 
 Write the dates in when you make or change one. Every Monday the Domain workflow fails, and GitHub emails, when a date here has passed.
 
