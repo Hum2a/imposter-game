@@ -74,6 +74,17 @@ async function paidUntilDate() {
   return null
 }
 
+const scriptIn = (html) => /\/assets\/[^"]+\.js/.exec(html)?.[0] ?? '/assets/none.js'
+
+/** Cloudflare takes a moment to switch to a new build. Gives the last page it saw, the right one or not. */
+export async function pageWith(built, look, tries = 13, pause = 5000) {
+  for (let turn = 1; ; turn++) {
+    const page = await look()
+    if (!built || scriptIn(page.text) === built || turn === tries) return page
+    await new Promise((resolve) => setTimeout(resolve, pause))
+  }
+}
+
 const txt = (name) => resolveTxt(name).then((rows) => rows.map((r) => r.join('')), () => [])
 
 async function main() {
@@ -83,12 +94,12 @@ async function main() {
   if (copy) console.log(`Note: bot protection turned this machine away, so it looked at ${copy}. Not checked: that http:// leads to https://`)
   const problems = []
   if (!process.argv.includes('--domain')) {
-    const page = await answer(`${site}/`)
-    const script = /\/assets\/[^"]+\.js/.exec(page.text)?.[0] ?? '/assets/none.js'
+    const built = process.argv.includes('--dist') && scriptIn(readFileSync('dist/index.html', 'utf8'))
+    const page = await pageWith(built, () => answer(`${site}/`))
+    const script = scriptIn(page.text)
     // A new address each time, so that no copy made earlier can answer.
     const [asset, gone, worker] = await Promise.all([answer(site + script), answer(`${site}/assets/gone-${Date.now()}.js`), answer(`${site}/sw.js`)])
     problems.push(...cacheProblems({ page, asset, gone, worker }))
-    const built = process.argv.includes('--dist') && /\/assets\/[^"]+\.js/.exec(readFileSync('dist/index.html', 'utf8'))?.[0]
     if (built && built !== script) problems.push(`Visitors still get another build (${script}, not ${built})`)
   }
   const [paid, certificate, plain, secure, spf, dmarc] = await Promise.all([
