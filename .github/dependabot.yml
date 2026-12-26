@@ -20,6 +20,9 @@ updates:
       # Types track the Node major the app runs on (CI uses Node 22), so only take patch/minor updates.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # typescript-eslint only works below 6.1. Take this out when it allows 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: npm
     directory: /server

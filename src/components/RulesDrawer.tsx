@@ -35,7 +35,7 @@ export function RulesDrawer({ gameState }: { gameState: GameState }) {
           </div>
           <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed marker:text-primary">
             {ruleLines(gameState.gameSettings, gameState.clueStrictWord === true).map((line) => (
-              <li key={line.key}>{t(line.key, line.values)}</li>
+              <li key={line.key}>{t(line.key, line.values ?? {})}</li>
             ))}
           </ol>
           <section className="flex flex-col gap-3 border-t border-border pt-4 text-sm">

@@ -7,7 +7,7 @@ import type { GameState } from '@/types/game'
  */
 export function presenceOf(
   game: Pick<GameState, 'phase' | 'round' | 'players'>,
-  t: (key: string, values?: Record<string, unknown>) => string
+  t: { (key: string): string; (key: string, values: Record<string, unknown>): string }
 ): { details: string; state: string } {
   const count = Object.values(game.players).filter((p) => !p.isBot && !p.isSpectator).length
   const players = t('presence.players', { count })
