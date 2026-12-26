@@ -33,7 +33,12 @@ jobs:
       - name: Put it into a new database and compare
         env:
           MAY_CHANGE: 1
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
+          AUTH_VERSION=$(curl -fsS --retry 3 "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_KEY" | jq -er .version)
+          export AUTH_VERSION
+          echo "Sign-in service: $AUTH_VERSION"
           LOCAL_DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
           scripts/backup/backup.sh fresh "$RUNNER_TEMP/new"
           scripts/backup/backup.sh restore "$LOCAL_DB" "$RUNNER_TEMP/backup"
@@ -66,7 +71,10 @@ jobs:
           npx supabase@2.122.1 db start
           psql "$LOCAL_DB" -X -q -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/scripts/backup/people.sql" > /dev/null
       - name: Copy it
-        run: time scripts/backup/backup.sh dump "$LOCAL_DB" "$RUNNER_TEMP/backup"
+        run: |
+          time scripts/backup/backup.sh dump "$LOCAL_DB" "$RUNNER_TEMP/backup"
+          # As the hosted database writes it. The restore has to skip this.
+          echo "ALTER TABLE ONLY \"public\".\"web_profiles\" ALTER COLUMN \"id\" SET (\"pg_attver\"='218321928');" >> "$RUNNER_TEMP/backup/schema.sql"
       - name: Lose it
         run: cd "$RUNNER_TEMP/old" && npx supabase@2.122.1 stop --no-backup
       - name: Start a new database

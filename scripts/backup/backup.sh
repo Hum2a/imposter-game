@@ -9,6 +9,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 LOCAL_DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
 supabase() { npx --yes supabase@2.122.1 "$@"; }
 print() { PGOPTIONS='-c search_path=' psql "$1" -X -v ON_ERROR_STOP=1 -f "$here/fingerprint.sql"; }
+# Hosted Supabase marks every column with "pg_attver", for itself. No other database accepts it, and it is not ours.
+ours() { sed -E "/^ALTER TABLE .* ALTER COLUMN .* SET \(\"?pg_attver\"?='?[0-9]+'?\);\$/d" "$1"; }
 
 case ${1:-} in
   dump)
@@ -27,7 +29,7 @@ case ${1:-} in
       -c 'alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated, service_role' \
       -c 'alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated, service_role' \
       -c 'alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role' \
-      -f "$3/schema.sql" -f "$3/history-schema.sql" \
+      -f <(ours "$3/schema.sql") -f <(ours "$3/history-schema.sql") \
       -c 'set session_replication_role = replica' \
       -f "$3/data.sql" -f "$3/history-data.sql" > /dev/null
     ;;
@@ -52,6 +54,11 @@ case ${1:-} in
   fresh)
     mkdir -p "$2"
     (cd "$2" && { [ -d supabase ] || supabase init --force > /dev/null; } && supabase stop --no-backup > /dev/null 2>&1 || true)
+    # Hosted Supabase updates its sign-in service, and its tables, before this tool does. AUTH_VERSION asks for the same one.
+    if [ -n "${AUTH_VERSION:-}" ]; then
+      mkdir -p "$2/supabase/.temp"
+      printf '%s' "$AUTH_VERSION" > "$2/supabase/.temp/gotrue-version"
+    fi
     (cd "$2" && supabase db start)
     ;;
   *)
