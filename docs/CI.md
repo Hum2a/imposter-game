@@ -32,7 +32,7 @@ These are for people and agents alike:
 
 ### Switching them on
 
-`.github/rulesets/master.json` makes GitHub enforce this. Only Humza can decide to, and it is **not on until this has been run**:
+`.github/rulesets/master.json` makes GitHub enforce this. Humza decided on 26 December 2026 to **leave it off**. The rules above are followed by agreement. To switch it on after all:
 
 ```bash
 gh api -X POST repos/Hum2a/imposter-game/rulesets --input .github/rulesets/master.json
@@ -42,4 +42,4 @@ It asks for no approvals: the agents work under Humza's own login, and nobody ca
 
 ### In an emergency
 
-Settings → Rules → Rulesets → `master` → **Disabled**. Do what is needed, then set it back to **Active**. If only the website is broken, going back in Cloudflare is quicker and needs none of this ([DEPLOY.md](./DEPLOY.md)).
+If it is on: Settings → Rules → Rulesets → `master` → **Disabled**. Do what is needed, then set it back to **Active**. If only the website is broken, going back in Cloudflare is quicker and needs none of this ([DEPLOY.md](./DEPLOY.md)).

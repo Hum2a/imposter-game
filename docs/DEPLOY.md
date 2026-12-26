@@ -23,7 +23,8 @@ Checked on 26 December 2026.
 | Discord login on the website | | **Waiting**: off in Supabase |
 | Backups | GitHub Actions | On, every night ([BACKUPS.md](./BACKUPS.md)) |
 | Migrations from GitHub | GitHub Actions | Working |
-| Deploys from GitHub | GitHub Actions | **Waiting** for `CLOUDFLARE_API_TOKEN`. Until then: `npm run deploy` |
+| Deploys from GitHub | GitHub Actions | Working, started by hand ([DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md)) |
+| Usage warnings | GitHub Actions | On, every hour ([USAGE.md](./USAGE.md)) |
 
 ## The first time
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 // @ts-expect-error plain JavaScript
-import { cacheProblems, domainProblems } from '../scripts/site-check.mjs'
+import { cacheProblems, domainProblems, turnedAway } from '../scripts/site-check.mjs'
 
 const good = {
   page: { status: 200, type: 'text/html', cache: 'public, max-age=0, must-revalidate' },
@@ -29,4 +29,12 @@ test('renewal is asked for in time, and a silent registry never passes for a pai
   assert.equal(domainProblems({ ...fine, paidUntil: null }).length, 1)
   assert.match(domainProblems({ ...fine, paidUntil: new Date('2027-03-01') })[0], /28 days/)
   assert.equal(domainProblems({ ...fine, certificateUntil: new Date('2027-02-05'), redirects: false, hsts: '' }).length, 3)
+})
+
+test('only a question from the bot protection counts as turned away', () => {
+  const said = (status: number, headers = {}) => turnedAway(new Response('', { status, headers }))
+  assert.equal(said(403, { 'cf-mitigated': 'challenge' }), true)
+  assert.equal(said(403), false)
+  assert.equal(said(200), false)
+  assert.equal(said(503, { 'cf-mitigated': 'challenge' }), false)
 })

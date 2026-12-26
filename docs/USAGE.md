@@ -46,7 +46,9 @@ The database number is this project only. Supabase also pauses a free project af
 
 ## Switch it on
 
-1. In Cloudflare → My Profile → API Tokens, make a token with only **Account Analytics: Read**, for the one account.
+On since 26 December 2026. These are the steps for a new account.
+
+1. In Cloudflare → Manage account → Account API tokens, make a token with only **Account Analytics: Read**, for the one account.
 2. `gh secret set CLOUDFLARE_ANALYTICS_TOKEN --repo Hum2a/imposter-game`, and paste it.
 3. Actions → Usage → **Run workflow**, and see it go green.
 4. `gh variable set USAGE --body on --repo Hum2a/imposter-game`
