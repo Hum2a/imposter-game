@@ -8,12 +8,29 @@ Three parts go live separately, in this order:
 
 The database comes before all three when there are new files in `supabase/migrations/`.
 
+## What is live
+
+Checked on 26 December 2026.
+
+| Part | Where | State |
+|---|---|---|
+| Website | https://imposter-game.site | Live |
+| Game server | `imposter-party.humzab.workers.dev` | Live. Signs results, so rounds are saved as verified |
+| Database | Supabase `imposter-game` | Live, all migrations in. Guests and email sign-in on |
+| Uptime probe | GitHub Actions | On |
+| Sign-in worker | `imposter-discord-oauth.humzab.workers.dev` | Running, but nobody reaches it yet: see below |
+| Discord Activity | | **Waiting** for the two address mappings in the portal ([DISCORD_SETUP.md](./DISCORD_SETUP.md)) |
+| Discord login on the website | | **Waiting**: off in Supabase |
+| Backups | GitHub Actions | **Off** until `SUPABASE_DB_URL` and a passphrase exist ([BACKUPS.md](./BACKUPS.md)) |
+| Deploys and migrations from GitHub | GitHub Actions | **Waiting** for `CLOUDFLARE_API_TOKEN` and `SUPABASE_DB_URL`. Until then: `npm run deploy` |
+
 ## The first time
 
 1. `npx wrangler login`
 2. `cp .env.deploy.example .env.deploy` and fill it in. Git ignores the file.
 3. Create the database by running `supabase/migrations/` in number order, or with the **Migrate database** workflow ([DEPLOY_WORKFLOWS.md](./DEPLOY_WORKFLOWS.md)).
 4. In Supabase, under Authentication: turn on **anonymous sign-ins** and **Discord**, and set the site URL to the website's address.
+   Then store the signing secret in the Vault, on the game server and on GitHub ([SECRETS.md](./SECRETS.md)). Without it every round is saved without the "verified" mark.
 5. `npm run deploy`. Wrangler prints the address of each worker. Put the game server's in `VITE_PARTYKIT_HOST` and the sign-in worker's in `VITE_DISCORD_TOKEN_URL`, in both `.env.deploy` and `wrangler.toml`.
 6. `npm run deploy:pages`, so the website knows both addresses.
 7. Set up the Discord side: [DISCORD_SETUP.md](./DISCORD_SETUP.md).
@@ -34,7 +51,7 @@ Deploying the game server restarts it. Tables are saved and players reconnect by
 ## Check it
 
 - `https://<game server>/tables` answers with a list.
-- The website opens, and two browsers can finish a round together.
+- The website opens, and three browsers can finish a round together. With the online profile on, their rounds are saved as verified.
 - The Activity starts in a Discord voice channel and signs in.
 - The browser console is empty, and the headers are there ([SECURITY_HEADERS.md](./SECURITY_HEADERS.md)).
 - The next day, no error alert has arrived ([RUNBOOK_ERRORS.md](./RUNBOOK_ERRORS.md)).

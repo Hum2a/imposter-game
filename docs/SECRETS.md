@@ -6,7 +6,7 @@ Humza owns all of them.
 
 | Name | Where it is made | Where it is kept | Made | Change by |
 |---|---|---|---|---|
-| `ROUND_RESULT_SECRET` | Random, 32 characters or more | GitHub, game server, Supabase Vault | 2026-12-24 | 2027-12-24 |
+| `ROUND_RESULT_SECRET` | Random, 32 characters or more | GitHub, game server, Supabase Vault | 2026-12-26 | 2027-12-26 |
 | `JOIN_JWT_SECRET`, `PARTYKIT_JWT_SECRET` | Random, the same in both | Game server, sign-in worker | Not used yet | A year after it is made |
 | `JOIN_JWT_SECRET_OLD` | The key before that | Game server, for three minutes | Only during a change | Delete it after |
 | `DISCORD_CLIENT_SECRET` | Discord developer portal, OAuth2 | Sign-in worker, `.env.deploy` | Not known | 2027-06-30 |
@@ -54,4 +54,5 @@ Make the new one, put it everywhere it is kept, check, then remove the old one.
 
 - **Join key:** changed old to new with passes of both kinds arriving. All got in, and the old key stopped working once removed (`join-jwt.test`, runs every time).
 - **Result key:** changed in the order above on a copy of the database: unverified in between, verified after, and a result signed with the old key refused (`verified-rounds.test`, runs every time).
-- **Not tried:** the live workers, and the Discord, Cloudflare and Supabase ones. Those need Humza's own sign-in.
+- **Result key, live:** put in all three places on 26 December 2026. A round with three guests was saved as verified for each of them. Changing it while live is not tried.
+- **Not tried:** the Discord, Cloudflare and Supabase ones. Those need Humza's own sign-in.

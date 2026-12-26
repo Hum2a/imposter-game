@@ -21,28 +21,19 @@ Use this alongside [README.md](../README.md) (Discord URL mappings, OAuth2, Work
 
 ### Terms of Service URL
 
-After you deploy the web client (e.g. Cloudflare Pages), set:
+`https://imposter-game.site/terms`
 
-`https://<your-production-domain>/terms`
-
-Examples:
-
-- `https://imposter-game.pages.dev/terms` (if that’s your Pages hostname)
-- `https://yourdomain.com/terms` (if you use a custom domain on Pages)
-
-Open the URL in a browser once to confirm it loads before pasting into Discord.
+Never `imposter-game.pages.dev`: that site belongs to somebody else.
 
 ### Privacy Policy URL
 
-Same pattern:
-
-`https://<your-production-domain>/privacy`
+`https://imposter-game.site/privacy`
 
 ---
 
 ## What else to configure for the Activity
 
-1. **Activities** — Enable the Activity for your application; set URL mappings so the **root** loads your Pages URL and **`/api/token`** (or your path) points at the Worker (see README §1–2).
+1. **Activities** — Enable the Activity for your application; set the three URL mappings: `/`, `/api/token` and `/party` ([DISCORD_SETUP.md](./DISCORD_SETUP.md), section 2).
 2. **OAuth2 → Redirects** — Add Supabase and any web auth redirect URLs you use; add Worker/discord flows as documented in README.
 3. **Bot** — Only if you need bot features; not mandatory for Embedded App auth via SDK + Worker.
 

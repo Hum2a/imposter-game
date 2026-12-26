@@ -42,21 +42,21 @@ Scopes the Activity asks for: `identify`, `guilds.members.read`, `rpc.activities
 
    | Prefix | Target |
    |--------|--------|
-   | `/api/token` | Worker host, e.g. `imposter-discord-oauth.<your-subdomain>.workers.dev` |
+   | `/api/token` | `imposter-discord-oauth.humzab.workers.dev` |
    | `/api/party-jwt` | Same Worker host (only if you turn on join JWTs) |
    | `/api/interactions` | Same Worker host (only if you want the slash command) |
-   | `/party` | Party worker host, e.g. `imposter-party.<your-subdomain>.workers.dev` |
-   | `/` | Cloudflare Pages host, e.g. `imposter-game.pages.dev` or your custom domain |
+   | `/party` | `imposter-party.humzab.workers.dev` |
+   | `/` | `imposter-game.site`. Never `imposter-game.pages.dev`: that is somebody else's site |
+
+   On 26 December 2026 `/` was right, `/api/token` pointed at an address that does not exist, and `/party` was missing. To check: `https://<APPLICATION_ID>.discordsays.com/party/status` answers `{"ok":true,…}` and not a web page.
 
    `/party` is required. Inside Discord the game opens its WebSocket on the Activity origin (`https://<APPLICATION_ID>.discordsays.com/party/parties/main/<room>`). Discord strips the `/party` prefix and forwards `/parties/main/<room>` to the party worker. The worker also accepts the path if the prefix is still on it. A direct `wss://…workers.dev` connection from inside the Activity is blocked by the Activity CSP (`blocked:csp`).
 
 4. **Activities → Settings**: enable the platforms you care about (desktop is enough to test).
 5. **Terms of Service URL** and **Privacy Policy URL** (under the app’s settings, not the mapping table):
 
-   - `https://<your-pages-domain>/terms`
-   - `https://<your-pages-domain>/privacy`
-
-   Open both in a browser before saving them. They only exist after the Pages site is deployed.
+   - `https://imposter-game.site/terms`
+   - `https://imposter-game.site/privacy`
 
 6. Leave **Interactions Endpoint URL** empty until section 5. Leave **Linked Roles Verification URL** empty.
 
@@ -74,7 +74,7 @@ Local play (`npm run dev` + `npm run dev:party`), in `.env` (gitignored, copied 
 | `DISCORD_BOT_TOKEN` | Only `scripts/register-discord-commands.mjs`. |
 | `VITE_DISCORD_TOKEN_URL` | Leave empty locally. The dev server serves `/api/token`. |
 
-Production (when you choose to deploy — not part of this change), in `.env.deploy`:
+Production, in `.env.deploy`:
 
 | Name | Where |
 |------|--------|
@@ -84,7 +84,7 @@ Production (when you choose to deploy — not part of this change), in `.env.dep
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_PUBLIC_KEY` | Worker secrets (`npm run deploy:worker` pushes them if they are set) |
 | `DISCORD_REDIRECT_URI` | Only if token exchange returns `invalid_grant` and names a redirect. Set the same URI in the portal and in `.env.deploy`. |
 
-Also mirror the public `VITE_*` values into `wrangler.toml` `[vars]` if Pages builds from git. That file already has placeholders; do not commit a new client secret into it.
+Also mirror the public `VITE_*` values into `wrangler.toml` `[vars]` if Pages builds from git. That file has the real public values; do not commit a new client secret into it.
 
 ## 4. Install it on your server and test the Activity
 
@@ -102,13 +102,13 @@ Local Activity against `localhost:5173`: in the portal set an **URL mapping over
 
 ## 5. Optional slash command
 
-Do this only after the Worker is deployed somewhere Discord can reach. Saving the endpoint pings it; a machine that is not deployed will fail that save.
+Saving the endpoint makes Discord ping the Worker, so `DISCORD_PUBLIC_KEY` has to be on it first. It is not there yet.
 
-1. Deploy the Worker yourself (`npm run deploy:worker`) with `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, and `DISCORD_PUBLIC_KEY` set. This repo change does not run that.
+1. Run `npm run deploy:worker` with `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, and `DISCORD_PUBLIC_KEY` set.
 2. Map `/api/interactions` to that Worker host (section 2).
 3. Portal → **General Information** or **Interactions** → **Interactions Endpoint URL**:
 
-   `https://<worker-host>/api/interactions`
+   `https://imposter-discord-oauth.humzab.workers.dev/api/interactions`
 
    Discord sends a ping. The Worker checks the Ed25519 signature and answers. If you see 401, the public key does not match this application. If you see 503, `DISCORD_PUBLIC_KEY` is missing on the Worker.
 

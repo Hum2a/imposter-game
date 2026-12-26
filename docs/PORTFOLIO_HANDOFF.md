@@ -1,6 +1,6 @@
 # Imposter — portfolio & handoff brief
 
-**Purpose:** Give another agent (or a portfolio site generator) enough context to describe this project accurately: what it does, why the stack is interesting, and where it lives online. **Replace bracketed placeholders** with your current production URLs from Cloudflare and Discord.
+**Purpose:** Give another agent (or a portfolio site generator) enough context to describe this project accurately: what it does, why the stack is interesting, and where it lives online.
 
 ---
 
@@ -61,7 +61,7 @@ flowchart TB
 | Area | Choices |
 |------|---------|
 | **UI** | React 19, Vite 8, TypeScript 6, Tailwind CSS v4, shadcn-style UI (Radix primitives, CVA), `tw-animate-css` |
-| **i18n** | `i18next` + `react-i18next`; English base + Spanish overrides pattern |
+| **i18n** | `i18next` + `react-i18next`; English, Spanish and Portuguese |
 | **Realtime** | PartyServer on Cloudflare Durable Objects (`server/`), `partysocket` on client |
 | **Discord** | `@discord/embedded-app-sdk`, Activities URL mappings |
 | **Auth (browser)** | Cloudflare Worker exchanges OAuth `code` for tokens; optional Supabase Auth (anon, email, Discord) |
@@ -89,7 +89,7 @@ Use these verbatim or shorten for case studies / interviews.
 
 7. **Polished UX layer** — Themed palettes + system/light/dark; localized strings; accessible confirm flows (Radix **Alert Dialog** instead of `window.confirm`); **phase cross-fades** between lobby and play; collapsible **account panel** with CSS `grid-template-rows` height animation and `inert` when collapsed; SFX with reduced-motion awareness; haptics hooks where supported.
 
-8. **Deploy pipeline as code** — `npm run deploy` reads `.env.deploy`, pushes Worker secrets, deploys the game server with its settings, builds Vite with baked `VITE_*`, uploads Pages — documented in `docs/archive/LAUNCH_PLAN.md` with phase ordering (e.g. Worker URL must exist before client bake).
+8. **Deploy pipeline as code** — `npm run deploy` reads `.env.deploy`, pushes Worker secrets, deploys the game server with its settings, builds Vite with baked `VITE_*`, uploads Pages — documented in `docs/DEPLOY.md`.
 
 ---
 
@@ -104,30 +104,23 @@ Use these verbatim or shorten for case studies / interviews.
 | `server/src/room.ts` | Game room: state, message handlers, timers, validation |
 | `workers/` | Cloudflare Worker: Discord OAuth token route, optional JWT minting |
 | `supabase/migrations/` | Ordered SQL: profiles, rounds, lists, stats, usage |
-| `docs/archive/LAUNCH_PLAN.md` | Production checklist, example deploy hostnames |
+| `docs/DEPLOY.md` | What is live, deploying and going back |
 | `docs/SECURITY.md` | Join abuse model and env toggles |
 | `docs/archive/USER_FEEDBACK_BACKLOG.md` | Shipped features vs roadmap |
-| `docs/FRIENDS_ROADMAP.md` | Future social graph scope |
+| `docs/FRIENDS_ROADMAP.md` | How friends, invites and blocks work |
 
 ---
 
-## Links to fill in (portfolio site)
+## Links
 
-**Replace the placeholders** with values from your Cloudflare dashboard and the Discord Developer Portal. Example shape (from internal launch notes — **verify before publishing**):
+| What | Address |
+|------|---------|
+| **Live game** | https://imposter-game.site |
+| **Source** | https://github.com/Hum2a/imposter-game |
+| **Game server** | `imposter-party.humzab.workers.dev` |
+| **Discord sign-in worker** | `imposter-discord-oauth.humzab.workers.dev` |
 
-| Role | Placeholder | Where to find / example pattern |
-|------|-------------|----------------------------------|
-| **Live game (Pages)** | `https://YOUR_PROJECT.pages.dev` or custom domain | Cloudflare Pages → project → Domains |
-| **Discord OAuth Worker** | `https://YOUR_WORKER.workers.dev` | Workers & Pages → Workers → your worker |
-| **Token endpoint (full URL)** | `https://YOUR_WORKER.workers.dev/api/token` | Same; used as `VITE_DISCORD_TOKEN_URL` for web builds |
-| **Party worker host (hostname only)** | `imposter-party.<account>.workers.dev` | `npm run deploy:party` output; `VITE_PARTYKIT_HOST` has **no** `https://` |
-| **Discord Application** | `https://discord.com/developers/applications/YOUR_APP_ID` | Developer Portal |
-| **Source** | Your public Git remote | e.g. GitHub/GitLab URL |
-
-**Recorded in-repo examples** (may drift after redeploys — confirm in `docs/archive/LAUNCH_PLAN.md` “Recorded deploy outputs”):
-
-- Worker hostname cited: `imposter-discord-oauth.humzab.workers.dev` → token at `/api/token`
-- Pages: pattern `*.imposter-game-*.pages.dev` (exact name from dashboard)
+The Discord Activity is built but not open yet, so do not link to it ([what is live](./DEPLOY.md#what-is-live)).
 
 ---
 
@@ -160,4 +153,4 @@ MIT (see repo `LICENSE`). Third-party: PartyServer, Discord Embedded App SDK, Cl
 
 ---
 
-*Generated as a handoff artifact for portfolio use. Update placeholders and redeploy URLs whenever production changes.*
+*Generated as a handoff artifact for portfolio use. Update the links when production changes.*

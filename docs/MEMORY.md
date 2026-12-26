@@ -23,6 +23,15 @@ What a page held after four more rounds with four bots, on 25 December 2026:
 
 To be sure the check works, an interval was left running on purpose. It failed, as it should.
 
+**Long runs so far**, on 25 December 2026, with a page that plays round after round:
+
+| Minutes | Rounds | What happened |
+|---|---|---|
+| 45 | 111 | Nothing grew. In round 92 the page stopped for 30 seconds or more, just after the clues were shown. **Cause unknown** |
+| 94 | 267 | Nothing grew, no problems. Stopped early |
+
+The run now writes down which function a stuck page is standing in (`stuck-N.txt` in the report). A whole night has not been played yet.
+
 **When it fails**, the run has `what-grew.json` and a heap snapshot attached. Open the snapshot in Chrome's Memory tab and sort by "Retained size". `LEAK_ROUNDS=20 npx playwright test memory` makes a slow leak easier to see.
 
 ## Rules
